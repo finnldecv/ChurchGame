@@ -250,13 +250,13 @@ small feature at a time (see `context/ai-workflow-rules.md`).
 
 **Goal:** an empty monorepo that builds, lints and runs both apps.
 
-- [ ] Initialize git and npm workspaces (`apps/client`, `apps/server`, `packages/shared`)
-- [ ] TypeScript strict config shared across packages
-- [ ] ESLint + Prettier, `npm run build`, `npm run dev` (runs client + server together)
-- [ ] Vite + React + Tailwind client with a blank page
-- [ ] Colyseus server with an empty `ChurchRoom`
-- [ ] Fill in the files in `context/` (overview, architecture, code standards, UI context) using this plan
-- [ ] CI (GitHub Actions): install, typecheck, lint, build
+- [x] Initialize git and npm workspaces (`apps/client`, `apps/server`, `packages/shared`)
+- [x] TypeScript strict config shared across packages
+- [x] ESLint + Prettier, `npm run build`, `npm run dev` (runs client + server together)
+- [x] Vite + React + Tailwind client with a blank page
+- [x] Colyseus server with an empty `ChurchRoom`
+- [x] Fill in the files in `context/` (overview, architecture, code standards, UI context) using this plan
+- [x] CI (GitHub Actions): install, typecheck, lint, build
 
 **Done when:** `npm run dev` opens the client, and the client connects to the
 server and logs "joined room".
@@ -265,15 +265,15 @@ server and logs "joined room".
 
 **Goal:** walk around a grey-box church that feels good to move in.
 
-- [ ] R3F canvas, lighting, sky, ground
-- [ ] Grey-box church layout built from simple shapes: courtyard, nave, chapel, garden
-- [ ] Rapier physics: static colliders for walls and floor
-- [ ] Character controller (ecctrl): walk, run, jump-free movement, slopes, stairs
-- [ ] Third-person camera with mouse-drag orbit, zoom, collision with walls
-- [ ] Click-to-move on the ground
-- [ ] Placeholder capsule avatar with idle/walk/run animation states
-- [ ] Graphics quality presets (shadows, pixel ratio, draw distance, post-processing on/off) + FPS meter in dev mode
-- [ ] Loading screen with progress bar
+- [x] R3F canvas, lighting, sky, ground
+- [x] Grey-box church layout built from simple shapes: courtyard, nave, chapel, garden
+- [x] Rapier physics: static colliders for walls and floor
+- [x] Character controller (ecctrl): walk, run, jump-free movement, slopes, stairs
+- [x] Third-person camera with mouse-drag orbit, zoom, collision with walls
+- [x] Click-to-move on the ground
+- [x] Placeholder capsule avatar with idle/walk/run animation states
+- [x] Graphics quality presets (shadows, pixel ratio, draw distance, post-processing on/off) + FPS meter in dev mode
+- [x] Loading screen with progress bar
 
 **Done when:** you can walk through every area at 60 fps on a mid-range
 laptop and 30+ fps on the *Super light* preset on a low-end phone.
@@ -282,13 +282,13 @@ laptop and 30+ fps on the *Super light* preset on a low-end phone.
 
 **Goal:** several people see each other move in the same church.
 
-- [ ] `ChurchRoom` state schema (players) in `packages/shared` + server
-- [ ] Join flow: enter a name → join or create a room → spawn in the courtyard
-- [ ] Send local movement at 10–15 Hz. The server validates speed and bounds.
-- [ ] Remote player rendering with interpolation and animation sync
-- [ ] Name tags above heads (drei `<Html>` or `<Text>` billboard)
-- [ ] Handle join/leave, reconnect after a brief disconnect, and room-full → new instance
-- [ ] Guest identity: server-issued guest token stored in localStorage
+- [x] `ChurchRoom` state schema (players) in `packages/shared` + server
+- [x] Join flow: enter a name → join or create a room → spawn in the courtyard
+- [x] Send local movement at 10–15 Hz. The server validates speed and bounds.
+- [x] Remote player rendering with interpolation and animation sync
+- [x] Name tags above heads (drei `<Html>` or `<Text>` billboard)
+- [x] Handle join/leave, reconnect after a brief disconnect, and room-full → new instance
+- [x] Guest identity: server-issued guest token stored in localStorage
 
 **Done when:** 5+ browser tabs (and 2 different devices) can all see each
 other walking smoothly, and closing a tab removes that avatar for everyone.
@@ -297,13 +297,13 @@ other walking smoothly, and closing a tab removes that avatar for everyone.
 
 **Goal:** people can talk and express themselves safely.
 
-- [ ] Chat panel (room-wide) + speech bubbles above avatars
-- [ ] Moderation v1: profanity filter (including Vietnamese and English word lists if both languages are supported), max length, rate limiting, slow mode
-- [ ] Mute/block a player (client-side hide + server-side filter)
-- [ ] Report a player (stored in DB with a chat excerpt)
-- [ ] Emote wheel: wave, bow, pray, kneel
-- [ ] Avatar creator modal: body presets (e.g. child, man, woman), outfit color palette, display name, preview with rotating model
-- [ ] Persist avatar choice for guests (localStorage) and send it on join
+- [x] Chat panel (room-wide) + speech bubbles above avatars
+- [x] Moderation v1: profanity filter (including Vietnamese and English word lists if both languages are supported), max length, rate limiting, slow mode
+- [x] Mute/block a player (client-side hide + server-side filter)
+- [x] Report a player (stored in DB with a chat excerpt)
+- [x] Emote wheel: wave, bow, pray, kneel
+- [x] Avatar creator modal: body presets (e.g. child, man, woman), outfit color palette, display name, preview with rotating model
+- [x] Persist avatar choice for guests (localStorage) and send it on join
 
 **Done when:** two players can customize, chat and emote. Bad words are
 filtered, and a report shows up in the database.
