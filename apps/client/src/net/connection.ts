@@ -16,6 +16,7 @@ import { clearToken, getStoredToken, storeToken } from "./guestToken";
 import { setActiveSender } from "./localPose";
 import { createMovementSender } from "./movementSender";
 import { readOwnSpawn } from "./ownSpawn";
+import { startRemotePlayers, stopRemotePlayers } from "./remotePlayers";
 
 const client = new Client(netConfig.serverUrl);
 
@@ -104,6 +105,7 @@ async function join(rawName: string): Promise<void> {
     active.onLeave(() => {
       if (room === active) room = undefined;
       setActiveSender(undefined);
+      stopRemotePlayers();
       usePlayerStore.getState().setSpawn(null);
       usePlayerStore.getState().setCorrection(null);
       useConnectionStore.getState().setIdle();
@@ -116,6 +118,7 @@ async function join(rawName: string): Promise<void> {
     // Sends start once the body has reached the spawn point, flagged as a teleport.
     sender.expectPose(spawn, true);
     setActiveSender(sender);
+    startRemotePlayers(active);
     useConnectionStore.getState().setConnected(active.roomId, active.sessionId);
     console.info("joined room", active.roomId, active.sessionId);
   } catch (error) {
@@ -147,5 +150,6 @@ export async function leaveChurch(): Promise<void> {
   const current = room;
   room = undefined;
   setActiveSender(undefined);
+  stopRemotePlayers();
   if (current) await current.leave();
 }

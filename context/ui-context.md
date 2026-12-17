@@ -80,6 +80,13 @@ clicks, used by `JoinModal`), `Tabs`. In-world UI (name tags,
 speech bubbles, interaction prompts) uses drei `<Html>` or `<Text>` and the
 same tokens.
 
+Name tag (`game/remote/NameTag.tsx`): a `rounded-full` pill on `bg-bg-hud`
+with `text-text-inverse`, `--font-sans` semibold 14 px and a soft text shadow,
+`max-w-40` with an ellipsis, `pointer-events: none`, drei `<Html center>` with
+`zIndexRange` [5, 0] (under the HUD at z-10, the loading screen and modals).
+Shown only for the 12 nearest remote players within 20 m. Never for the local
+player. Tags are not occluded by walls (accepted for Phase 2).
+
 ## Layout Patterns
 
 - **Game screen:** full-viewport R3F canvas. All UI is laid over it with

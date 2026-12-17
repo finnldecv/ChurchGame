@@ -5,6 +5,8 @@ import { FOG_NEAR_RATIO } from "../../settings/graphicsPresets";
 import { MoveTargetMarker } from "../effects/MoveTargetMarker";
 import { GroundClickTarget } from "../interactables/GroundClickTarget";
 import { Player } from "../player/Player";
+import { RemoteNameTags } from "../remote/RemoteNameTags";
+import { RemotePlayers } from "../remote/RemotePlayers";
 import { useGraphicsSettings } from "../useGraphicsSettings";
 import { Church } from "./Church";
 import {
@@ -59,6 +61,8 @@ export function World() {
       <Sky sunPosition={SUN_POSITION} />
       <Church />
       <Player />
+      <RemotePlayers />
+      <RemoteNameTags />
       <GroundClickTarget />
       <MoveTargetMarker />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>

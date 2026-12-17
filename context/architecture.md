@@ -32,7 +32,8 @@
   objects.
 - `apps/client/src/net/` — The only code that talks to the server: Colyseus
   client, room join/reconnect, message send helpers, state → store mapping,
-  remote-player interpolation buffers, REST client.
+  remote-player interpolation buffers (`remotePlayers.ts` mirrors
+  `state.players`, `interpolation.ts` is the pure buffer), REST client.
 - `apps/client/src/stores/` — Zustand stores shared by `game/`, `ui/` and
   `net/`.
 - `apps/client/src/settings/` — Graphics quality presets, input bindings,

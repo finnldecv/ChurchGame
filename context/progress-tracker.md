@@ -9,8 +9,8 @@ change.
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
 - Phase 2 — Multiplayer core: in progress. Specs 09 (unit 2.1), 10
-  (unit 2.2), 11 (unit 2.3) and 12 (unit 2.4) implemented. Specs 13–14 not
-  started.
+  (unit 2.2), 11 (unit 2.3), 12 (unit 2.4) and 13 (units 2.5–2.6) implemented.
+  Spec 14 not started.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
   05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
   (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
@@ -19,7 +19,7 @@ change.
 
 ## Current Goal
 
-- Phase 2: Spec 13 (remote players & name tags) is next.
+- Phase 2: Spec 14 (presence, reconnect & capacity) is next.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
   mid-range laptop and a low-end phone, then tick Phase 1.
 
@@ -284,9 +284,49 @@ change.
     10 s alt-tab case (by construction: the accumulator cannot queue sends and
     the server clamps elapsed to 1 s).
 
+- **Phase 2 — Spec 13 Remote players & name tags**, units 2.5 and 2.6 implemented:
+  - Client `net/`: `interpolation.ts` (`SnapshotBuffer`, `shortestAngleDelta`, + 12
+    tests), `remotePlayers.ts` (mirror of `state.players` via `Callbacks.get(room)`
+    `onAdd` / `onChange` / `onRemove`; skips the own session id; plain `Map` of
+    buffers; `forEachRemotePose`, `sampleRemotePlayer`, `remoteClock`),
+    `connection.ts` starts the mirror after join and stops it on leave.
+    `stores/remotePlayersStore.ts` holds `{ id, name }[]` (add / remove / rename).
+  - `settings/remoteSettings.ts`: `TELEPORT_DISTANCE` 5 m, `SNAPSHOT_BUFFER_LENGTH` 10,
+    `NAME_TAG_MAX_DISTANCE` 20 m, `NAME_TAG_MAX_COUNT` 12, tag re-selection every
+    250 ms, `NAME_TAG_HEAD_MARGIN` 0.35 m. Delay is the shared `INTERPOLATION_DELAY_MS`
+    (100, unchanged).
+  - `game/avatar/{avatarPose,avatarLook}.ts` (+ 6 tests): `MOTION` and bob/lean extracted
+    from `PlayerAvatar`, which now uses them (no visible change).
+    `game/remote/{RemotePlayers,RemoteNameTags,NameTag}.tsx`, mounted in `World`.
+  - **Decision, raw `instancedMesh` instead of drei `<Instances>`:** `<Instances>` drives
+    matrices from `<Instance>` children (one component per player). One `useFrame`
+    writing matrices into two `instancedMesh`es is cheaper and still 2 draw calls.
+    `count` is set to the number drawn each frame, so unused slots need no zeroing.
+  - **Decision, teleport snap:** on a jump above 5 m the avatar holds the old pose until
+    the render time reaches the new snapshot, then snaps. The animation is that of
+    the snapshot the render time has reached.
+  - Remote avatars use the feet `y` + `PLAYER_HEIGHT / 2`, same as the local capsule.
+    Avatars beyond the preset's draw distance are skipped. Tags use `zIndexRange`
+    [5, 0] and a `useFrame` priority of -1, so they follow this frame's position.
+  - Verified (Playwright, own server :2600 / client :5200, two tabs): both tabs
+    show the other avatar and one own avatar (no ghost); `Nguyễn Văn An` renders with
+    diacritics; no tag on the local player; A walking north was seen from B walking
+    away with its tag following; tags have `pointer-events: none`. Temporary injection
+    of 49 moving fake players, draw calls / triangles with the shadow pass:
+    Super light 23 / 11.6k, Balanced 45 / 23.2k, Beautiful 62 / 23.3k (budgets
+    80 and 150). 100 fps in headless Chromium (says nothing about real GPUs). Exactly
+    12 tags in the DOM, long names end in an ellipsis. Injection removed.
+  - `typecheck`, `lint`, `test` (204 tests) and `build` pass. `format:check` only
+    flags stray `.playwright-mcp/*.yml` files.
+  - Not checked by hand: the visible lag of about 0.1 s and the 12 Hz smoothness by eye
+    (only the unit tests cover them; a background tab does not render), a respawn
+    snap seen from the other tab, throttling tab A, walking away past 20 m to see
+    the tag go, click-to-move under a tag (pointer events are off by construction),
+    tags through walls (accepted for Phase 2).
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09–12 are
+- None. Spec 08 code is complete (manual checks remain). Specs 09–13 are
   implemented.
 
 ## Next Up
@@ -295,7 +335,7 @@ change.
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
    table first if a target is missed.
-2. Phase 2: Specs 09–12 are done. Next is Spec 13. Specs written:
+2. Phase 2: Specs 09–13 are done. Next is Spec 14. Specs written:
    `10-spec-guest-identity-room-auth.md`, `11-spec-join-flow-spawn.md`,
    `12-spec-movement-sync-validation.md`, `13-spec-remote-players-name-tags.md`,
    `14-spec-presence-reconnect-capacity.md`.
