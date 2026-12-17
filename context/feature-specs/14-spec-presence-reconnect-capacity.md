@@ -7,7 +7,7 @@
 | **Estimate** | ≈ 2.5 days |
 | **Status** | Implemented (two-device check open, see progress-tracker.md) |
 | **Depends on** | Spec 13 — Remote players & name tags |
-| **Blocks** | Phase 3 — Social layer (specs not yet written) |
+| **Blocks** | Phase 3 — Social layer, starting with Spec 15 — Moderation v1 |
 
 Phase 2 is split into six specs:
 
