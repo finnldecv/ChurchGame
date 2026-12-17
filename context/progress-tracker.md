@@ -8,12 +8,13 @@ change.
 - Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
+- Phase 1 — Single-player prototype: in progress. Spec 04 (units 1.1–1.2)
+  implemented. Specs 05–08 remain.
   (phases are defined in `docs/project-plan.md` §5)
 
 ## Current Goal
 
-- Scaffold the monorepo so that `npm run dev` starts the client and server,
-  and the client connects and logs "joined room".
+- Phase 1, Spec 05: grey-box church and colliders (units 1.3–1.4).
 
 ## Completed
 
@@ -30,16 +31,30 @@ change.
   - `typecheck`, `lint`, `format:check`, `test` (7 tests) and `build` pass
     from a clean `npm ci`.
 
+- **Phase 1 — Spec 04 Scene foundation & loading**, both units verified in the
+  browser (sky, sun, ground, loading screen fade, status pill, no errors):
+  - 1.1 R3F canvas, lighting, sky, ground (`game/GameCanvas.tsx`,
+    `game/scenes/World.tsx`, `game/scenes/sceneConstants.ts`,
+    `stores/sceneStore.ts`); `ConnectionStatus` is now a top-left HUD pill
+  - 1.2 Loading screen (`ui/LoadingScreen.tsx`, `ui/loadingTips.ts`,
+    `ui/loadingState.ts` + 4 tests)
+  - `typecheck`, `lint`, `format:check`, `test` (11 tests) and `build` pass.
+  - Client bundle: 388 kB gzip JS (1,390 kB raw), 5.3 kB gzip CSS. No assets
+    added; fonts as before.
+  - Not manually checked: 375 px layout of the loading screen, server-stopped
+    scene, shadow look with a test box.
+
 ## In Progress
 
-- None. Phase 0 is complete.
+- None. Spec 04 is complete.
 
 ## Next Up
 
-1. Write the Phase 1 spec (`context/feature-specs/04-spec-single-player-prototype.md`).
-   Phase 1 may also be split into several specs (05, 06, …).
+1. Phase 1 specs are written (`context/feature-specs/`): `04`–`08`. Spec 04
+   is done. Continue with `05-spec-greybox-church.md` (units 1.3–1.4), then
+   06, 07, 08 in order.
 2. Phase 1 — single-player prototype (grey-box church, character controller,
-   camera, graphics presets).
+   camera, graphics presets). Its "done when" is in Spec 08.
 3. Housekeeping: propose ticking the Phase 0 checkboxes in
    `docs/project-plan.md` (protected file, so not edited).
 
@@ -99,6 +114,19 @@ change.
   - Spec decisions kept: npm workspaces, shared package as TS source, `tsx`
     + `tsup` for the server, Tailwind v4 `@theme`, self-hosted Nunito/Lora,
     `concurrently` for `dev`.
+- **Phase 1 / Spec 04 decisions (pinned in `package-lock.json`):**
+  - `three` 0.187, `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9,
+    `@types/three` 0.187 (R3F 9 / drei 10 support React 19).
+  - Canvas uses `shadows="percentage"` because three removed
+    `PCFSoftShadowMap` (R3F's default `shadows` warns).
+  - Visibility rule extracted to `ui/loadingState.ts` (`isLoadingVisible`) for
+    testing. The loading screen unmounts on `transitionend` after a 250 ms fade.
+  - HUD container lives inside `ConnectionStatus` (not `App`) so the pill
+    owns its `pointer-events` handling.
+  - Connected label uses inverse text instead of the success green for
+    contrast on the translucent pill over the bright sky.
+  - Known console warning: `THREE.Clock deprecated`, emitted by R3F internals.
+    Not fixable in app code. Revisit on R3F upgrade.
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 

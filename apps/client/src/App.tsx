@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import { GameCanvas } from "./game/GameCanvas";
 import { connectToChurch, disconnectFromChurch } from "./net/connection";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
+import { LoadingScreen } from "./ui/LoadingScreen";
 
 export function App() {
   useEffect(() => {
@@ -11,10 +13,10 @@ export function App() {
   }, []);
 
   return (
-    <main className="bg-bg-base flex h-full flex-col items-center justify-center gap-3 px-4">
-      <h1 className="text-text-inverse font-serif text-4xl font-semibold">Church Online</h1>
-      <p className="text-text-muted">Foundations build</p>
+    <main className="relative h-full w-full overflow-hidden">
+      <GameCanvas />
       <ConnectionStatus />
+      <LoadingScreen />
     </main>
   );
 }
