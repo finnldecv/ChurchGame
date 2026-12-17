@@ -127,7 +127,13 @@ player. Tags are not occluded by walls (accepted for Phase 2).
   (`ui/components/Toast.tsx`, `showToast(text)` from `stores/toastStore.ts`).
 - **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons
   (bottom sheet under 640 px) listing the hall: name, a "Muted"/"Blocked" text badge and Mute /
-  Unmute and Block / Unblock buttons (Block asks once inline). Esc closes it.
+  Unmute and Block / Unblock buttons (Block asks once inline) and a Report button. Esc closes it.
+- **Report modal (Spec 18):** `ui/modals/ReportModal.tsx`, the shared `Modal` (full-screen sheet under
+  640 px, `rounded-3xl` card up to 420 px wide). "Report {name}", five reasons as native radios (44 px
+  rows, nothing preselected), a one-line note that a few recent chat messages are sent, Cancel and
+  Submit (disabled until a choice, "Sending..." while waiting, a 10 s timeout shows "unavailable"). Success
+  closes it with the toast "Thanks. Your report was sent."; "already reported" closes with a kind toast;
+  other failures show one fixed message in the modal. Focus returns to the row's Report button.
   Announcement banner is pinned until dismissed.
 - **Loading screen:** `--bg-base` background, game title in `--font-serif`,
   gold progress bar, a rotating verse or tip.

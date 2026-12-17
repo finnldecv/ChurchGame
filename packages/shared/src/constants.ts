@@ -76,3 +76,17 @@ export const BLOCK_LIST_STORAGE_KEY = "church.blockList";
 /** `blockList` messages allowed per second per client (sustained), and the burst. */
 export const BLOCK_LIST_MESSAGES_PER_SECOND = 1;
 export const BLOCK_LIST_MESSAGES_BURST = 5;
+
+// Reports (Spec 18).
+
+/** Delivered chat messages the room remembers, for report excerpts. In memory only. */
+export const CHAT_HISTORY_SIZE = 50;
+/** Most chat messages stored with a report. Any sender, newest ones. */
+export const REPORT_EXCERPT_MESSAGES = 10;
+/** A message older than this is not part of an excerpt, in seconds. */
+export const REPORT_EXCERPT_WINDOW_SECONDS = 300;
+/** One reporter may file this many reports per window (the window is also the burst). */
+export const REPORT_LIMIT_COUNT = 3;
+export const REPORT_LIMIT_WINDOW_SECONDS = 600;
+/** The same reporter reporting the same player again inside this window is a duplicate. */
+export const REPORT_DUPLICATE_WINDOW_SECONDS = 600;

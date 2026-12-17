@@ -7,6 +7,23 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: church
+          POSTGRES_PASSWORD: church_ci_password
+          POSTGRES_DB: church
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U church"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database in the service container above. Not a secret.
+      DATABASE_URL: postgresql://church:church_ci_password@127.0.0.1:5432/church
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,6 +31,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run db:generate -w @church/server
+      - run: npm run db:deploy -w @church/server
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check

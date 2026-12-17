@@ -14,6 +14,15 @@ const envSchema = z
     CLIENT_ORIGIN: z.url().default("http://localhost:5173"),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     GUEST_TOKEN_SECRET: z.string().min(32).optional(),
+    // PostgreSQL connection string. Optional in development: without it, reports answer
+    // "unavailable" and everything else works. Required in production.
+    DATABASE_URL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\//, "must be a postgresql:// URL")
+        .optional(),
+    ),
     // Languages whose word lists the moderation filter loads. Each needs a `<code>.txt` file.
     MODERATION_LANGUAGES: z
       .string()
@@ -42,6 +51,13 @@ const envSchema = z
         code: "custom",
         path: ["GUEST_TOKEN_SECRET"],
         message: "is required in production (at least 32 characters)",
+      });
+    }
+    if (env.NODE_ENV === "production" && !env.DATABASE_URL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DATABASE_URL"],
+        message: "is required in production",
       });
     }
     if (env.NODE_ENV === "production" && env.MAX_PLAYERS_PER_ROOM_OVERRIDE !== undefined) {

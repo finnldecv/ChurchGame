@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useBlockListStore } from "../../stores/blockListStore";
 import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { useRemotePlayersStore } from "../../stores/remotePlayersStore";
+import { useReportStore } from "../../stores/reportStore";
 import { showToast } from "../../stores/toastStore";
 import { Button } from "../components/Button";
+import { reportReturnFocus } from "../modals/reportFocus";
 import { MODE_LABEL, peopleRows, type PersonRow } from "./peopleRows";
 
 interface PeoplePanelProps {
@@ -125,6 +127,16 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
                     }
                   >
                     {row.mode === "block" ? "Unblock" : "Block"}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    aria-label={`Report ${row.name}`}
+                    onClick={(event) => {
+                      reportReturnFocus.current = event.currentTarget;
+                      useReportStore.getState().open({ id: row.id, name: row.name });
+                    }}
+                  >
+                    Report
                   </Button>
                 </div>
               )}

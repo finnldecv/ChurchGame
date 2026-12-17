@@ -10,6 +10,10 @@ import {
   RECONNECT_GRACE_SECONDS,
   ROOM_NAME,
   blockListMessageSchema,
+  reportMessageSchema,
+  CHAT_HISTORY_SIZE,
+  REPORT_LIMIT_COUNT,
+  REPORT_LIMIT_WINDOW_SECONDS,
   chatMessageRequestSchema,
   joinOptionsSchema,
   moveMessageSchema,
@@ -18,12 +22,16 @@ import {
   type HiddenPlayers,
   type ChatRejected,
   type PositionCorrection,
+  type ReportResult,
 } from "@church/shared";
 import { config } from "../config";
 import { createBlockLists } from "../services/blockLists";
 import { deriveUserKey } from "../services/userKey";
 import { verifyGuestToken } from "../services/guestToken";
 import { deliverChat } from "../services/chatDelivery";
+import { createChatHistory } from "../services/chatHistory";
+import { reports } from "../services/reports";
+import type { ReportService } from "../services/reportService";
 import { validateMove } from "../services/movementValidator";
 import { moderation } from "../services/moderation";
 import type { ChatGuard } from "../services/moderation/chatGuard";
@@ -49,6 +57,17 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
 
   /** Chat rules (length, rate, slow mode, duplicates). A field so tests can set slow mode. */
   chatGuard: ChatGuard = moderation.chatGuard;
+
+  /** Stores reports. A field so tests can use an in-memory store instead of the database. */
+  reportService: ReportService = reports;
+
+  /** The last delivered chat messages (filtered text), for report excerpts. Memory only. */
+  private readonly chatHistory = createChatHistory(CHAT_HISTORY_SIZE);
+  // Burst guard per session; the per-guest rules live in the report service.
+  private readonly reportLimiter = createRateLimiter({
+    limitPerSecond: REPORT_LIMIT_COUNT / REPORT_LIMIT_WINDOW_SECONDS,
+    burst: REPORT_LIMIT_COUNT,
+  });
 
   /** Per-client block lists, in memory. Cleared when the client leaves. */
   private readonly blockLists = createBlockLists();
@@ -99,6 +118,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.state = new ChurchState();
     this.onMessage(MESSAGE.move, (client, payload: unknown) => this.handleMove(client, payload));
     this.onMessage(MESSAGE.chat, (client, payload: unknown) => this.handleChat(client, payload));
+    this.onMessage(MESSAGE.report, (client, payload: unknown) =>
+      this.handleReport(client, payload),
+    );
     this.onMessage(MESSAGE.blockList, (client, payload: unknown) =>
       this.handleBlockList(client, payload),
     );
@@ -174,6 +196,40 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.syncHiddenPlayers(first ? client.sessionId : undefined);
   }
 
+  /**
+   * validate payload → rate limit → resolve the target from server data → report service → reply
+   * to the sender only. The client sends a session id and a reason; guest ids never come from it.
+   */
+  private async handleReport(client: Client, payload: unknown) {
+    const parsed = reportMessageSchema.safeParse(payload);
+    if (!parsed.success) return;
+    const reply = (result: ReportResult) => client.send(MESSAGE.reportResult, result);
+    if (!this.reportLimiter.allow(client.sessionId)) {
+      reply({ ok: false, reason: "rate_limited" });
+      return;
+    }
+    const auth = client.auth as { guestId: string } | undefined;
+    if (!auth) return;
+    const targetClient = this.clients.find((other) => other.sessionId === parsed.data.targetId);
+    const targetPlayer = targetClient && this.state.players.get(targetClient.sessionId);
+    const targetAuth = targetClient?.auth as { guestId: string } | undefined;
+    const target =
+      targetPlayer && targetAuth
+        ? { guestId: targetAuth.guestId, userKey: targetPlayer.userKey, name: targetPlayer.name }
+        : null;
+
+    const outcome = await this.reportService.report({
+      reporter: { guestId: auth.guestId, sessionId: client.sessionId },
+      target,
+      reason: parsed.data.reason,
+      roomId: this.roomId,
+      hall: this.state.hall,
+      history: this.chatHistory,
+    });
+    // The client may have left while the write was running.
+    reply(outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason });
+  }
+
   /** Sends `hiddenPlayers` to each client whose set differs from what it was last sent. */
   private syncHiddenPlayers(repeatFor?: string) {
     for (const client of this.clients) {
@@ -220,6 +276,13 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       text: filtered.text,
       at: Date.now(),
     };
+    this.chatHistory.add({
+      senderId: client.sessionId,
+      senderKey: player.userKey,
+      name: player.name,
+      text: filtered.text,
+      at: message.at,
+    });
     // Mute and block: a recipient who muted or blocked the sender, or was blocked by them, gets
     // nothing, and nobody is told.
     deliverChat(this.clients, client, message, (recipient, sender) =>
@@ -290,6 +353,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.rejectionLogLimiter.forget(client.sessionId);
     this.blockLists.forget(client.sessionId);
     this.blockListLimiter.forget(client.sessionId);
+    this.reportLimiter.forget(client.sessionId);
     this.sentHidden.delete(client.sessionId);
     this.listed.delete(client.sessionId);
     this.syncHiddenPlayers();
@@ -297,6 +361,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   override onDispose() {
+    this.chatHistory.clear();
     console.info(`room disposed ${this.roomId} (hall ${this.state.hall})`);
   }
 }

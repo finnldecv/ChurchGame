@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { BLOCK_LIST_MAX, CHAT_MAX_LENGTH, MAX_PLAYERS_PER_ROOM } from "./constants";
 import { PLAYER_ANIMATIONS } from "./movement";
+import { REPORT_FAILURES, reportReasonSchema } from "./report";
 
 /**
- * Message names. Client → server: `move`, `chat`, `blockList`. Server → client:
- * `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`.
+ * Message names. Client → server: `move`, `chat`, `blockList`, `report`. Server →
+ * client: `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`, `reportResult`.
  */
 export const MESSAGE = {
   move: "move",
@@ -14,6 +15,8 @@ export const MESSAGE = {
   chatRejected: "chatRejected",
   blockList: "blockList",
   hiddenPlayers: "hiddenPlayers",
+  report: "report",
+  reportResult: "reportResult",
 } as const;
 
 export type MessageName = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -114,3 +117,22 @@ export const hiddenPlayersSchema = z.object({
 });
 
 export type HiddenPlayers = z.infer<typeof hiddenPlayersSchema>;
+
+/**
+ * Client → server: "report this player". `targetId` is a session id. The server turns it into a
+ * guest id itself and builds the chat excerpt; the client sends nothing else.
+ */
+export const reportMessageSchema = z.object({
+  targetId: z.string().min(1).max(64),
+  reason: reportReasonSchema,
+});
+
+export type ReportMessage = z.infer<typeof reportMessageSchema>;
+
+/** Server → the reporter only. `reason` is set when `ok` is false. */
+export const reportResultSchema = z.object({
+  ok: z.boolean(),
+  reason: z.enum(REPORT_FAILURES).optional(),
+});
+
+export type ReportResult = z.infer<typeof reportResultSchema>;

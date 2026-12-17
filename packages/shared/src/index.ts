@@ -6,3 +6,4 @@ export * from "./names";
 export * from "./api";
 export * from "./joinOptions";
 export * from "./blockList";
+export * from "./report";

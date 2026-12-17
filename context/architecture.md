@@ -92,7 +92,18 @@
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
     **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
-  `hiddenPlayers`. Implemented client → server so far: `move`, `chat`, `blockList`.
+  `hiddenPlayers`, `reportResult`. Implemented client → server so far: `move`, `chat`, `blockList`,
+  `report`.
+- **Report flow (Spec 18).** Client `report` `{ targetId (session id), reason }` →
+  `ChurchRoom.handleReport`: zod → per-session limiter (3 per 10 min, answers `rate_limited`) → the
+  server resolves the target's guest id from its own `client.auth` → `services/reportService.ts`
+  (self, per-guest duplicate within 10 min, 3 stored reports per 10 min per guest, then one write
+  through a `ReportStore`) → `reportResult { ok, reason? }` to the sender only, reason one of
+  `unavailable`, `not_found`, `self`, `rate_limited`, `duplicate`. The excerpt is the last 10
+  messages from the room's `chatHistory` (ring buffer of 50 delivered, filtered messages, memory only,
+  cleared on dispose) newer than 5 minutes, any sender, `{ name, text, at, isTarget }`, `isTarget`
+  matched by `userKey`. The service is app-wide (`services/reports.ts`), so its limits hold across
+  halls; a room test injects an in-memory store. Without `DATABASE_URL` the store is unavailable.
 - **Chat flow (Spec 16).** Client `chat` `{ text }` → `ChurchRoom.handleChat`: zod → player
   exists → `chatGuard.checkChat` (clean, length, rate, slow mode, duplicate) → `filterText`
   (masks, never refuses) → `services/chatDelivery.deliverChat`, which `client.send`s
@@ -120,6 +131,14 @@
   role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
   (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
   request), `Report`, `DailyVerse`. Post-MVP: `Event`, `Visit`.
+  **Only `Report` exists so far (Spec 18).** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
+  the `@prisma/adapter-pg` driver adapter and a generated client in `src/generated/prisma`
+  (git-ignored; `npm run db:generate -w @church/server`). **Deviation from plan §4.4:** `reporterGuestId`
+  and `targetGuestId` are plain guest id strings with **no foreign key**, because guests have no
+  `User` row until Phase 6, which adds a migration linking them. Also added: `targetName`, `roomId`,
+  `hall`, `chatExcerpt` (JSON). `reason` is a plain string (list in `shared/report.ts`), `status` is
+  `open | reviewed | dismissed`. `DATABASE_URL` is server env only: optional in development, required
+  in production; the server logs one warning at startup if it is missing or unreachable.
 - **Colyseus room state (in memory)**: Live data only. Player positions,
   animations, seat occupancy and the currently lit candles of that instance.
   Lost when the room closes, except candles, which are loaded from Postgres

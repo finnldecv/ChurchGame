@@ -4,6 +4,8 @@ import {
   MESSAGE,
   blockListMessageSchema,
   hiddenPlayersSchema,
+  reportMessageSchema,
+  reportResultSchema,
   chatMessageRequestSchema,
   chatMessageSchema,
   chatRejectedSchema,
@@ -117,5 +119,29 @@ describe("block list messages", () => {
   it("checks the hidden list", () => {
     expect(hiddenPlayersSchema.safeParse({ ids: ["a", "b"] }).success).toBe(true);
     expect(hiddenPlayersSchema.safeParse({ ids: [1] }).success).toBe(false);
+  });
+});
+
+describe("report messages", () => {
+  it("names the messages", () => {
+    expect(MESSAGE.report).toBe("report");
+    expect(MESSAGE.reportResult).toBe("reportResult");
+  });
+
+  it("accepts a session id and a known reason only", () => {
+    expect(reportMessageSchema.safeParse({ targetId: "abc", reason: "spam" }).success).toBe(true);
+    expect(reportMessageSchema.safeParse({ targetId: "abc", reason: "rude" }).success).toBe(false);
+    expect(reportMessageSchema.safeParse({ targetId: "", reason: "spam" }).success).toBe(false);
+    expect(
+      reportMessageSchema.safeParse({ targetId: "x".repeat(65), reason: "spam" }).success,
+    ).toBe(false);
+    expect(reportMessageSchema.safeParse({ reason: "spam" }).success).toBe(false);
+    expect(reportMessageSchema.safeParse(null).success).toBe(false);
+  });
+
+  it("checks the result", () => {
+    expect(reportResultSchema.safeParse({ ok: true }).success).toBe(true);
+    expect(reportResultSchema.safeParse({ ok: false, reason: "duplicate" }).success).toBe(true);
+    expect(reportResultSchema.safeParse({ ok: false, reason: "other" }).success).toBe(false);
   });
 });

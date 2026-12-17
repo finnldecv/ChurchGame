@@ -22,7 +22,8 @@ change.
 - Phase 3 (social layer) is in progress. Its seven specs are written (`15-spec-moderation-v1.md` to
   `21-spec-avatar-persistence-phase-verification.md`, units 3.1–3.14). Spec 15 (unit 3.1) is
   implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Spec 17 (units
-  3.5–3.6, mute and block) is implemented. Next: Spec 18 (report a player).
+  3.5–3.6, mute and block) is implemented. Spec 18 (units 3.7–3.8, report a player and the first
+  Prisma setup) is implemented. Next: Spec 19 (emote wheel).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -501,9 +502,58 @@ change.
     test covers it), keyboard-only walk-through, 375 px layout of the sheet, draw calls with a hidden
     player, toast look, the Safety tab Esc/focus return.
 
+- **Phase 3 - Spec 18 Report a player**, units 3.7 and 3.8 implemented:
+  - **Prisma 7.10.1** (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, pinned in the lockfile). npm's
+    `latest` tag was 8.0.0-rc, so the last stable 7.10.1 was used. Prisma 7 setup: generator
+    `prisma-client` with output `apps/server/src/generated/prisma` (git-ignored, ignored by eslint and
+    prettier), `apps/server/prisma.config.ts` for the CLI, and a driver adapter (`PrismaPg`) in
+    `services/db.ts`. The client is imported lazily, so a server or test without `DATABASE_URL` never
+    loads it. `typecheck` and `build` run `prisma generate` first.
+  - **Commands:** `docker compose up -d` (root `docker-compose.yml`, postgres 17, dev-only password,
+    host port **5433**), set `DATABASE_URL=postgresql://church:church_dev_password@127.0.0.1:5433/church`
+    in `apps/server/.env` (see `.env.example`), then `npm run db:migrate -w @church/server` (dev) or
+    `db:deploy` (apply only). Use `127.0.0.1`, not `localhost` (it resolves to IPv6 on Windows). Port 5433
+    because 5432 was already held by another project's container on the dev machine.
+  - Migration `20261217075816_init_report` (never edit). Columns and indexes checked with psql.
+  - Shared: `report.ts` (`REPORT_REASONS`, `REPORT_FAILURES`, excerpt schema), `MESSAGE.report` /
+    `reportResult`, constants `CHAT_HISTORY_SIZE` 50, `REPORT_EXCERPT_MESSAGES` 10,
+    `REPORT_EXCERPT_WINDOW_SECONDS` 300, `REPORT_LIMIT_COUNT` 3, `REPORT_LIMIT_WINDOW_SECONDS` 600,
+    `REPORT_DUPLICATE_WINDOW_SECONDS` 600.
+  - Server: `services/{db,chatHistory,reportStore,reportService,reports}.ts`, `config.ts` `DATABASE_URL`
+    (required in production, checked), `ChurchRoom.handleReport`, history appended in `handleChat`.
+    CI has a postgres service, `db:generate` and `db:deploy` steps; the Prisma integration test runs
+    there (it skips without `DATABASE_URL`).
+  - Client: `net/reportSender.ts`, `stores/reportStore.ts`, `ui/modals/{ReportModal,reportText,reportFocus}`,
+    a Report button in each People row, `connection.ts` receives `reportResult`.
+  - **Decisions and deviations:**
+    - **Limits live in two places.** A per-session burst limiter in the room (3 per 10 min) and, in the
+      app-wide service, per-**guest** rules (self, duplicate, 3 stored per 10 min) so a second tab, a
+      rejoin or another hall cannot dodge them. Only stored reports count, and a slot is claimed before
+      the write so two simultaneous reports cannot both pass. Counters are in memory: a restart resets them.
+    - Check order in the service: `not_found`, `self`, `unavailable`, `duplicate`, `rate_limited`.
+    - The excerpt is stored oldest first. The history keeps every delivered message, including ones a
+      reporter had muted or blocked (it is the room's chat, not one person's view).
+    - People rows keep inline buttons (Spec 17), so "Report" is a button, not a menu item.
+    - Reasons are native radio inputs (no Radix radio dependency).
+    - `duplicate` reads kindly in the UI (toast, modal closes).
+  - Verified: `typecheck`, `lint`, `format:check`, `test` (411 tests without a database, 182 server tests
+    including the Prisma test with one) and `build` pass. The built server logs `DATABASE_URL is not set`,
+    `database not reachable` or `database connected` for no URL, a dead URL and the real one, and exits
+    with `DATABASE_URL: is required in production`. Browser (Playwright, own server :2650): Ann reports
+    Bob, Submit is disabled until a reason is chosen, the toast shows and the modal closes; the database
+    holds exactly one row (reason, status open, hall 1, excerpt with Bob's line flagged `isTarget`);
+    reporting Bob again shows the "already reported" toast. The server log has the reason and session id
+    only. The client bundle has no Prisma code or database URL.
+  - **Not checked by hand:** stopping the database mid-session (covered by service and room tests and the
+    startup check), 375 px layout and 44 px radios, keyboard-only flow, a real word list masking the
+    excerpt, a clean `npm ci` run, remote CI (no remote yet).
+  - **Proposal for `docs/project-plan.md` (protected, not edited):** move "Prisma + PostgreSQL set up"
+    from Phase 4 to Phase 3, noting that only `Report` exists after Phase 3 and Phase 4 and Phase 6 add
+    the rest. Phase 6's `User` migration must link `Report.reporterGuestId` and `targetGuestId` to `User`.
+
 ## In Progress
 
-- None. Specs 09–17 are implemented; Spec 08 manual checks remain.
+- None. Specs 09–18 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
 
@@ -514,8 +564,8 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): Specs 15–17 are done. Implement Specs 18 to 21 in order (report with the
-   first Prisma setup, emote wheel, avatar creator, avatar persistence and phase verification).
+3. Phase 3 (social layer): Specs 15–18 are done. Implement Specs 19 to 21 in order (emote wheel,
+   avatar creator, avatar persistence and phase verification).
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.
@@ -543,8 +593,8 @@ change.
 - Avatar presets (Spec 20): final list and wording of the body presets (the plan says "e.g. child, man,
   woman") and the final outfit palette.
 - Can players change their avatar while in the hall (Spec 21 says rejoin to change it)?
-- Phase 3 needs a database for reports, but the plan puts "Prisma + PostgreSQL set up" in Phase 4. Spec
-  18 pulls the setup forward with the `Report` table only. Propose the plan change when Spec 18 is done.
+- Phase 3 pulled "Prisma + PostgreSQL set up" forward from Phase 4 (Spec 18, `Report` table only). The
+  plan change is proposed in the Spec 18 entry above and needs the user's approval.
 
 ## Architecture Decisions
 

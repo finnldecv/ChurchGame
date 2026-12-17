@@ -5,7 +5,7 @@
 | **Phase** | 3 — Social layer (`docs/project-plan.md` §5) |
 | **Units** | 3.7 Prisma + PostgreSQL setup with a `Report` table (migration only), 3.8 `report` message, report service and report modal |
 | **Estimate** | ≈ 3 days |
-| **Status** | Not started |
+| **Status** | Implemented |
 | **Depends on** | Spec 17 — Mute & block |
 | **Blocks** | Spec 19 — Emote wheel (only through shared files, not through behavior) |
 

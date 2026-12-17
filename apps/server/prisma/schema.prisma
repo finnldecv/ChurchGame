@@ -1,0 +1,34 @@
+// Phase 3 (Spec 18): only the Report table. Phase 4 and Phase 6 add the rest of plan §4.4.
+// Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A player's report about another player, with the last chat messages as context.
+/// Guests have no User row yet, so the ids are plain guest id strings with no foreign key.
+/// Phase 6 adds a migration that links them to User.
+model Report {
+  id              String   @id @default(uuid())
+  reporterGuestId String
+  targetGuestId   String
+  /// The target's display name when the report was made.
+  targetName      String
+  /// One of REPORT_REASONS in packages/shared. A plain string so a new reason needs no migration.
+  reason          String
+  /// Array of { name, text, at, isTarget }: already filtered text as players saw it.
+  chatExcerpt     Json?
+  roomId          String
+  hall            Int
+  /// open | reviewed | dismissed
+  status          String   @default("open")
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([targetGuestId])
+  @@index([status, createdAt])
+}

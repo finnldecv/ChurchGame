@@ -6,6 +6,7 @@ import {
   chatMessageSchema,
   chatRejectedSchema,
   hiddenPlayersSchema,
+  reportResultSchema,
   displayNameSchema,
   positionCorrectionSchema,
   type JoinOptions,
@@ -16,6 +17,7 @@ import { useConnectionStore } from "../stores/connectionStore";
 import { useHiddenPlayersStore } from "../stores/hiddenPlayersStore";
 import { usePlayerStore } from "../stores/playerStore";
 import { useRemotePlayersStore } from "../stores/remotePlayersStore";
+import { useReportStore } from "../stores/reportStore";
 import { requestGuestToken } from "./api";
 import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setChatSend } from "./chatSender";
@@ -27,6 +29,7 @@ import { setActiveSender } from "./localPose";
 import { createMovementSender, type MovementSender } from "./movementSender";
 import { readHall, readOwnPose, type OwnPose } from "./ownSpawn";
 import { backoffFromDelays, reconnectDelaysMs } from "./reconnect";
+import { setReportSend } from "./reportSender";
 import { clearReconnectToken, getReconnectToken, storeReconnectToken } from "./reconnectToken";
 import { startRemotePlayers, stopRemotePlayers } from "./remotePlayers";
 
@@ -152,6 +155,12 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   useChatStore.getState().clear();
   useHiddenPlayersStore.getState().clear();
   setChatSend((text) => active.send(MESSAGE.chat, { text }));
+  useReportStore.getState().close();
+  setReportSend((targetId, reason) => active.send(MESSAGE.report, { targetId, reason }));
+  active.onMessage(MESSAGE.reportResult, (payload: unknown) => {
+    const result = reportResultSchema.safeParse(payload);
+    if (result.success) useReportStore.getState().receive(result.data);
+  });
   setBlockListSend((entries) => {
     const own = useRemotePlayersStore.getState().ownUserKey;
     active.send(MESSAGE.blockList, { entries: entries.filter((entry) => entry.key !== own) });
@@ -195,6 +204,8 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     setActiveSender(undefined);
     setChatSend(undefined);
     setBlockListSend(undefined);
+    setReportSend(undefined);
+    useReportStore.getState().close();
     stopRemotePlayers();
     useHiddenPlayersStore.getState().clear();
     usePlayerStore.getState().setSpawn(null);
@@ -305,6 +316,8 @@ export async function leaveChurch(): Promise<void> {
   setActiveSender(undefined);
   setChatSend(undefined);
   setBlockListSend(undefined);
+  setReportSend(undefined);
+  useReportStore.getState().close();
   stopRemotePlayers();
   useHiddenPlayersStore.getState().clear();
   clearReconnectToken();

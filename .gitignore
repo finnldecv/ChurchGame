@@ -7,3 +7,6 @@ coverage/
 *.log
 .DS_Store
 .vite/
+
+# Prisma client, made by `prisma generate`
+apps/server/src/generated/

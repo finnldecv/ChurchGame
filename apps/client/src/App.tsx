@@ -7,6 +7,7 @@ import { BottomLeft } from "./ui/hud/BottomLeft";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { JoinModal } from "./ui/modals/JoinModal";
+import { ReportModal } from "./ui/modals/ReportModal";
 
 export function App() {
   useEffect(() => {
@@ -25,6 +26,7 @@ export function App() {
       <TopRightButtons />
       <BottomLeft />
       <JoinModal />
+      <ReportModal />
       <Toast />
       <LoadingScreen />
     </main>
