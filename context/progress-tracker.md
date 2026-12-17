@@ -5,7 +5,9 @@ change.
 
 ## Current Phase
 
-- Phase 0 — Foundations: Complete (spec: `context/feature-specs/01-spec-foundations.md`). Remote CI not yet run.
+- Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
+  `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
+  `03-spec-connection-ci.md`). Remote CI not yet run.
   (phases are defined in `docs/project-plan.md` §5)
 
 ## Current Goal
@@ -17,14 +19,14 @@ change.
 
 - Project plan written (`docs/project-plan.md`).
 - Context files filled in from the project plan.
-- **Phase 0 — Foundations** (spec 01), all units verified:
-  - 0.1 repo and workspace skeleton, `packages/shared` constants
-  - 0.2 ESLint, Prettier, Vitest
-  - 0.3 client shell (Vite + React + Tailwind v4 theme tokens)
-  - 0.4 server shell (Express `/health`, empty `ChurchRoom`, room tests)
-  - 0.5 client ↔ server connection (`joined room` logged, StrictMode-safe,
+- **Phase 0 — Foundations** (specs 01–03), all units verified:
+  - Spec 01: 0.1 repo and workspace skeleton, `packages/shared` constants
+  - Spec 01: 0.2 ESLint, Prettier, Vitest
+  - Spec 02: 0.3 client shell (Vite + React + Tailwind v4 theme tokens)
+  - Spec 02: 0.4 server shell (Express `/health`, empty `ChurchRoom`, room tests)
+  - Spec 03: 0.5 client ↔ server connection (`joined room` logged, StrictMode-safe,
     Retry on failure, second tab joins the same room at `(2/50)`)
-  - 0.6 GitHub Actions CI workflow
+  - Spec 03: 0.6 GitHub Actions CI workflow
   - `typecheck`, `lint`, `format:check`, `test` (7 tests) and `build` pass
     from a clean `npm ci`.
 
@@ -34,7 +36,8 @@ change.
 
 ## Next Up
 
-1. Write the Phase 1 spec (`context/feature-specs/02-spec-single-player-prototype.md`).
+1. Write the Phase 1 spec (`context/feature-specs/04-spec-single-player-prototype.md`).
+   Phase 1 may also be split into several specs (05, 06, …).
 2. Phase 1 — single-player prototype (grey-box church, character controller,
    camera, graphics presets).
 3. Housekeeping: propose ticking the Phase 0 checkboxes in
