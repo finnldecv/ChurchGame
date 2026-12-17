@@ -24,7 +24,7 @@ change.
   implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Spec 17 (units
   3.5–3.6, mute and block) is implemented. Spec 18 (units 3.7–3.8, report a player and the first
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
-  3.11–3.12, avatar creator) is implemented. Next: Spec 21 (avatar persistence and phase verification).
+  3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -670,10 +670,37 @@ change.
     doorway and stopping at a wall (the collider is the same capsule for every preset, so this follows from the code);
     colors tuned by eye in the nave and the garden; the SDK-script join with a bad id (covered by the room tests); the
     existing dev server on :2567 and :5173 was another process, reused as it hot-reloads the code.
+- **Phase 3 - Spec 21 Avatar persistence**, unit 3.13 implemented (unit 3.14, phase verification, **not done**):
+  - `AVATAR_STORAGE_KEY = "church.avatar"` in `shared`. `net/avatarChoice.ts` (`readSavedAvatar`, `saveAvatar`,
+    `clearSavedAvatar`) stores `{ v: 1, bodyPreset, outfitColor }`. Each field is checked on its own (a stale color keeps
+    a valid body and the other way round). Wrong version, bad JSON, a missing key or a throwing storage give
+    `DEFAULT_AVATAR`; a failed save does one `console.warn`. Tests cover all of these.
+  - `avatarDraftStore` starts from the saved choice; `reset()` reads it again; new `setAvatar()`. The creator calls
+    `reset()` when it opens (an effect on the open flag), so a failed join and Retry keep the edit.
+  - `connection.ts`: `saveAvatar(avatar)` runs only after a successful join. On `invalid_avatar` it clears the saved
+    choice and puts the draft back to the default, so there is no loop of refused joins.
+  - **Decision:** the refused-avatar reset sits in `connection.ts` (beside the error handling) instead of in
+    `AvatarCreatorModal.tsx`; the effect is the same and the modal stays free of join logic.
+  - Checks: `typecheck`, `lint`, `test` (501 passed, 1 skipped) and `build` pass; `format:check` only flags
+    `CLAUDE.md` and the stray `.playwright-mcp` files.
+  - **Not checked by hand:** the browser steps of unit 3.13 (child + forest across a reload, DevTools edits of
+    `church.avatar`, two profiles, closing the creator after an edit) and all of unit 3.14 (two-player walk-through,
+    word-list categories, report row in the database, mute/block with three tabs, rate limit and slow mode, bandwidth,
+    performance numbers, server cleanup, accessibility, text safety, clean `npm ci` and Prisma migration).
+  - **Unit 3.14 doc updates done (2026-12-17):** `architecture.md` (localStorage keys and the avatar record rules,
+    server config keys, message list; the other Phase 3 items were already there from Specs 15-20),
+    `ui-context.md` (repaired to UTF-8: the `·` and `…` of the status pill had been saved as single legacy bytes
+    `0xB7` and `0x85`; the creator now notes the saved look), `code-standards.md` (never log user text; localStorage
+    is untrusted), `project-overview.md` (emote list, preset and palette, word-list languages).
+  - **Proposed changes to `docs/project-plan.md` (protected, not made):** (1) tick the Phase 3 checkboxes once the 3.14
+    checks pass; (2) move "Prisma + PostgreSQL set up" from Phase 4 to Phase 3 (done in Spec 18, `Report` only);
+    (3) move **sit** out of the Phase 3 emote list into Phase 4 (it needs seats); (4) rename `outfitPreset` to
+    `bodyPreset` in the §4.3 `Player` draft and add `outfitColor`, `userKey` and `emote`; (5) §4.4: note that
+    `Report` ids are plain guest id strings with no foreign key until Phase 6.
 
 ## In Progress
 
-- None. Specs 09–20 are implemented; Spec 08 manual checks remain.
+- Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
 
@@ -684,8 +711,9 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): Specs 15–20 are done. Implement Spec 21 (avatar persistence and phase
-   verification). Also run the Spec 20 hand checks listed as "Not checked by hand" in its entry.
+3. Phase 3 (social layer): Specs 15–20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
+   verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
+   listed as "Not checked by hand" in their entries.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.
@@ -710,6 +738,8 @@ change.
 - Word lists (Spec 15): the shipped lists are a hand-written starter. Which vetted source and licence
   for the final English and Vietnamese lists, or will the user provide them? Needed before a public
   launch.
+- Changing the look inside the hall (Spec 21): today a player rejoins to change it. Should there be an in-world
+  "change look" action? Decide before Phase 4.
 - Avatar presets (Spec 20): final list and wording of the body presets (the plan says "e.g. child, man,
   woman") and the final outfit palette. Shipped as the placeholder child, man, woman and the 8 colors
   recorded in the Spec 20 entry; a content decision is still needed.

@@ -76,8 +76,9 @@ The full plan, with phases and timeline, is in `docs/project-plan.md`.
 
 - Real-time presence: see other players move, with name tags
 - Room-wide text chat plus speech bubbles above avatars
-- Emotes: wave, bow, pray, kneel, sit
-- Avatar creator: body presets, outfit color palette, display name
+- Emotes: wave, bow, pray, kneel (in Phase 3); sit comes with seating in Phase 4
+- Avatar creator: three body presets (child, man, woman), an eight-color outfit palette and a
+  display name. The last choice is remembered on the device (guests) and sent on join.
 
 ### Church Interactions
 
@@ -90,7 +91,8 @@ The full plan, with phases and timeline, is in `docs/project-plan.md`.
 
 ### Safety & Moderation
 
-- Profanity filter, message length limits, rate limiting and slow mode
+- Profanity filter (English and Vietnamese word lists, server only), message length limits,
+  rate limiting and slow mode
 - Mute/block players. Blocking also hides the avatars from each other.
 - Report a player (stored with a chat excerpt)
 - Moderator/admin panel (post-MVP): reports queue, mute/ban, prayer request

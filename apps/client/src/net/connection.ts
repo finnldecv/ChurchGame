@@ -1,6 +1,7 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
   DEFAULT_AVATAR,
+  INVALID_AVATAR_MESSAGE,
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   ROOM_NAME,
@@ -13,6 +14,7 @@ import {
   type Avatar,
   type JoinOptions,
 } from "@church/shared";
+import { useAvatarDraftStore } from "../stores/avatarDraftStore";
 import { useBlockListStore } from "../stores/blockListStore";
 import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
@@ -27,6 +29,7 @@ import { setEmoteSend } from "./emoteSender";
 import { startOwnEmote } from "./ownEmote";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
+import { clearSavedAvatar, saveAvatar } from "./avatarChoice";
 import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
 import { setActiveSender } from "./localPose";
@@ -272,10 +275,17 @@ async function join(rawName: string, avatar: Avatar): Promise<void> {
     const spawn = await waitForOwnPose(joined);
     storeName(name.data);
     attach(joined, spawn, true);
+    // Only a look the server accepted is remembered, so an abandoned edit is never stored.
+    saveAvatar(avatar);
   } catch (error) {
     console.error("Failed to join room", error);
     // A half-finished join must not leave a player standing in the room.
     if (joined) abandon(joined);
+    if (error instanceof Error && error.message === INVALID_AVATAR_MESSAGE) {
+      // A stale or tampered choice must not be offered (and refused) again.
+      clearSavedAvatar();
+      useAvatarDraftStore.getState().setAvatar(DEFAULT_AVATAR);
+    }
     useConnectionStore.getState().setError(joinErrorMessage(error));
   }
 }

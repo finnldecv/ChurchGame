@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { BODY_PRESETS, DISPLAY_NAME_MAX, DISPLAY_NAME_MIN, OUTFIT_COLORS } from "@church/shared";
 import { joinChurch } from "../../net/connection";
 import { getStoredName } from "../../net/displayName";
@@ -47,6 +47,14 @@ export function AvatarCreatorModal() {
   const [nameError, setNameError] = useState<string | undefined>();
 
   const connecting = status === "connecting";
+  const open = isJoinModalVisible({ sceneReady, status });
+
+  // Each time the creator opens it starts from the saved look. It stays put while a join fails
+  // and is retried, so an edit is not lost.
+  const resetDraft = useAvatarDraftStore((state) => state.reset);
+  useEffect(() => {
+    if (open) resetDraft();
+  }, [open, resetDraft]);
 
   const validate = () => {
     const result = checkName(name);
@@ -63,7 +71,7 @@ export function AvatarCreatorModal() {
 
   return (
     <Modal
-      open={isJoinModalVisible({ sceneReady, status })}
+      open={open}
       onOpenChange={noop}
       dismissible={false}
       title="Choose how you look"

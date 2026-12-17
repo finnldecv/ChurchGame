@@ -93,6 +93,11 @@
 - Binary assets (models, textures, audio) live in `public/assets/` / CDN,
   never in the database.
 - Store user-written text as plain text and escape it when rendering.
+- Never log user-written text (chat messages, names in reports, excerpts). Log ids, counts and
+  reasons only. The chat history kept for report excerpts is memory only and is never logged.
+- Anything read from localStorage is untrusted: parse it with zod at the boundary, check each
+  field on its own when a stale value should not discard the rest, never throw, and treat a
+  failed write as non-fatal (warn once and carry on).
 - Seed data (verses, test users) lives in `prisma/seed.ts`.
 
 ## 3D Assets

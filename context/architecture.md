@@ -91,9 +91,10 @@
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
-    **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
+- **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
   `hiddenPlayers`, `reportResult`. Implemented client → server so far: `move`, `chat`, `emote`,
-  `blockList`, `report`.
+  `blockList`, `report`. Every one is zod-validated and rate limited (invariant 1); emotes have no
+  server → client message (see below).
 - **Emotes (Spec 19).** Client `emote` `{ emote }`, one of `EMOTES` (`wave`, `bow`, `pray`, `kneel`;
   `sit` is Phase 4) → `ChurchRoom.handleEmote`: zod → limiter (2/s, burst 3, dropped silently) → player
   exists → `services/emoteRules.nextEmote` → `Player.emote` + timer. There is **no server → client
@@ -162,7 +163,16 @@
   models, KTX2 textures and audio files. Large binary content never goes in
   the database.
 - **Browser localStorage**: Guest token, avatar draft, graphics/audio
-  settings, muted/blocked list for guests.
+  settings, muted/blocked list for guests. Keys in use: `church.guestToken`, `church.displayName`,
+  `church.blockList` (`{ v: 1, entries }`, Spec 17) and `church.avatar` (`{ v: 1, bodyPreset,
+  outfitColor }`, Spec 21; key constant `AVATAR_STORAGE_KEY` in `shared`). Every value is
+  zod-checked on read and a broken or blocked storage never stops play. The avatar record is read
+  field by field (a stale color keeps a valid body) and falls back to `DEFAULT_AVATAR`; it is
+  written by `net/avatarChoice.ts` only after a join the server accepted, never on every click.
+  It is only a suggestion: the server validates it like any join option. The server refusing an
+  avatar (`invalid_avatar`) clears it and resets the creator to the default. A player changes the
+  look by rejoining; there is no in-hall change yet (open question in the tracker). The name keeps
+  its own key. Later phases save the look in the `Avatar` table (Phase 6).
 - **Redis (later)**: Colyseus presence and matchmaking across multiple server
   processes.
 
@@ -182,6 +192,11 @@
   `ServerError(400, "name_not_allowed")` (`NAME_NOT_ALLOWED_MESSAGE`). It is a
   different code from `invalid_token`, so the client keeps the guest token and
   shows "That name can't be used. Please choose another.".
+- **Server config keys (all optional in development):** `PORT`, `CLIENT_ORIGIN`, `GUEST_TOKEN_SECRET`,
+  `MODERATION_LANGUAGES` (default `en,vi`), `CHAT_SLOW_MODE_SECONDS` (0-60, default 0),
+  `DATABASE_URL` (reports; required in production) and the development-only
+  `MAX_PLAYERS_PER_ROOM_OVERRIDE` (the server refuses to start in production if it is set). They
+  are documented in `apps/server/.env.example`.
 - **Avatar in the join options (Spec 20).** `joinOptions.avatar` is `{ bodyPreset, outfitColor }`
   (ids from `shared/avatar.ts`, zod `avatarSchema`; extra properties are dropped). Missing means
   `DEFAULT_AVATAR` (an older client or a script still joins). Present but invalid is refused in

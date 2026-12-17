@@ -32,6 +32,9 @@ export const GUEST_TOKEN_STORAGE_KEY = "church.guestToken";
 
 /** localStorage key that holds the last display name. */
 export const DISPLAY_NAME_STORAGE_KEY = "church.displayName";
+
+/** localStorage key that holds the last avatar choice (Spec 21). */
+export const AVATAR_STORAGE_KEY = "church.avatar";
 /** Guest token requests allowed per IP per minute. */
 export const GUEST_TOKEN_REQUESTS_PER_MINUTE = 10;
 /** Upper bound on a token string, so join options stay small. */

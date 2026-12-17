@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import {
-  DEFAULT_AVATAR,
   isBodyPresetId,
   isOutfitColorId,
   type BodyPresetId,
+  type Avatar,
   type OutfitColorId,
 } from "@church/shared";
+import { readSavedAvatar } from "../net/avatarChoice";
 
 interface AvatarDraftState {
   /** What the creator modal currently shows. Not sent anywhere until "Enter the church". */
@@ -14,18 +15,20 @@ interface AvatarDraftState {
   /** Ignores ids that are not in the shared list. */
   setBodyPreset: (id: string) => void;
   setOutfitColor: (id: string) => void;
+  /** Back to the saved choice (the default on a first visit). The creator calls it when it opens. */
   reset: () => void;
+  /** Sets both at once, for example back to the default after a refused avatar. */
+  setAvatar: (avatar: Avatar) => void;
 }
 
 export const useAvatarDraftStore = create<AvatarDraftState>((set) => ({
-  bodyPreset: DEFAULT_AVATAR.bodyPreset,
-  outfitColor: DEFAULT_AVATAR.outfitColor,
+  ...readSavedAvatar(),
   setBodyPreset: (id) => {
     if (isBodyPresetId(id)) set({ bodyPreset: id });
   },
   setOutfitColor: (id) => {
     if (isOutfitColorId(id)) set({ outfitColor: id });
   },
-  reset: () =>
-    set({ bodyPreset: DEFAULT_AVATAR.bodyPreset, outfitColor: DEFAULT_AVATAR.outfitColor }),
+  reset: () => set(readSavedAvatar()),
+  setAvatar: (avatar) => set({ bodyPreset: avatar.bodyPreset, outfitColor: avatar.outfitColor }),
 }));

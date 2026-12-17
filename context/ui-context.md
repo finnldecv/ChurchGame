@@ -98,7 +98,10 @@ same `Modal`: not dismissible, ~420 px, a full-screen sheet under 640 px). Top t
 200 px from 640 px up), "Body" (three `RadioCard`s with a small silhouette and a text label),
 "Outfit color" (eight `Swatch`es in a 4-column grid), "Your name" (rules from Spec 11), the primary
 "Enter the church" button ("Joining…", "Retry", "Rejoin" as before). Focus starts in the name
-field when it is empty, otherwise on the button. At 375 × 667 it fits without scrolling.
+field when it is empty, otherwise on the button. At 375 × 667 it fits without scrolling. Each time it
+opens, the body and color start from the player's last accepted look (Spec 21, localStorage
+`church.avatar`; the default on a first visit). An edit is kept while a join fails and is retried,
+and a look the server refused resets to the default.
 
 ## Layout Patterns
 
@@ -106,9 +109,9 @@ field when it is empty, otherwise on the button. At 375 × 667 it fits without s
   absolute positioning and `pointer-events: none` containers.
 - **Top-left status pill (`ui/ConnectionStatus.tsx`):** a `role="status"` live
   region, so changes are announced and never rely on color alone. Text:
-  "Connected � Hall N" (just "Connected" if the hall is unknown),
-  "Reconnecting�", "Connection lost" (red, with the creator modal reopening as
-  "Rejoin"), "Connecting�", "Not connected".
+  "Connected · Hall N" (just "Connected" if the hall is unknown),
+  "Reconnecting…", "Connection lost" (red, with the creator modal reopening as
+  "Rejoin"), "Connecting…", "Not connected".
 - **Top-left:** player card (avatar badge, display name, hall name) and
   current area name.
 - **Top-right:** icon buttons for settings, notice board/events, friends and
