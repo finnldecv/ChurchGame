@@ -1,3 +1,5 @@
+import { PLAYER_RADIUS } from "./movement";
+
 // World layout on the XZ plane, in meters (1 unit = 1 m). North is -Z.
 // Initial sizes are tuned by walking; the server reuses them in Phase 2.
 
@@ -39,4 +41,40 @@ export function areaAt(x: number, z: number): AreaId | null {
     if (x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ) return id;
   }
   return null;
+}
+
+const SPAWN_SPACING = PLAYER_RADIUS * 3;
+// Keep spawns away from the courtyard walls.
+const SPAWN_EDGE_MARGIN = 1;
+
+/** Spawn slots: SPAWN_POINT, then rings of growing radius, all inside the courtyard. */
+function buildSpawnSlots(): { x: number; z: number }[] {
+  const c = WORLD_AREAS.courtyard;
+  const maxRadius =
+    Math.min(
+      c.maxX - SPAWN_POINT.x,
+      SPAWN_POINT.x - c.minX,
+      c.maxZ - SPAWN_POINT.z,
+      SPAWN_POINT.z - c.minZ,
+    ) - SPAWN_EDGE_MARGIN;
+  const slots: { x: number; z: number }[] = [{ x: SPAWN_POINT.x, z: SPAWN_POINT.z }];
+  // Slightly more than the minimum spacing so rounding never breaks it.
+  const step = SPAWN_SPACING * 1.05;
+  for (let r = step; r <= maxRadius; r += step) {
+    const count = Math.floor((2 * Math.PI * r) / step);
+    for (let i = 0; i < count; i++) {
+      const a = (2 * Math.PI * i) / count;
+      slots.push({ x: SPAWN_POINT.x + r * Math.cos(a), z: SPAWN_POINT.z + r * Math.sin(a) });
+    }
+  }
+  return slots;
+}
+
+const SPAWN_SLOTS = buildSpawnSlots();
+
+/** Position for the player with this index. Indexes past the last slot wrap around. */
+export function spawnPositionFor(index: number): { x: number; y: number; z: number } {
+  const i = ((Math.trunc(index) % SPAWN_SLOTS.length) + SPAWN_SLOTS.length) % SPAWN_SLOTS.length;
+  const slot = SPAWN_SLOTS[i]!;
+  return { x: slot.x, y: SPAWN_POINT.y, z: slot.z };
 }

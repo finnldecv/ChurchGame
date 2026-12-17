@@ -64,7 +64,8 @@
 - **Interactions are server-authoritative.** Sitting, lighting candles, chat,
   emotes and reports are validated by the server, then applied to state or
   broadcast.
-- **Room state:** `players` (map of Player), `candles` (map of active
+- **Room state:** `players` (map of Player, keyed by session id; fields `id`,
+  `name`, `x`, `y`, `z`, `rotY`, `anim`), `candles` (map of active
   Candle), `seats` (seatId → playerId). Draft schema is in
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,

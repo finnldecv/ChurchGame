@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { SPAWN_POINT, WORLD_AREAS, WORLD_BOUNDS, areaAt, type AreaId } from "./world";
+import { MAX_PLAYERS_PER_ROOM } from "./constants";
+import { PLAYER_RADIUS } from "./movement";
+import {
+  SPAWN_POINT,
+  WORLD_AREAS,
+  WORLD_BOUNDS,
+  areaAt,
+  spawnPositionFor,
+  type AreaId,
+} from "./world";
 
 const ids = Object.keys(WORLD_AREAS) as AreaId[];
 
@@ -49,5 +58,32 @@ describe("world layout", () => {
   it("returns null outside every area", () => {
     expect(areaAt(WORLD_BOUNDS.maxX + 1, 0)).toBeNull();
     expect(areaAt(WORLD_BOUNDS.minX, WORLD_BOUNDS.minZ)).toBeNull();
+  });
+});
+
+describe("spawnPositionFor", () => {
+  const c = WORLD_AREAS.courtyard;
+  const inCourtyard = (p: { x: number; z: number }) =>
+    p.x >= c.minX && p.x <= c.maxX && p.z >= c.minZ && p.z <= c.maxZ;
+
+  it("puts the first player on the spawn point", () => {
+    expect(spawnPositionFor(0)).toEqual({ x: SPAWN_POINT.x, y: SPAWN_POINT.y, z: SPAWN_POINT.z });
+  });
+
+  it("keeps 50 consecutive spawns inside the courtyard and spread apart", () => {
+    const spots = Array.from({ length: MAX_PLAYERS_PER_ROOM }, (_, i) => spawnPositionFor(i));
+    spots.forEach((p) => expect(inCourtyard(p)).toBe(true));
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = i + 1; j < spots.length; j++) {
+        const d = Math.hypot(spots[i]!.x - spots[j]!.x, spots[i]!.z - spots[j]!.z);
+        expect(d).toBeGreaterThanOrEqual(PLAYER_RADIUS * 3);
+      }
+    }
+  });
+
+  it("wraps indexes beyond the capacity back into the courtyard", () => {
+    for (const i of [MAX_PLAYERS_PER_ROOM, 500, 100000, -3]) {
+      expect(inCourtyard(spawnPositionFor(i))).toBe(true);
+    }
   });
 });

@@ -8,6 +8,8 @@ change.
 - Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
+- Phase 2 — Multiplayer core: in progress. Spec 09 (unit 2.1) implemented.
+  Specs 10–14 not started.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
   05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
   (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
@@ -16,7 +18,8 @@ change.
 
 ## Current Goal
 
-- Phase 1 "done when": run the manual performance checks of Spec 08 on a
+- Phase 2: Spec 10 (guest identity & room auth) is next.
+- Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
   mid-range laptop and a low-end phone, then tick Phase 1.
 
 ## Completed
@@ -148,9 +151,32 @@ change.
     throttle was not applied and the "≤ 8 s on throttled 4G" target is **not
     verified**. By arithmetic, 2.05 MB at 1.6 Mbps (Slow 4G) is about 10 s.
 
+- **Phase 2 — Spec 09 Shared protocol & room state**, unit 2.1 implemented:
+  - Shared: `constants.ts` (+ `MOVE_SEND_HZ` 12, `INTERPOLATION_DELAY_MS` 100,
+    `MAX_SPEED_TOLERANCE` = 1.5 × `RUN_SPEED` = 9 m/s,
+    `MOVE_MESSAGES_PER_SECOND_LIMIT` 30), `messages.ts` (`MESSAGE`,
+    `moveMessageSchema`, `MoveMessage`), `names.ts` (`displayNameSchema`,
+    `normalizeDisplayName`, 2–20 chars), `world.ts` `spawnPositionFor(index)`
+    (rings of 0.945 m spacing inside the courtyard, 1 m from its walls, wraps
+    past the last slot). `zod` added to `packages/shared` dependencies.
+  - Server: `rooms/schema/Player.ts` (`id`, `name`, `x`, `y`, `z`, `rotY`,
+    `anim`), `ChurchState.players` (`MapSchema<Player>`), `ChurchRoom`
+    adds a `Player` on join (name `"Guest"` placeholder, spawn by current
+    player count) and removes it on leave, `services/rateLimiter.ts`
+    (token bucket, injected clock; not yet used by a handler).
+  - `typecheck`, `lint`, `test` (93 tests) and `build` pass. `format:check`
+    only flags three stray `.playwright-mcp/*.yml` files, not source.
+  - Dev check done (browser, fresh server on :2568 because :2567 was held by
+    an older server): client logs `joined room`, server logs `room created`
+    and `client joined (1/50)`. Only the two known warnings.
+  - **Open item:** display names get format rules only. The profanity filter
+    joins `displayNameSchema` when the moderation service lands (Phase 3,
+    invariant 2). A `TODO(phase-3)` marks the spot.
+
 ## In Progress
 
-- None. Spec 08 code is complete. Only the manual checks above remain.
+- None. Spec 08 code is complete (manual checks remain). Spec 09 is
+  implemented.
 
 ## Next Up
 
@@ -158,7 +184,10 @@ change.
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
    table first if a target is missed.
-2. Write Spec 09 (Phase 2 multiplayer core).
+2. Phase 2: Spec 09 is done. Next is Spec 10. Specs written:
+   `10-spec-guest-identity-room-auth.md`, `11-spec-join-flow-spawn.md`,
+   `12-spec-movement-sync-validation.md`, `13-spec-remote-players-name-tags.md`,
+   `14-spec-presence-reconnect-capacity.md`.
 3. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes.
@@ -328,6 +357,14 @@ change.
     modal opens from an external button, so `Modal` takes a `returnFocusRef`.
   - Pointer events on the settings modal never reach the canvas (the Radix
     overlay covers it).
+- **Phase 2 / Spec 09 decisions:**
+  - `Player` uses `@type` decorators (server tsconfig has
+    `experimentalDecorators`, `useDefineForClassFields: false`).
+  - Spawn index is the current player count, so a slot freed by a leaving
+    player may be reused while another player stands near it. Spec 12 or 14
+    can refine this if it matters.
+  - Zod 4 `z.number().finite()` is used for the move payload; names are
+    normalized to NFC before validation so decomposed Vietnamese works.
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 
