@@ -1,6 +1,6 @@
-import { Suspense } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useSceneStore } from "../stores/sceneStore";
+import { PhysicsWorld } from "./physics/PhysicsWorld";
 import { MAX_PIXEL_RATIO } from "./scenes/sceneConstants";
 import { World } from "./scenes/World";
 
@@ -22,10 +22,10 @@ export function GameCanvas() {
         dpr={[1, MAX_PIXEL_RATIO]}
         camera={{ position: [0, 3, 12], fov: 60 }}
       >
-        <Suspense fallback={null}>
+        <PhysicsWorld>
           <World />
-        </Suspense>
-        <ReadySignal />
+          <ReadySignal />
+        </PhysicsWorld>
       </Canvas>
     </div>
   );

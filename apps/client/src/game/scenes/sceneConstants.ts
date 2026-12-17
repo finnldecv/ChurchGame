@@ -19,3 +19,24 @@ export const SHADOW_CAMERA_FAR = 200;
 // Fixed Balanced-like values. Spec 08 replaces these with preset values.
 export const SHADOW_MAP_SIZE = 2048;
 export const MAX_PIXEL_RATIO = 1.5;
+
+// Grey-box church. Walls are centered on the area edges.
+export const WALL_HEIGHT = 4;
+export const LOW_WALL_HEIGHT = 1.2;
+export const WALL_THICKNESS = 0.4;
+export const DOOR_WIDTH = 3;
+export const FLOOR_THICKNESS = 0.04;
+
+export const AREA_TINTS = {
+  courtyard: "#c9bfa8",
+  nave: "#b8a7c9",
+  chapel: "#d9b8a0",
+  garden: "#8fbf7a",
+} as const;
+export const WALL_COLOR = "#e6e1d8";
+export const LOW_WALL_COLOR = "#b9b3a7";
+
+// Physics
+export const GRAVITY = [0, -9.81, 0] as const;
+export const GROUND_COLLIDER_THICKNESS = 1;
+export const BOUNDARY_WALL_THICKNESS = 1;

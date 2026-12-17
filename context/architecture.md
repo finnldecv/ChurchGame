@@ -45,8 +45,8 @@
   moderation (filter, rate limit), candles, prayer wall, verses, users.
 - `apps/server/prisma/` — Prisma schema, migrations and seed data.
 - `packages/shared/` — Message names, payload types, zod schemas, constants
-  (room capacity, speeds, limits) and enums such as animation names. Used by
-  both client and server.
+  (room capacity, speeds, limits), world layout (`world.ts`: areas, spawn,
+  bounds) and enums such as animation names. Used by both client and server.
 - `assets-src/` — Blender source files and raw textures/audio. Never shipped
   to the client.
 - `docs/` — Project plan and long-form documentation.

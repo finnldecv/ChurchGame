@@ -8,13 +8,13 @@ change.
 - Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
-- Phase 1 — Single-player prototype: in progress. Spec 04 (units 1.1–1.2)
-  implemented. Specs 05–08 remain.
+- Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2)
+  and 05 (units 1.3–1.4) implemented. Specs 06–08 remain.
   (phases are defined in `docs/project-plan.md` §5)
 
 ## Current Goal
 
-- Phase 1, Spec 05: grey-box church and colliders (units 1.3–1.4).
+- Phase 1, Spec 06: character controller and placeholder avatar (units 1.5–1.6).
 
 ## Completed
 
@@ -44,15 +44,40 @@ change.
   - Not manually checked: 375 px layout of the loading screen, server-stopped
     scene, shadow look with a test box.
 
+- **Phase 1 — Spec 05 Grey-box church & colliders**, both units implemented:
+  - 1.3 `packages/shared/src/world.ts` (`WORLD_AREAS`, `SPAWN_POINT`,
+    `WORLD_BOUNDS`, `areaAt` + 6 tests). Client: `Church`, four `areas/*`,
+    `GreyboxWall`, `AreaFloor`, `wallSegments.ts` (+4 tests), `doorways.ts`.
+  - 1.4 `@react-three/rapier` **2.2.0** (rapier3d-compat 0.12.0),
+    `physics/PhysicsWorld.tsx`, `physics/useDevPhysicsDebug.ts`,
+    `scenes/GroundCollider.tsx` (floor + invisible boundary walls).
+  - Initial dimensions (m, x/z, north = -Z): courtyard 30×30 centered on the
+    origin (spawn at 0,0,0); nave 20×40 north of it (z -55..-15); chapel 12×12
+    east of the nave (x 10..22, z -40..-28); garden 40×30 south (z 15..45).
+    Walls 4 m high (courtyard north facade, nave, chapel); low walls 1.2 m for
+    courtyard sides/south and garden; 0.4 m thick; doorways 3 m wide
+    (courtyard↔nave, nave↔chapel, courtyard↔garden). World bounds = areas + 5 m.
+  - Draw calls (`renderer.info.render.calls`, shadow pass included): 48 with
+    3 temporary test spheres, so about 42 for the scene alone. That is about
+    half of the 80 budget. Revisit with `<Instances>` or merged walls if the
+    player, props and remote players push it up.
+  - Verified in the browser: debug view (`` ` ``) shows floor, boundary and
+    every wall collider with gaps at doorways; a dropped sphere rests on the
+    floor, one stopped at a wall, one rolled through the nave doorway. No
+    console errors. Production bundle contains no debug key code.
+  - `typecheck`, `lint`, `format:check`, `test` (21 tests) and `build` pass.
+  - Not manually checked: loading screen with throttled network, `npm run
+    preview` toggle (checked by absence of the key handler in the bundle).
+
 ## In Progress
 
-- None. Spec 04 is complete.
+- None. Spec 05 is complete.
 
 ## Next Up
 
-1. Phase 1 specs are written (`context/feature-specs/`): `04`–`08`. Spec 04
-   is done. Continue with `05-spec-greybox-church.md` (units 1.3–1.4), then
-   06, 07, 08 in order.
+1. Phase 1 specs are written (`context/feature-specs/`): `04`–`08`. Specs 04
+   and 05 are done. Continue with `06-spec-character-controller.md`, then
+   07, 08 in order.
 2. Phase 1 — single-player prototype (grey-box church, character controller,
    camera, graphics presets). Its "done when" is in Spec 08.
 3. Housekeeping: propose ticking the Phase 0 checkboxes in
@@ -127,6 +152,29 @@ change.
     contrast on the translucent pill over the bright sky.
   - Known console warning: `THREE.Clock deprecated`, emitted by R3F internals.
     Not fixable in app code. Revisit on R3F upgrade.
+- **Phase 1 / Spec 05 decisions:**
+  - `@react-three/rapier` 2.2.0 pinned in `package-lock.json`. Its WASM is
+    inlined, so the client bundle grew from 388 kB to 1,241 kB gzip JS.
+    Revisit when budgeting the initial download (Phase 5), e.g. lazy-load
+    physics or the WASM.
+  - `PhysicsWorld` (with its own `<Suspense>`) wraps `World` and `ReadySignal`
+    in `GameCanvas`, not only `Church`. The old outer Suspense is removed.
+    Reason: `ReadySignal` must mount only after Rapier initialises, or the
+    loading screen fades before physics is ready.
+  - Shared walls are drawn once: the courtyard owns the north facade (nave
+    doorway) and south wall (garden doorway); the nave owns the chapel
+    doorway. Walls running along x extend by half a thickness at open ends to
+    close corner notches; colliders use the same dimensions.
+  - Doorway centers are derived from `WORLD_AREAS` in `scenes/doorways.ts`;
+    `WORLD_BOUNDS` is derived from the areas plus a 5 m margin. Nothing
+    duplicates numbers (invariant 4).
+  - Floors are visual boxes 4 cm thick. The walkable surface is the ground
+    collider (top at y = 0).
+  - No roofs (visibility from the third-person camera).
+  - 18 wall segments, under the ~20 threshold, so plain meshes with one shared
+    geometry and one material per color, no `<Instances>`.
+  - Debug flag lives in `sceneStore` (`physicsDebug`), toggled with
+    backquote in dev only.
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 
