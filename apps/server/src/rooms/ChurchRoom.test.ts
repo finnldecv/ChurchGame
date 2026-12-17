@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ColyseusTestServer } from "@colyseus/testing";
-import { MAX_PLAYERS_PER_ROOM, ROOM_NAME, WORLD_AREAS } from "@church/shared";
+import { MAX_PLAYERS_PER_ROOM, ROOM_NAME, WORLD_AREAS, spawnPositionFor } from "@church/shared";
 import { config } from "../config";
 import { issueGuestToken } from "../services/guestToken";
 import { ChurchRoom } from "./ChurchRoom";
@@ -11,8 +11,8 @@ import { ChurchRoom } from "./ChurchRoom";
 // for a Server instance, so the test listens itself.
 const TEST_PORT = 2570;
 
-function validOptions() {
-  return { token: issueGuestToken(config.GUEST_TOKEN_SECRET).token, name: "Guest" };
+function validOptions(name = "Guest") {
+  return { token: issueGuestToken(config.GUEST_TOKEN_SECRET).token, name };
 }
 
 describe("ChurchRoom", () => {
@@ -71,6 +71,33 @@ describe("ChurchRoom", () => {
     expect([pa.x, pa.z]).not.toEqual([pb.x, pb.z]);
   });
 
+  describe("name and spawn", () => {
+    it("stores the normalized name on the Player", async () => {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      const client = await colyseus.connectTo(room, validOptions("  Mai   Anh "));
+      expect(room.state.players.get(client.sessionId)?.name).toBe("Mai Anh");
+    });
+
+    it("refuses invalid names and creates no Player", async () => {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      const names = ["", "a", "x".repeat(21), "<b>x</b>", "<img src=x onerror=alert(1)>"];
+      for (const name of names) {
+        await expect(colyseus.connectTo(room, validOptions(name))).rejects.toThrow();
+      }
+      expect(room.state.players.size).toBe(0);
+    });
+
+    it("uses spawnPositionFor with the current player count", async () => {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      const a = await colyseus.connectTo(room, validOptions("Ann"));
+      const b = await colyseus.connectTo(room, validOptions("Bob"));
+      const pa = room.state.players.get(a.sessionId)!;
+      const pb = room.state.players.get(b.sessionId)!;
+      expect({ x: pa.x, y: pa.y, z: pa.z }).toEqual(spawnPositionFor(0));
+      expect({ x: pb.x, y: pb.y, z: pb.z }).toEqual(spawnPositionFor(1));
+    });
+  });
+
   describe("auth", () => {
     it("rejects a missing token, garbage token and a token from another secret", async () => {
       const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
@@ -94,7 +121,7 @@ describe("ChurchRoom", () => {
       const options = validOptions();
       const client = await colyseus.connectTo(room, options);
       const serverClient = room.clients.find((c) => c.sessionId === client.sessionId);
-      expect(serverClient?.auth).toEqual({ guestId: expect.any(String) });
+      expect(serverClient?.auth).toEqual({ guestId: expect.any(String), name: "Guest" });
       const player = room.state.players.get(client.sessionId)!;
       expect(JSON.stringify(player.toJSON())).not.toContain(serverClient!.auth.guestId);
     });

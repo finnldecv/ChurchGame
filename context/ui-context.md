@@ -71,8 +71,12 @@ Custom components built with Tailwind on top of **Radix UI primitives**
 primitives live in `apps/client/src/ui/components/` (`Button`, `IconButton`,
 `Panel`, `Modal`, `Input`, `Tabs`, `Swatch`, `Toast`). Build features from
 these primitives instead of styling one-off elements. Built so far:
-`IconButton` (tooltip is the native `title`), `Modal` (pass `returnFocusRef`
-when opened from a plain button, so focus returns to it), `Tabs`. In-world UI (name tags,
+`IconButton` (tooltip is the native `title`), `Button` (`primary` pill /
+`secondary` rounded-xl, 44 px min), `TextField` (label, help text, error text
+with `role="alert"`, 16 px input text; it is the `Input` primitive), `Modal`
+(pass `returnFocusRef` when opened from a plain button, so focus returns to it;
+`dismissible={false}` removes the close button and ignores Esc and overlay
+clicks, used by `JoinModal`), `Tabs`. In-world UI (name tags,
 speech bubbles, interaction prompts) uses drei `<Html>` or `<Text>` and the
 same tokens.
 

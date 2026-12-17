@@ -11,6 +11,7 @@ import {
   type AnimationName,
 } from "@church/shared";
 import type { InputAction } from "../../settings/inputBindings";
+import { useConnectionStore } from "../../stores/connectionStore";
 import { useMoveTargetStore, type MoveTarget } from "../../stores/moveTargetStore";
 import { usePlayerStore } from "../../stores/playerStore";
 import { CameraRig } from "../camera/CameraRig";
@@ -25,6 +26,7 @@ import { deriveAnimation } from "./deriveAnimation";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PLAYER_SPAWN_POSITION } from "./spawn";
 import { useRespawn } from "./useRespawn";
+import { useSpawnTeleport } from "./useSpawnTeleport";
 
 const CAPSULE_HALF_HEIGHT = (PLAYER_HEIGHT - 2 * PLAYER_RADIUS) / 2;
 
@@ -37,6 +39,15 @@ const movementInput = {
   run: false,
   // Camera-relative input used by click-to-move; (0, 0) means unused.
   joystick: { x: 0, y: 0 },
+};
+
+// Stands in for the keyboard state while input is gated.
+const NO_KEYS = {
+  forward: false,
+  backward: false,
+  leftward: false,
+  rightward: false,
+  run: false,
 };
 
 // Reused click-to-move scratch values.
@@ -52,12 +63,18 @@ export function Player() {
   const [, getKeys] = useKeyboardControls<InputAction>();
 
   useRespawn(ecctrl);
+  useSpawnTeleport(ecctrl);
 
   useFrame((_, delta) => {
     const handle = ecctrl.current;
     if (!handle) return;
 
-    const keys = getKeys();
+    // Input gate: before the join completes the avatar does not exist for others, so it
+    // ignores the keyboard and click-to-move. The camera still works.
+    const joined = useConnectionStore.getState().status === "connected";
+    const keys = joined ? getKeys() : NO_KEYS;
+    if (!joined && useMoveTargetStore.getState().target)
+      useMoveTargetStore.getState().clearTarget();
     const keyboardMoving = keys.forward || keys.backward || keys.leftward || keys.rightward;
     const moveStore = useMoveTargetStore.getState();
     if (keyboardMoving && moveStore.target) moveStore.clearTarget();

@@ -13,15 +13,17 @@ import { Player } from "./schema/Player";
 export class ChurchRoom extends Room<{ state: ChurchState }> {
   override maxClients = MAX_PLAYERS_PER_ROOM;
 
-  /** Runs before onJoin. The returned `guestId` is read back as `client.auth` and never synced. */
-  override onAuth(_client: Client, options: unknown): { guestId: string } {
+  /**
+   * Runs before onJoin. The result is read back as `client.auth`. `guestId` is never synced;
+   * `name` is the normalized, validated display name (the client's raw copy is never used).
+   */
+  override onAuth(_client: Client, options: unknown): { guestId: string; name: string } {
     const parsed = joinOptionsSchema.safeParse(options);
-    const guest = parsed.success
-      ? verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET)
-      : null;
+    if (!parsed.success) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    const guest = verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET);
     if (!guest) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
     // TODO(phase-6): reject banned users here once the User table (bannedUntil) exists.
-    return guest;
+    return { guestId: guest.guestId, name: parsed.data.name };
   }
 
   override onCreate() {
@@ -29,10 +31,10 @@ export class ChurchRoom extends Room<{ state: ChurchState }> {
     console.info(`room created ${this.roomId}`);
   }
 
-  override onJoin(client: Client) {
+  override onJoin(client: Client, _options: unknown, auth: { guestId: string; name: string }) {
     const player = new Player();
     player.id = client.sessionId;
-    player.name = "Guest"; // replaced by the real name in Spec 11
+    player.name = auth.name;
     const spawn = spawnPositionFor(this.state.players.size);
     player.x = spawn.x;
     player.y = spawn.y;

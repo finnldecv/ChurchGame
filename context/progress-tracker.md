@@ -9,7 +9,7 @@ change.
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
 - Phase 2 — Multiplayer core: in progress. Specs 09 (unit 2.1) and 10
-  (unit 2.2) implemented. Specs 11–14 not started.
+  (unit 2.2) and 11 (unit 2.3) implemented. Specs 12–14 not started.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
   05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
   (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
@@ -18,7 +18,7 @@ change.
 
 ## Current Goal
 
-- Phase 2: Spec 11 (join flow & spawn) is next.
+- Phase 2: Spec 12 (movement sync & server validation) is next.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
   mid-range laptop and a low-end phone, then tick Phase 1.
 
@@ -202,10 +202,48 @@ change.
   - Not checked by hand: the two-tab case (same `guestId`, different session
     ids; by construction, both read the same localStorage token).
 
+- **Phase 2 — Spec 11 Join flow & spawn**, unit 2.3 implemented:
+  - Shared: `DISPLAY_NAME_STORAGE_KEY` (`church.displayName`).
+  - Server: `onAuth` returns `{ guestId, name }` (normalized name);
+    `onJoin` writes `Player.name` from it. Room tests: normalized name stored,
+    invalid names (empty, 1 char, 21 chars, `<b>x</b>`, `<img onerror>`) refused
+    with no `Player`, spawn equals `spawnPositionFor(count)`.
+  - Client `net/`: `displayName.ts` (zod-validated remembered name),
+    `ownSpawn.ts` (`readOwnSpawn`, pure), `connection.ts` now exports
+    `joinChurch(name)` and `leaveChurch()` (replace `connectToChurch` /
+    `disconnectFromChurch`). Join reads the player's own entry from the room
+    state (waits on `onStateChange`, 5 s timeout), sets `playerStore.spawn`
+    and then `connected`. A half-finished join leaves the room again.
+  - UI: `Button`, `TextField`, `Modal` `dismissible` prop, `JoinModal`
+    (shown after the loading screen, not dismissible, prefilled name,
+    validate on submit and blur, "Joining…", error + Retry), `joinState.ts`.
+    `App` no longer connects on load. The HUD pill no longer has a Retry
+    button (the modal owns it).
+  - 3D: `game/player/useSpawnTeleport.ts` teleports on `playerStore.spawn`,
+    resets facing and velocity, clears the move target.
+  - **Input gate lives in `Player.tsx`'s frame loop:** while
+    `connectionStore.status !== "connected"` it uses an all-false key set and
+    clears any move target. The camera rig is untouched, so orbit still works.
+  - `typecheck`, `lint`, `test` (144 tests) and `build` pass. `format:check`
+    only flags the stray `.playwright-mcp/*.yml` files.
+  - Verified in the browser (own server :2581, client :5198, Playwright):
+    modal over the scene with focus in the field and no close button;
+    `<img src=x onerror=alert(1)>` shows an error and opens no WebSocket
+    or guest request; "Mai Anh" joins, modal closes, server logs the join and
+    `localStorage` holds the name; reload prefills it; a failed join (CORS
+    misconfig) showed the error and Retry; a second tab joins as `(2/50)`;
+    375 px: sheet fills the width, no horizontal scroll, input 16 px, button
+    44 px. No console errors (the two known warnings only).
+  - Not checked by hand: stop-server-then-Retry with a stopped server, spawn
+    positions of the two tabs read from the client (different by server test),
+    keyboard-only Tab order beyond the autofocused field, walking keys and
+    ground clicks being ignored before joining (by construction in the
+    frame loop).
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09 and 10 are
-  implemented.
+- None. Spec 08 code is complete (manual checks remain). Specs 09, 10 and 11
+  are implemented.
 
 ## Next Up
 
@@ -213,7 +251,7 @@ change.
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
    table first if a target is missed.
-2. Phase 2: Specs 09 and 10 are done. Next is Spec 11. Specs written:
+2. Phase 2: Specs 09, 10 and 11 are done. Next is Spec 12. Specs written:
    `10-spec-guest-identity-room-auth.md`, `11-spec-join-flow-spawn.md`,
    `12-spec-movement-sync-validation.md`, `13-spec-remote-players-name-tags.md`,
    `14-spec-presence-reconnect-capacity.md`.
@@ -406,6 +444,19 @@ change.
     `trust proxy` set at deploy time (Phase 7), or all guests share one bucket.
   - Token lifetime is checked on the server only (`issuedAt` plus 180 days; a
     token dated in the future is rejected).
+- **Phase 2 / Spec 11 decisions:**
+  - Error text in the join modal is one fixed friendly message for any
+    network failure or refusal; raw errors ("Failed to fetch") go to the
+    console only. Name messages are mapped in `checkName` (zod's defaults read
+    badly).
+  - The spawn is applied by polling `playerStore.spawn` in the frame loop
+    (`useSpawnTeleport`), not by a subscription, so a spawn that arrives
+    before the physics body exists is still applied.
+  - `net/connection.ts` validates the name again before joining (defence in
+    depth); the server validates it for trust.
+  - Gotcha: `npm run dev` fails if a dev server already holds :2567 or Vite's
+    lock. For checks use `PORT`, `CLIENT_ORIGIN`, `VITE_SERVER_URL` and
+    `vite --port N --bypass-lock`.
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 

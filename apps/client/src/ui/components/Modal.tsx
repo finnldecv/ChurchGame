@@ -10,6 +10,11 @@ interface ModalProps {
   description: string;
   /** Element that gets focus back on close (the button that opened it). */
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /**
+   * Default true. When false there is no close button, and Esc and clicks on the overlay do
+   * nothing: only the owner can close it by changing `open`.
+   */
+  dismissible?: boolean;
   children: ReactNode;
 }
 
@@ -19,6 +24,7 @@ export function Modal({
   title,
   description,
   returnFocusRef,
+  dismissible = true,
   children,
 }: ModalProps) {
   return (
@@ -27,6 +33,9 @@ export function Modal({
         <Dialog.Overlay className="bg-bg-overlay fixed inset-0 z-20 backdrop-blur-sm" />
         {/* Full-screen sheet on mobile, centered card from 640px up. */}
         <Dialog.Content
+          onEscapeKeyDown={dismissible ? undefined : (event) => event.preventDefault()}
+          onPointerDownOutside={dismissible ? undefined : (event) => event.preventDefault()}
+          onInteractOutside={dismissible ? undefined : (event) => event.preventDefault()}
           onCloseAutoFocus={(event) => {
             // Radix restores focus only to a Dialog.Trigger, which we do not use.
             if (!returnFocusRef?.current) return;
@@ -37,12 +46,14 @@ export function Modal({
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>
-            <Dialog.Close
-              aria-label="Close"
-              className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2"
-            >
-              <X className="h-5 w-5" strokeWidth={2} />
-            </Dialog.Close>
+            {dismissible && (
+              <Dialog.Close
+                aria-label="Close"
+                className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2"
+              >
+                <X className="h-5 w-5" strokeWidth={2} />
+              </Dialog.Close>
+            )}
           </div>
           <Dialog.Description className="sr-only">{description}</Dialog.Description>
           {children}

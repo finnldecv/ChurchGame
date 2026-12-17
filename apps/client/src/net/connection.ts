@@ -1,20 +1,33 @@
 import { Client, type Room } from "@colyseus/sdk";
-import { INVALID_TOKEN_MESSAGE, ROOM_NAME, type JoinOptions } from "@church/shared";
+import {
+  INVALID_TOKEN_MESSAGE,
+  ROOM_NAME,
+  displayNameSchema,
+  type JoinOptions,
+} from "@church/shared";
 import { useConnectionStore } from "../stores/connectionStore";
+import { usePlayerStore, type SpawnPosition } from "../stores/playerStore";
 import { requestGuestToken } from "./api";
 import { netConfig } from "./config";
+import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
+import { readOwnSpawn } from "./ownSpawn";
 
 const client = new Client(netConfig.serverUrl);
 
+// Give up waiting for our own entry in the room state after this long.
+const SPAWN_WAIT_MS = 5000;
+
+// Shown for any network failure or server refusal. Raw messages ("Failed to fetch") mean
+// nothing to a visitor; the details go to the console.
+const CONNECT_ERROR_MESSAGE =
+  "Could not connect to the church. Check your connection and try again.";
+
 let room: Room | undefined;
 let joining: Promise<void> | undefined;
-// Bumped by every connect/disconnect call so a disconnect that is immediately
-// followed by a connect (React StrictMode's mount/unmount/mount) cancels itself.
+// Bumped by every join/leave call so a leave that is immediately followed by
+// a join (React StrictMode's mount/unmount/mount) cancels itself.
 let epoch = 0;
-
-// Placeholder until Spec 11 supplies the real display name.
-const PLACEHOLDER_NAME = "Guest";
 
 async function ensureToken(): Promise<string> {
   const stored = getStoredToken();
@@ -28,8 +41,8 @@ function isInvalidToken(error: unknown): boolean {
   return error instanceof Error && error.message === INVALID_TOKEN_MESSAGE;
 }
 
-async function joinWithToken(): Promise<Room> {
-  const options: JoinOptions = { token: await ensureToken(), name: PLACEHOLDER_NAME };
+async function joinWithToken(name: string): Promise<Room> {
+  const options: JoinOptions = { token: await ensureToken(), name };
   try {
     return await client.joinOrCreate(ROOM_NAME, options);
   } catch (error) {
@@ -43,36 +56,70 @@ async function joinWithToken(): Promise<Room> {
   }
 }
 
-async function join(): Promise<void> {
-  useConnectionStore.getState().setConnecting();
+/** Resolves with our own server-assigned position, waiting for the first state if needed. */
+function waitForOwnSpawn(joined: Room): Promise<SpawnPosition> {
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      const spawn = readOwnSpawn(joined.state, joined.sessionId);
+      if (!spawn) return false;
+      clearTimeout(timer);
+      joined.onStateChange.remove(check);
+      resolve(spawn);
+      return true;
+    };
+    const timer = setTimeout(() => {
+      joined.onStateChange.remove(check);
+      reject(new Error("The server did not send your position"));
+    }, SPAWN_WAIT_MS);
+    if (!check()) joined.onStateChange(check);
+  });
+}
+
+async function join(rawName: string): Promise<void> {
+  const connection = useConnectionStore.getState();
+  const name = displayNameSchema.safeParse(rawName);
+  if (!name.success) {
+    connection.setError(name.error.issues[0]?.message ?? "Enter a valid name");
+    return;
+  }
+
+  connection.setConnecting();
+  let joined: Room | undefined;
   try {
-    const joined = await joinWithToken();
-    joined.onLeave(() => {
-      if (room === joined) room = undefined;
+    joined = await joinWithToken(name.data);
+    const spawn = await waitForOwnSpawn(joined);
+    const active = joined;
+    active.onLeave(() => {
+      if (room === active) room = undefined;
+      usePlayerStore.getState().setSpawn(null);
       useConnectionStore.getState().setIdle();
     });
-    room = joined;
-    useConnectionStore.getState().setConnected(joined.roomId, joined.sessionId);
-    console.info("joined room", joined.roomId, joined.sessionId);
+    room = active;
+    storeName(name.data);
+    // Spawn first, then connected: Player teleports before input is enabled.
+    usePlayerStore.getState().setSpawn(spawn);
+    useConnectionStore.getState().setConnected(active.roomId, active.sessionId);
+    console.info("joined room", active.roomId, active.sessionId);
   } catch (error) {
     console.error("Failed to join room", error);
-    useConnectionStore
-      .getState()
-      .setError(error instanceof Error ? error.message : "Could not connect to server");
+    // A half-finished join must not leave a player standing in the room.
+    if (joined) void joined.leave().catch(() => undefined);
+    useConnectionStore.getState().setError(CONNECT_ERROR_MESSAGE);
   }
 }
 
-export function connectToChurch(): Promise<void> {
+/** The one entry point for joining: validates the name, joins or creates a room, sets the spawn. */
+export function joinChurch(name: string): Promise<void> {
   epoch += 1;
   if (joining) return joining;
   if (room) return Promise.resolve();
-  joining = join().finally(() => {
+  joining = join(name).finally(() => {
     joining = undefined;
   });
   return joining;
 }
 
-export async function disconnectFromChurch(): Promise<void> {
+export async function leaveChurch(): Promise<void> {
   epoch += 1;
   const myEpoch = epoch;
   await new Promise((resolve) => setTimeout(resolve, 0));

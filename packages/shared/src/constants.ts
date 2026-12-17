@@ -22,6 +22,9 @@ export const MOVE_MESSAGES_PER_SECOND_LIMIT = 30;
 export const GUEST_TOKEN_MAX_AGE_DAYS = 180;
 /** localStorage key that holds the guest token. */
 export const GUEST_TOKEN_STORAGE_KEY = "church.guestToken";
+
+/** localStorage key that holds the last display name. */
+export const DISPLAY_NAME_STORAGE_KEY = "church.displayName";
 /** Guest token requests allowed per IP per minute. */
 export const GUEST_TOKEN_REQUESTS_PER_MINUTE = 10;
 /** Upper bound on a token string, so join options stay small. */

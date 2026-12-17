@@ -1,4 +1,3 @@
-import { connectToChurch } from "../net/connection";
 import { useConnectionStore } from "../stores/connectionStore";
 
 export function ConnectionStatus() {
@@ -11,16 +10,7 @@ export function ConnectionStatus() {
         {status === "connected" ? (
           <span>Connected · room {roomId}</span>
         ) : status === "error" ? (
-          <>
-            <span className="text-state-error">Could not connect to server</span>
-            <button
-              type="button"
-              onClick={() => void connectToChurch()}
-              className="bg-accent-primary hover:bg-accent-primary-hover text-text-primary pointer-events-auto min-h-11 min-w-11 cursor-pointer rounded-full px-4 font-semibold transition-colors duration-200 ease-out"
-            >
-              Retry
-            </button>
-          </>
+          <span className="text-state-error">Could not connect to server</span>
         ) : (
           <span className="text-text-muted">
             {status === "connecting" ? "Connecting…" : "Not connected"}
