@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { CHAT_MAX_LENGTH } from "./constants";
+import { BLOCK_LIST_MAX, CHAT_MAX_LENGTH, MAX_PLAYERS_PER_ROOM } from "./constants";
 import { PLAYER_ANIMATIONS } from "./movement";
 
 /**
- * Message names. Client → server: `move`, `chat`. Server → client: `positionCorrection`,
- * `chatMessage`, `chatRejected`.
+ * Message names. Client → server: `move`, `chat`, `blockList`. Server → client:
+ * `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`.
  */
 export const MESSAGE = {
   move: "move",
@@ -12,6 +12,8 @@ export const MESSAGE = {
   chat: "chat",
   chatMessage: "chatMessage",
   chatRejected: "chatRejected",
+  blockList: "blockList",
+  hiddenPlayers: "hiddenPlayers",
 } as const;
 
 export type MessageName = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -88,3 +90,27 @@ export const chatRejectedSchema = z.object({
 });
 
 export type ChatRejected = z.infer<typeof chatRejectedSchema>;
+
+/**
+ * Client → server: "this is my whole block list". It replaces the server's copy. Only the
+ * envelope is checked here (and a cap on its size); the server drops bad entries, its own
+ * key and anything past `BLOCK_LIST_MAX` with `sanitizeBlockEntries`.
+ */
+export const blockListMessageSchema = z.object({
+  entries: z.array(z.unknown()).max(BLOCK_LIST_MAX * 2),
+});
+
+/** What a client sends: a list of entries (`BlockEntry` from `blockList.ts`). */
+export interface BlockListMessage {
+  entries: { key: string; mode: "mute" | "block" }[];
+}
+
+/**
+ * Server → one client: session ids of everyone with a block between them and this client, in
+ * either direction. It never says who blocked whom.
+ */
+export const hiddenPlayersSchema = z.object({
+  ids: z.array(z.string()).max(MAX_PLAYERS_PER_ROOM),
+});
+
+export type HiddenPlayers = z.infer<typeof hiddenPlayersSchema>;

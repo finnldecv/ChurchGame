@@ -8,6 +8,7 @@ import {
   NAME_TAG_MAX_DISTANCE,
   NAME_TAG_SELECT_INTERVAL_MS,
 } from "../../settings/remoteSettings";
+import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { useGraphicsSettings } from "../useGraphicsSettings";
 
 interface Candidate {
@@ -37,8 +38,11 @@ export function useNearbyRemoteIds(): string[] {
     cameraY: 0,
     cameraZ: 0,
     maxSquared: 0,
+    hidden: new Set<string>() as ReadonlySet<string>,
     visit: (id: string, pose: RemotePose) => {
       const s = select.current;
+      // A hidden player takes no tag or bubble slot.
+      if (s.hidden.has(id)) return;
       const dx = pose.x - s.cameraX;
       const dy = pose.y - s.cameraY;
       const dz = pose.z - s.cameraZ;
@@ -53,6 +57,7 @@ export function useNearbyRemoteIds(): string[] {
     lastSelection.current = now;
     const s = select.current;
     s.candidates.length = 0;
+    s.hidden = useHiddenPlayersStore.getState().ids;
     s.cameraX = camera.position.x;
     s.cameraY = camera.position.y;
     s.cameraZ = camera.position.z;

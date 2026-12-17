@@ -5,7 +5,7 @@
 | **Phase** | 3 — Social layer (`docs/project-plan.md` §5) |
 | **Units** | 3.5 Block list message, server-side filtering and stable player key, 3.6 People panel, Safety tab and client-side hiding |
 | **Estimate** | ≈ 3 days |
-| **Status** | Not started |
+| **Status** | Implemented |
 | **Depends on** | Spec 16 — Chat & speech bubbles |
 | **Blocks** | Spec 18 — Report a player |
 

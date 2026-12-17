@@ -1,5 +1,7 @@
 import { Room, ServerError, matchMaker, type Client } from "@colyseus/core";
 import {
+  BLOCK_LIST_MESSAGES_BURST,
+  BLOCK_LIST_MESSAGES_PER_SECOND,
   CHAT_REJECTION_REPLY_INTERVAL_MS,
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
@@ -7,15 +9,19 @@ import {
   NAME_NOT_ALLOWED_MESSAGE,
   RECONNECT_GRACE_SECONDS,
   ROOM_NAME,
+  blockListMessageSchema,
   chatMessageRequestSchema,
   joinOptionsSchema,
   moveMessageSchema,
   spawnPositionFor,
   type ChatMessage,
+  type HiddenPlayers,
   type ChatRejected,
   type PositionCorrection,
 } from "@church/shared";
 import { config } from "../config";
+import { createBlockLists } from "../services/blockLists";
+import { deriveUserKey } from "../services/userKey";
 import { verifyGuestToken } from "../services/guestToken";
 import { deliverChat } from "../services/chatDelivery";
 import { validateMove } from "../services/movementValidator";
@@ -43,6 +49,18 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
 
   /** Chat rules (length, rate, slow mode, duplicates). A field so tests can set slow mode. */
   chatGuard: ChatGuard = moderation.chatGuard;
+
+  /** Per-client block lists, in memory. Cleared when the client leaves. */
+  private readonly blockLists = createBlockLists();
+  private readonly blockListLimiter = createRateLimiter({
+    limitPerSecond: BLOCK_LIST_MESSAGES_PER_SECOND,
+    burst: BLOCK_LIST_MESSAGES_BURST,
+  });
+  // What each client was last told in `hiddenPlayers` (sorted ids joined), so only changes are sent.
+  private readonly sentHidden = new Map<string, string>();
+
+  // Clients that have sent their list at least once since joining.
+  private readonly listed = new Set<string>();
 
   private chatCounter = 0;
   // A rejected sender gets at most one reply per interval, so spam cannot be turned into traffic.
@@ -81,6 +99,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.state = new ChurchState();
     this.onMessage(MESSAGE.move, (client, payload: unknown) => this.handleMove(client, payload));
     this.onMessage(MESSAGE.chat, (client, payload: unknown) => this.handleChat(client, payload));
+    this.onMessage(MESSAGE.blockList, (client, payload: unknown) =>
+      this.handleBlockList(client, payload),
+    );
     const hall = await this.pickHall();
     this.state.hall = hall;
     await this.setMetadata({ hall });
@@ -140,6 +161,33 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     client.send(MESSAGE.positionCorrection, correction);
   }
 
+  /** validate payload → rate limit → store → tell every client whose hidden set changed. */
+  private handleBlockList(client: Client, payload: unknown) {
+    const parsed = blockListMessageSchema.safeParse(payload);
+    if (!parsed.success) return;
+    if (!this.blockListLimiter.allow(client.sessionId)) return;
+    this.blockLists.set(client.sessionId, parsed.data.entries);
+    // The first list after joining also repeats a non-empty hidden set: the join-time send may
+    // have come before the client was listening for it.
+    const first = !this.listed.has(client.sessionId);
+    this.listed.add(client.sessionId);
+    this.syncHiddenPlayers(first ? client.sessionId : undefined);
+  }
+
+  /** Sends `hiddenPlayers` to each client whose set differs from what it was last sent. */
+  private syncHiddenPlayers(repeatFor?: string) {
+    for (const client of this.clients) {
+      const ids = this.blockLists.hiddenFor(client.sessionId);
+      const signature = ids.join(",");
+      const unchanged = signature === (this.sentHidden.get(client.sessionId) ?? "");
+      const repeat = client.sessionId === repeatFor && ids.length > 0;
+      if (unchanged && !repeat) continue;
+      this.sentHidden.set(client.sessionId, signature);
+      const message: HiddenPlayers = { ids };
+      client.send(MESSAGE.hiddenPlayers, message);
+    }
+  }
+
   /**
    * validate payload → player exists → guard (clean, length, rate, slow mode, duplicate) → word
    * filter → deliver. The name, id and time are the server's, never the client's.
@@ -172,19 +220,27 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       text: filtered.text,
       at: Date.now(),
     };
-    deliverChat(this.clients, client, message);
+    // Mute and block: a recipient who muted or blocked the sender, or was blocked by them, gets
+    // nothing, and nobody is told.
+    deliverChat(this.clients, client, message, (recipient, sender) =>
+      this.blockLists.canReceiveChat(recipient.sessionId, sender.sessionId),
+    );
   }
 
   override onJoin(client: Client, _options: unknown, auth: { guestId: string; name: string }) {
     const player = new Player();
     player.id = client.sessionId;
     player.name = auth.name;
+    player.userKey = deriveUserKey(auth.guestId, config.GUEST_TOKEN_SECRET);
     const spawn = spawnPositionFor(this.state.players.size);
     player.x = spawn.x;
     player.y = spawn.y;
     player.z = spawn.z;
     player.anim = "idle";
     this.state.players.set(client.sessionId, player);
+    this.blockLists.join(client.sessionId, player.userKey);
+    // Someone here may have this guest on their saved list: the new session id must be hidden.
+    this.syncHiddenPlayers();
     this.accepted.set(client.sessionId, {
       x: spawn.x,
       y: spawn.y,
@@ -217,6 +273,10 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     // stays the truth; the client is told to go back to it.
     const last = this.accepted.get(client.sessionId);
     if (last) last.at = Date.now();
+    // The client may be a fresh page with an empty hidden set: always tell it where it stands.
+    const ids = this.blockLists.hiddenFor(client.sessionId);
+    this.sentHidden.set(client.sessionId, ids.join(","));
+    client.send(MESSAGE.hiddenPlayers, { ids } satisfies HiddenPlayers);
     console.info(`client reconnected ${client.sessionId} (hall ${this.state.hall})`);
   }
 
@@ -228,6 +288,11 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.chatGuard.forget(client.sessionId);
     this.chatReplyLimiter.forget(client.sessionId);
     this.rejectionLogLimiter.forget(client.sessionId);
+    this.blockLists.forget(client.sessionId);
+    this.blockListLimiter.forget(client.sessionId);
+    this.sentHidden.delete(client.sessionId);
+    this.listed.delete(client.sessionId);
+    this.syncHiddenPlayers();
     console.info(`client left ${client.sessionId} (hall ${this.state.hall})`);
   }
 

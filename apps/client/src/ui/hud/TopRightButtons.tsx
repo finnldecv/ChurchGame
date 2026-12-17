@@ -1,15 +1,32 @@
-import { Settings } from "lucide-react";
-import { useRef, useState } from "react";
+import { Settings, Users } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { SettingsModal } from "../modals/SettingsModal";
+import { PeoplePanel } from "./PeoplePanel";
 
 export function TopRightButtons() {
   const settingsButton = useRef<HTMLButtonElement>(null);
+  const peopleButton = useRef<HTMLButtonElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+
+  const closePeople = useCallback(() => {
+    setPeopleOpen(false);
+    peopleButton.current?.focus();
+  }, []);
 
   return (
     <>
       <div className="pointer-events-none absolute top-3 right-3 z-10 flex gap-2">
+        <IconButton
+          ref={peopleButton}
+          label="People"
+          aria-expanded={peopleOpen}
+          onClick={() => setPeopleOpen((open) => !open)}
+          className="pointer-events-auto"
+        >
+          <Users className="h-6 w-6" strokeWidth={2} />
+        </IconButton>
         <IconButton
           ref={settingsButton}
           label="Settings"
@@ -19,6 +36,7 @@ export function TopRightButtons() {
           <Settings className="h-6 w-6" strokeWidth={2} />
         </IconButton>
       </div>
+      {peopleOpen && <PeoplePanel onClose={closePeople} />}
       <SettingsModal
         open={settingsOpen}
         onOpenChange={setSettingsOpen}

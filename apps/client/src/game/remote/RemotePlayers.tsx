@@ -9,6 +9,7 @@ import {
 } from "@church/shared";
 import type { RemotePose } from "../../net/interpolation";
 import { forEachRemotePose, remoteClock } from "../../net/remotePlayers";
+import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { computeAvatarPose, type AvatarPose } from "../avatar/avatarPose";
 import { AVATAR_BODY_COLOR, AVATAR_NOSE_COLOR, NOSE_SIZE } from "../avatar/avatarLook";
 import { useGraphicsSettings } from "../useGraphicsSettings";
@@ -30,11 +31,14 @@ const state = {
   cameraY: 0,
   cameraZ: 0,
   maxDistanceSquared: 0,
+  hidden: new Set<string>() as ReadonlySet<string>,
   bodies: null as InstancedMesh | null,
   noses: null as InstancedMesh | null,
 };
 
-function visit(_id: string, remote: RemotePose): void {
+function visit(id: string, remote: RemotePose): void {
+  // Blocked in either direction: not drawn (interpolation keeps running, so unblocking is seamless).
+  if (state.hidden.has(id)) return;
   const body = state.bodies;
   const nose = state.noses;
   if (!body || !nose || state.count >= CAPACITY) return;
@@ -74,6 +78,7 @@ export function RemotePlayers() {
     state.cameraY = camera.position.y;
     state.cameraZ = camera.position.z;
     state.maxDistanceSquared = drawDistance * drawDistance;
+    state.hidden = useHiddenPlayersStore.getState().ids;
     state.bodies = body;
     state.noses = nose;
     forEachRemotePose(remoteClock() - INTERPOLATION_DELAY_MS, visit);

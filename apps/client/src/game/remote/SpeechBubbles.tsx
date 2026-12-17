@@ -1,6 +1,7 @@
 import { BUBBLE_MAX_CHARS } from "../../settings/chatSettings";
 import { useChatStore } from "../../stores/chatStore";
 import { useConnectionStore } from "../../stores/connectionStore";
+import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { truncateForBubble } from "../../ui/chat/chatText";
 import { SpeechBubble } from "./SpeechBubble";
 import { useNearbyRemoteIds } from "./useNearbyRemoteIds";
@@ -14,8 +15,11 @@ export function SpeechBubbles() {
   const lastBySender = useChatStore((state) => state.lastBySender);
   const ownId = useConnectionStore((state) => state.sessionId);
   const nearbyIds = useNearbyRemoteIds();
+  const hidden = useHiddenPlayersStore((state) => state.ids);
 
-  const speakers = Object.keys(lastBySender).filter((id) => id === ownId || nearbyIds.includes(id));
+  const speakers = Object.keys(lastBySender).filter(
+    (id) => id === ownId || (nearbyIds.includes(id) && !hidden.has(id)),
+  );
   return (
     <>
       {speakers.map((id) => {

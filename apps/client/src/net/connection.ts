@@ -5,14 +5,19 @@ import {
   ROOM_NAME,
   chatMessageSchema,
   chatRejectedSchema,
+  hiddenPlayersSchema,
   displayNameSchema,
   positionCorrectionSchema,
   type JoinOptions,
 } from "@church/shared";
+import { useBlockListStore } from "../stores/blockListStore";
 import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
+import { useHiddenPlayersStore } from "../stores/hiddenPlayersStore";
 import { usePlayerStore } from "../stores/playerStore";
+import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { requestGuestToken } from "./api";
+import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setChatSend } from "./chatSender";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
@@ -110,6 +115,12 @@ function configureReconnection(joined: Room): void {
   joined.reconnection.backoff = backoffFromDelays(delays);
 }
 
+/** The saved list without our own key (two tabs of one guest share a key, and you cannot block yourself). */
+function savedList() {
+  const own = useRemotePlayersStore.getState().ownUserKey;
+  return useBlockListStore.getState().entries.filter((entry) => entry.key !== own);
+}
+
 /** The connection is back. Put everything on our side where the server says it is. */
 async function restoreAfterReconnect(active: Room, sender: MovementSender): Promise<void> {
   await nextStateOrTimeout(active, RECONNECT_STATE_WAIT_MS);
@@ -121,6 +132,8 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
     return;
   }
   storeReconnectToken(active.reconnectionToken);
+  // The server may have lost the list (and a fresh page has no hidden set): send it again.
+  sendBlockList(savedList());
   // The mirror restarts from the fresh state; buffers from before the drop are discarded.
   startRemotePlayers(active);
   // The server's last accepted pose is the truth: go back to it, hold sends until we arrive.
@@ -137,7 +150,16 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   configureReconnection(active);
   // A new join starts with an empty log (there is no history for late joiners).
   useChatStore.getState().clear();
+  useHiddenPlayersStore.getState().clear();
   setChatSend((text) => active.send(MESSAGE.chat, { text }));
+  setBlockListSend((entries) => {
+    const own = useRemotePlayersStore.getState().ownUserKey;
+    active.send(MESSAGE.blockList, { entries: entries.filter((entry) => entry.key !== own) });
+  });
+  active.onMessage(MESSAGE.hiddenPlayers, (payload: unknown) => {
+    const hidden = hiddenPlayersSchema.safeParse(payload);
+    if (hidden.success) useHiddenPlayersStore.getState().set(hidden.data.ids);
+  });
   active.onMessage(MESSAGE.chatMessage, (payload: unknown) => {
     const message = chatMessageSchema.safeParse(payload);
     if (!message.success) return;
@@ -172,7 +194,9 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     if (unexpected) room = undefined;
     setActiveSender(undefined);
     setChatSend(undefined);
+    setBlockListSend(undefined);
     stopRemotePlayers();
+    useHiddenPlayersStore.getState().clear();
     usePlayerStore.getState().setSpawn(null);
     usePlayerStore.getState().setCorrection(null);
     if (unexpected) useConnectionStore.getState().setConnectionLost(CONNECTION_LOST_MESSAGE);
@@ -190,6 +214,8 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   sender.expectPose(spawn, teleport);
   setActiveSender(sender);
   startRemotePlayers(active);
+  // Always sent, even when empty: the reply tells us who has blocked us.
+  sendBlockList(savedList());
   useConnectionStore
     .getState()
     .setConnected(active.roomId, active.sessionId, readHall(active.state));
@@ -278,7 +304,9 @@ export async function leaveChurch(): Promise<void> {
   room = undefined;
   setActiveSender(undefined);
   setChatSend(undefined);
+  setBlockListSend(undefined);
   stopRemotePlayers();
+  useHiddenPlayersStore.getState().clear();
   clearReconnectToken();
   if (current) await current.leave();
 }

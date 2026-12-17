@@ -21,8 +21,8 @@ change.
 
 - Phase 3 (social layer) is in progress. Its seven specs are written (`15-spec-moderation-v1.md` to
   `21-spec-avatar-persistence-phase-verification.md`, units 3.1–3.14). Spec 15 (unit 3.1) is
-  implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Next: Spec 17
-  (mute and block).
+  implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Spec 17 (units
+  3.5–3.6, mute and block) is implemented. Next: Spec 18 (report a player).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -460,10 +460,50 @@ change.
     (bubble goes by `removeSender`, covered by store test only), 12+ fake players for the bubble cap,
     frame rate on Super light with bubbles, screen reader announcement, wire-measured bandwidth.
 
+- **Phase 3 — Spec 17 Mute & block**, units 3.5 and 3.6 implemented:
+  - Shared: `blockList.ts` (`userKeySchema`, `blockEntrySchema`, `sanitizeBlockEntries`,
+    `canReceiveChat`, `isHiddenBetween`, + tests), `MESSAGE.blockList` / `hiddenPlayers` with
+    `blockListMessageSchema`, `hiddenPlayersSchema`; constants `BLOCK_LIST_MAX` 100,
+    `BLOCK_LIST_STORAGE_KEY`, `BLOCK_LIST_MESSAGES_PER_SECOND` 1, `BLOCK_LIST_MESSAGES_BURST` 5.
+  - Server: `Player.userKey`, `services/userKey.ts`, `services/blockLists.ts` (in memory, cleared on
+    leave), `ChurchRoom` `blockList` handler (zod, rate limit), `syncHiddenPlayers`, `deliverChat`
+    uses the recipient rule. `ChurchRoom.blocks.test.ts` (10 tests) covers mute, block, unblock,
+    rejoin with a new session id, same guest in two sessions, bad/own/oversize lists, no resend when
+    unchanged, rate limit, and that `hiddenPlayers` carries only `ids`. Logs hold no keys or names.
+  - Client: `net/blockListStorage.ts`, `net/blockListSender.ts`, `stores/{blockList,hiddenPlayers,toast}Store`,
+    `remotePlayersStore` (+ `userKey`, `ownUserKey`), `ui/components/Toast`, `ui/hud/{PeoplePanel,peopleRows}`,
+    `ui/modals/SafetyTab`, hiding in `RemotePlayers`, `useNearbyRemoteIds` (hidden players take no tag or
+    bubble slot), `RemoteNameTags`, `SpeechBubbles`.
+  - **Decisions and deviations:**
+    - **People rows use inline Mute/Block buttons**, not a Radix Popover/Dropdown menu (no popover
+      dependency exists; buttons are simpler and keyboard friendly). The panel is a custom HUD
+      popover / bottom sheet.
+    - **`blockLists` API** is `join/set/forget/canReceiveChat/hiddenFor(sessionId)` keyed by session
+      id (the spec's `hiddenFor(sessionId, players)` took the players; the store knows keys already).
+    - **The first `blockList` after joining repeats a non-empty `hiddenPlayers`** even if unchanged: the
+      join-time send may arrive before the client listens. The client always sends its list after join,
+      even empty.
+    - The envelope schema accepts up to 2 × the maximum entries as `unknown`; the server drops bad
+      entries and truncates at 100 instead of refusing the whole message. Above 2 × is refused.
+    - `blockListStore.setMode` returns false (toast "list is full") when a 101st person is added.
+  - **Known properties and limits:** `userKey` is readable by everyone in the room (a pseudonym that
+    lets others recognise the same guest across visits). Hidden players are still synced in
+    `state.players` and hidden on the client only, so a modified client could show them. Muted
+    players stay visible. Old chat lines from before a block stay in the log.
+  - Verified (Playwright, own server :2630 / client :5230, two contexts): People lists Bob; Mute: Ann
+    got nothing while Bob still saw his own line; Block asks "They won't see you and you won't see
+    them. Block?"; after Block, Bob's People panel is empty and Ann's shows "Blocked / Unblock";
+    localStorage holds the entry; after a reload of Ann the block still applied with no panel opened;
+    Settings, Safety listed Bob with Unblock; Unblock restored chat and the row. `typecheck`, `lint`,
+    `format:check`, `test` (380) and `build` pass.
+  - **Not checked by hand:** avatars and tags vanishing visually (hiding is by code, not seen), the
+    third tab in the browser (server test covers it), garbage in `church.blockList` in DevTools (unit
+    test covers it), keyboard-only walk-through, 375 px layout of the sheet, draw calls with a hidden
+    player, toast look, the Safety tab Esc/focus return.
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09–16 are
-  implemented.
+- None. Specs 09–17 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
 
@@ -474,9 +514,8 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): Specs 15 (moderation) and 16 (chat and bubbles) are done. Implement Specs
-   17 to 21 in order (mute and block, report with the first Prisma setup, emote wheel, avatar creator, avatar
-   persistence and phase verification).
+3. Phase 3 (social layer): Specs 15–17 are done. Implement Specs 18 to 21 in order (report with the
+   first Prisma setup, emote wheel, avatar creator, avatar persistence and phase verification).
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.

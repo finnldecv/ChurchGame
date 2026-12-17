@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CHAT_MAX_LENGTH } from "./constants";
 import {
   MESSAGE,
+  blockListMessageSchema,
+  hiddenPlayersSchema,
   chatMessageRequestSchema,
   chatMessageSchema,
   chatRejectedSchema,
@@ -94,5 +96,26 @@ describe("chat messages", () => {
     expect(chatRejectedSchema.safeParse({ reason: "slow_mode", retryAfterMs: -1 }).success).toBe(
       false,
     );
+  });
+});
+
+describe("block list messages", () => {
+  it("names the new messages", () => {
+    expect(MESSAGE.blockList).toBe("blockList");
+    expect(MESSAGE.hiddenPlayers).toBe("hiddenPlayers");
+  });
+
+  it("accepts an envelope of any entries but caps its size", () => {
+    expect(blockListMessageSchema.safeParse({ entries: [{ key: "x" }] }).success).toBe(true);
+    expect(blockListMessageSchema.safeParse({ entries: new Array(201).fill(1) }).success).toBe(
+      false,
+    );
+    expect(blockListMessageSchema.safeParse({ entries: "no" }).success).toBe(false);
+    expect(blockListMessageSchema.safeParse(null).success).toBe(false);
+  });
+
+  it("checks the hidden list", () => {
+    expect(hiddenPlayersSchema.safeParse({ ids: ["a", "b"] }).success).toBe(true);
+    expect(hiddenPlayersSchema.safeParse({ ids: [1] }).success).toBe(false);
   });
 });

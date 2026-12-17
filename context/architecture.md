@@ -86,12 +86,13 @@
   emotes and reports are validated by the server, then applied to state or
   broadcast.
 - **Room state:** `players` (map of Player, keyed by session id; fields `id`,
-  `name`, `x`, `y`, `z`, `rotY`, `anim`), `candles` (map of active
+  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`), `candles` (map of active
   Candle), `seats` (seatId → playerId). Draft schema is in
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
-  **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`.
+    **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
+  `hiddenPlayers`. Implemented client → server so far: `move`, `chat`, `blockList`.
 - **Chat flow (Spec 16).** Client `chat` `{ text }` → `ChurchRoom.handleChat`: zod → player
   exists → `chatGuard.checkChat` (clean, length, rate, slow mode, duplicate) → `filterText`
   (masks, never refuses) → `services/chatDelivery.deliverChat`, which `client.send`s
@@ -101,6 +102,17 @@
   `{ reason, retryAfterMs? }`, at most one reply per second per client. Invalid payloads are
   dropped silently. **Delivery seam:** `deliverChat(clients, sender, payload, filter?)`; Spec 17
   passes a recipient predicate (mute/block). The log never holds message text.
+- **Mute and block (Spec 17).** `Player.userKey` = first 22 chars of base64url(HMAC-SHA256
+  (`GUEST_TOKEN_SECRET`, `"userkey:" + guestId`)): a public pseudonym, stable across sessions and
+  tabs of one guest (so every client can see who is the same guest across visits). The client sends
+  `blockList` `{ entries: { key, mode: "mute"|"block" }[] }`, which **replaces** the server's
+  in-memory copy (`services/blockLists.ts`; max 100, own key and bad keys dropped, 1/s burst 5).
+  **Chat recipient rule:** a recipient is skipped when its list holds the sender's key (any mode)
+  or the sender's list holds the recipient's key as `block`. Nobody is told. The server sends
+  `hiddenPlayers` `{ ids }` (session ids with a block in either direction) only when it changed,
+  and again after the first list from a client; it never says who blocked whom. The client hides
+  those avatars, tags and bubbles. The saved list lives in localStorage `church.blockList`
+  (`{ v: 1, entries: { key, name, mode, at }[] }`) and is re-sent after every join and reconnect.
 
 ## Storage Model
 

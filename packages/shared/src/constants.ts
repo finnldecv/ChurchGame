@@ -66,3 +66,13 @@ export const CHAT_SLOW_MODE_MAX_SECONDS = 60;
 
 /** The server answers a client's rejected chat messages at most once per this many ms. */
 export const CHAT_REJECTION_REPLY_INTERVAL_MS = 1000;
+
+// Mute and block (Spec 17).
+
+/** Most entries a block list holds, on the device and on the server. */
+export const BLOCK_LIST_MAX = 100;
+/** localStorage key that holds the block list. */
+export const BLOCK_LIST_STORAGE_KEY = "church.blockList";
+/** `blockList` messages allowed per second per client (sustained), and the burst. */
+export const BLOCK_LIST_MESSAGES_PER_SECOND = 1;
+export const BLOCK_LIST_MESSAGES_BURST = 5;

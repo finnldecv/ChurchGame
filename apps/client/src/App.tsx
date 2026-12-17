@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { GameCanvas } from "./game/GameCanvas";
 import { leaveChurch, resumeChurch } from "./net/connection";
+import { Toast } from "./ui/components/Toast";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
 import { BottomLeft } from "./ui/hud/BottomLeft";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
@@ -24,6 +25,7 @@ export function App() {
       <TopRightButtons />
       <BottomLeft />
       <JoinModal />
+      <Toast />
       <LoadingScreen />
     </main>
   );

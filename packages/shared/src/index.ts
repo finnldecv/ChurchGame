@@ -5,3 +5,4 @@ export * from "./messages";
 export * from "./names";
 export * from "./api";
 export * from "./joinOptions";
+export * from "./blockList";

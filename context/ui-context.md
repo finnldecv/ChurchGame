@@ -123,12 +123,16 @@ player. Tags are not occluded by walls (accepted for Phase 2).
 - **Modals:** centered `--bg-surface` card, `rounded-3xl`, max width
   ~420 px (avatar creator, candle intention) or ~720 px (prayer wall), with a
   `--bg-overlay` backdrop and `backdrop-blur`. Full-screen sheet on mobile.
-- **Toasts / announcements:** top-center, auto-dismiss after 4 s.
+- **Toasts / announcements:** top-center, auto-dismiss after 4 s, max 3 stacked
+  (`ui/components/Toast.tsx`, `showToast(text)` from `stores/toastStore.ts`).
+- **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons
+  (bottom sheet under 640 px) listing the hall: name, a "Muted"/"Blocked" text badge and Mute /
+  Unmute and Block / Unblock buttons (Block asks once inline). Esc closes it.
   Announcement banner is pinned until dismissed.
 - **Loading screen:** `--bg-base` background, game title in `--font-serif`,
   gold progress bar, a rotating verse or tip.
 - **Settings:** modal with tabs: Graphics (preset + advanced), Audio, Controls,
-  Safety (blocked players).
+  Safety (blocked players: saved name, mode, Unblock/Unmute, works when they are not in the hall).
 
 ## Icons
 

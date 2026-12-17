@@ -1,5 +1,6 @@
 import { Callbacks, type Room } from "@colyseus/sdk";
 import { PLAYER_ANIMATIONS, type AnimationName } from "@church/shared";
+import { useBlockListStore } from "../stores/blockListStore";
 import { useChatStore } from "../stores/chatStore";
 import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { SnapshotBuffer, type RemotePose } from "./interpolation";
@@ -12,6 +13,7 @@ let stopMirror: (() => void) | undefined;
 /** The fields of a state `Player` this mirror reads. */
 interface PlayerLike {
   name: string;
+  userKey?: string;
   x: number;
   y: number;
   z: number;
@@ -52,6 +54,10 @@ export function startRemotePlayers(room: Room): void {
   const callbacks = Callbacks.get(room);
   const ownId = room.sessionId;
   const perPlayer = new Map<string, Array<() => void>>();
+  const ownState = (
+    room.state as { players?: { get(id: string): PlayerLike | undefined } } | undefined
+  )?.players?.get(ownId);
+  useRemotePlayersStore.getState().setOwnUserKey(ownState?.userKey ?? "");
 
   const stopAdd = callbacks.onAdd(
     "players" as never,
@@ -59,11 +65,15 @@ export function startRemotePlayers(room: Room): void {
       if (id === ownId) return;
       buffers.set(id, new SnapshotBuffer());
       pushSnapshot(id, player);
-      useRemotePlayersStore.getState().add({ id, name: player.name });
+      const userKey = player.userKey ?? "";
+      useRemotePlayersStore.getState().add({ id, name: player.name, userKey });
+      useBlockListStore.getState().refreshName(userKey, player.name);
       perPlayer.set(id, [
         callbacks.onChange(player, () => {
           pushSnapshot(id, player);
-          useRemotePlayersStore.getState().rename(id, player.name);
+          const key = player.userKey ?? "";
+          useRemotePlayersStore.getState().update(id, { name: player.name, userKey: key });
+          useBlockListStore.getState().refreshName(key, player.name);
         }),
       ]);
     }) as never,
