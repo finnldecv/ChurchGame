@@ -7,7 +7,7 @@
 | **Estimate** | ≈ 3 days |
 | **Status** | Not started |
 | **Depends on** | Spec 07 — Camera & click-to-move |
-| **Blocks** | Spec 09 — Phase 2 multiplayer core (not yet written) |
+| **Blocks** | Spec 09 — Shared protocol & room state (Phase 2) |
 
 Phase 1 is split into five specs:
 
