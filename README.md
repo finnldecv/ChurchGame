@@ -13,10 +13,10 @@ A browser-based 3D social space where people visit a virtual church to pray, ref
 
 ## Status
 
-| Phase | Scope | State |
-| --- | --- | --- |
-| 0–2 | Foundation, world, avatars, movement, presence, reconnect, room capacity | Done |
-| 3 | Social layer: moderation, chat, speech bubbles, mute/block | In progress (next: report a player) |
+| Phase | Scope                                                                    | State                               |
+| ----- | ------------------------------------------------------------------------ | ----------------------------------- |
+| 0–2   | Foundation, world, avatars, movement, presence, reconnect, room capacity | Done                                |
+| 3     | Social layer: moderation, chat, speech bubbles, mute/block               | In progress (next: report a player) |
 
 The full roadmap is in [docs/project-plan.md](docs/project-plan.md). Current progress is tracked in [context/progress-tracker.md](context/progress-tracker.md).
 
@@ -68,14 +68,14 @@ This starts the server on http://localhost:2567 and the client on http://localho
 
 Run these from the repository root.
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Runs the server and client together |
-| `npm test` | Runs all Vitest projects (shared, client, server) |
-| `npm run typecheck` | Type-checks every workspace |
-| `npm run lint` | Runs ESLint |
-| `npm run format:check` | Checks formatting (`npm run format` fixes it) |
-| `npm run build` | Builds the client (Vite) and the server (tsup) |
+| Command                | What it does                                      |
+| ---------------------- | ------------------------------------------------- |
+| `npm run dev`          | Runs the server and client together               |
+| `npm test`             | Runs all Vitest projects (shared, client, server) |
+| `npm run typecheck`    | Type-checks every workspace                       |
+| `npm run lint`         | Runs ESLint                                       |
+| `npm run format:check` | Checks formatting (`npm run format` fixes it)     |
+| `npm run build`        | Builds the client (Vite) and the server (tsup)    |
 
 CI runs typecheck, lint, format check, test and build, in that order, on every push.
 
