@@ -1,9 +1,14 @@
 import { Sky } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
+import { FOG_NEAR_RATIO } from "../../settings/graphicsPresets";
 import { MoveTargetMarker } from "../effects/MoveTargetMarker";
 import { GroundClickTarget } from "../interactables/GroundClickTarget";
 import { Player } from "../player/Player";
+import { useGraphicsSettings } from "../useGraphicsSettings";
 import { Church } from "./Church";
 import {
+  FOG_COLOR,
   GROUND_COLOR,
   GROUND_SIZE,
   HEMISPHERE_GROUND_COLOR,
@@ -12,24 +17,35 @@ import {
   SHADOW_CAMERA_EXTENT,
   SHADOW_CAMERA_FAR,
   SHADOW_CAMERA_NEAR,
-  SHADOW_MAP_SIZE,
   SUN_COLOR,
   SUN_DIRECTION,
   SUN_INTENSITY,
 } from "./sceneConstants";
 
 const SUN_POSITION = [...SUN_DIRECTION] as [number, number, number];
-const SHADOW_MAP_DIMENSIONS = [SHADOW_MAP_SIZE, SHADOW_MAP_SIZE] as [number, number];
 
 export function World() {
+  const { shadowMapSize, drawDistance } = useGraphicsSettings();
+  const getState = useThree((state) => state.get);
+
+  // The canvas camera prop only applies at creation, so follow later changes.
+  useEffect(() => {
+    const { camera } = getState();
+    camera.far = drawDistance;
+    camera.updateProjectionMatrix();
+  }, [getState, drawDistance]);
+
   return (
     <>
+      <fog attach="fog" args={[FOG_COLOR, drawDistance * FOG_NEAR_RATIO, drawDistance]} />
       <directionalLight
+        // A new shadow map size needs a new light: three keeps the old map.
+        key={shadowMapSize}
         position={SUN_POSITION}
         color={SUN_COLOR}
         intensity={SUN_INTENSITY}
-        castShadow
-        shadow-mapSize={SHADOW_MAP_DIMENSIONS}
+        castShadow={shadowMapSize > 0}
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-camera-left={-SHADOW_CAMERA_EXTENT}
         shadow-camera-right={SHADOW_CAMERA_EXTENT}
         shadow-camera-top={SHADOW_CAMERA_EXTENT}

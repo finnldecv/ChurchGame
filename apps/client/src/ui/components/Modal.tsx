@@ -1,0 +1,53 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
+
+interface ModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  /** Short text for screen readers. Hidden visually. */
+  description: string;
+  /** Element that gets focus back on close (the button that opened it). */
+  returnFocusRef?: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}
+
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  returnFocusRef,
+  children,
+}: ModalProps) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="bg-bg-overlay fixed inset-0 z-20 backdrop-blur-sm" />
+        {/* Full-screen sheet on mobile, centered card from 640px up. */}
+        <Dialog.Content
+          onCloseAutoFocus={(event) => {
+            // Radix restores focus only to a Dialog.Trigger, which we do not use.
+            if (!returnFocusRef?.current) return;
+            event.preventDefault();
+            returnFocusRef.current.focus();
+          }}
+          className="bg-bg-surface text-text-primary fixed inset-0 z-30 flex flex-col overflow-y-auto p-6 shadow-xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-105 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>
+            <Dialog.Close
+              aria-label="Close"
+              className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2"
+            >
+              <X className="h-5 w-5" strokeWidth={2} />
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="sr-only">{description}</Dialog.Description>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

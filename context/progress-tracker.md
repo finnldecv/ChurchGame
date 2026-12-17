@@ -9,13 +9,15 @@ change.
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
-  05 (units 1.3–1.4), 06 (units 1.5–1.6) and 07 (units 1.7–1.8) implemented.
-  Spec 08 remains.
+  05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
+  (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
+  verification on a real laptop and phone is still open (see Next Up).
   (phases are defined in `docs/project-plan.md` §5)
 
 ## Current Goal
 
-- Phase 1, Spec 08: graphics presets and performance (unit 1.9).
+- Phase 1 "done when": run the manual performance checks of Spec 08 on a
+  mid-range laptop and a low-end phone, then tick Phase 1.
 
 ## Completed
 
@@ -110,18 +112,56 @@ change.
     effective run flag), orbit pitch limits by eye, jitter by eye on a 144 Hz
     display.
 
+- **Phase 1 — Spec 08 Graphics presets & performance**, unit 1.9 implemented
+  in steps A, B and C:
+  - A: `settings/{graphicsPresets,detectPreset,graphicsStorage}.ts`,
+    `stores/settingsStore.ts` (+ 15 tests).
+  - B: `game/useGraphicsSettings.ts`, `GameCanvas` (dpr, antialias key,
+    shadows, camera far), `World` (sun shadow size, fog, far follows the
+    preset), `effects/PostEffects.tsx` + `effects/BloomPass.tsx` (lazy
+    bloom), `debug/DevStats.tsx` (dev only).
+  - C: `ui/components/{IconButton,Modal,Tabs}.tsx`, `ui/modals/SettingsModal.tsx`,
+    `ui/hud/TopRightButtons.tsx`. Deps added: `@radix-ui/react-dialog`,
+    `@radix-ui/react-tabs`, `lucide-react`, `@react-three/postprocessing`,
+    `postprocessing`.
+  - Verified in the browser (Playwright, headless Chromium, dev build): the
+    modal opens from the button, Tab then Enter opens, Esc closes, focus
+    returns to the button; each preset applies at once and survives a reload;
+    375 px layout is a full-screen sheet with no horizontal scroll; the
+    "Auto-detected" note shows until a choice is made. Draw calls / triangles
+    at the spawn point (shadow pass included): Super light 21 / 446,
+    Balanced 41 / 890, Beautiful 58 / 907. All far inside the budgets (80 /
+    100k, 150 / 300k). The bloom chunk (`BloomPass`, 42 kB gzip) is requested
+    only on Beautiful, and the production bundle has no `DevStats` code.
+    No console errors (the two known warnings remain: `THREE.Clock`, and
+    Rapier's "deprecated parameters for the initialization function").
+  - `typecheck`, `lint`, `format:check`, `test` (60 tests) and `build` pass.
+    Initial download of the production build: 2.05 MB transferred (JS 2,034 kB
+    gzip, CSS 6.6 kB gzip).
+  - **Not done (manual, needs real hardware):** 60 fps walk-through of all
+    four areas for 2 minutes on a mid-range laptop; 30+ fps on Super light on
+    a low-end phone or DevTools emulation with 6x CPU throttle; draw calls at
+    the busiest spot (only the spawn point was read). Headless Chromium showed
+    about 100 fps, which says nothing about real GPUs.
+  - Time to first scene was about 4 s on a local preview, but the Chrome
+    network throttle gave the same result for Fast and Slow 4G, so the
+    throttle was not applied and the "≤ 8 s on throttled 4G" target is **not
+    verified**. By arithmetic, 2.05 MB at 1.6 Mbps (Slow 4G) is about 10 s.
+
 ## In Progress
 
-- None. Spec 07 is complete.
+- None. Spec 08 code is complete. Only the manual checks above remain.
 
 ## Next Up
 
-1. Phase 1 specs are written (`context/feature-specs/`): `04`–`08`. Specs
-   04–07 are done. Continue with `08`.
-2. Phase 1 — single-player prototype (grey-box church, character controller,
-   camera, graphics presets). Its "done when" is in Spec 08.
-3. Housekeeping: propose ticking the Phase 0 checkboxes in
-   `docs/project-plan.md` (protected file, so not edited).
+1. Manual performance verification (Spec 08, "Performance verification"):
+   laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
+   throttled 4G load time. Record results in Session Notes. Tune the preset
+   table first if a target is missed.
+2. Write Spec 09 (Phase 2 multiplayer core).
+3. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
+   `docs/project-plan.md` (protected file, so not edited). Phase 1 only
+   after step 1 passes.
 
 ## Open Questions
 
@@ -260,6 +300,34 @@ change.
     follows slightly behind the physics body to hide step jitter.
   - Touch is not handled (Phase 5): the rig listens to mouse-style pointer
     events only.
+- **Phase 1 / Spec 08 decisions:**
+  - Preset values are the spec's initial table, unchanged (not yet tuned on
+    real devices): pixel ratio max 1 / 1.5 / 2, shadows off / 1024 / 2048,
+    antialias off / on / on, far + fog far 80 / 150 / 250, bloom only on
+    Beautiful. Fog starts at 40 % of the far distance (`FOG_NEAR_RATIO`) and
+    uses the hemisphere sky color.
+  - Auto-detect: low memory (≤ 4 GB `deviceMemory`) or touch with ≤ 4 cores →
+    Super light, else Balanced. Unknown signals count as mid-range. Beautiful
+    is never automatic. A desktop with few cores stays Balanced.
+  - Canvas is keyed on the antialias flag only. That flag differs exactly
+    where shadows turn on or off, so one key covers both. A preset change
+    across it re-creates the canvas, so the player returns to the spawn point.
+  - The sun light is keyed on the shadow map size (three keeps the old map
+    otherwise). Camera `far` is set in an effect, since the Canvas `camera`
+    prop only applies at creation.
+  - Bloom lives in its own module (`BloomPass.tsx`, an addition to the spec's
+    file list) so `React.lazy` can split it. It adds `ToneMapping` (ACES)
+    because the composer replaces the renderer's tone mapping.
+  - Dev meter is a custom DOM overlay (not drei `<Stats>`) to show draw calls
+    and triangles. It turns `renderer.info.autoReset` off and resets once per
+    frame, because three resets the counters on every render pass and the
+    effect composer renders several.
+  - Tooltip on `IconButton` is the native `title` attribute, not a Radix
+    Tooltip. Revisit when more HUD buttons exist.
+  - Radix Dialog restores focus only to its own `Trigger`. The settings
+    modal opens from an external button, so `Modal` takes a `returnFocusRef`.
+  - Pointer events on the settings modal never reach the canvas (the Radix
+    overlay covers it).
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 

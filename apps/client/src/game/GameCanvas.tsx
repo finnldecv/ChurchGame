@@ -2,9 +2,11 @@ import { KeyboardControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { KEYBOARD_MAP } from "../settings/inputBindings";
 import { useSceneStore } from "../stores/sceneStore";
+import { DevStats } from "./debug/DevStats";
+import { PostEffects } from "./effects/PostEffects";
 import { PhysicsWorld } from "./physics/PhysicsWorld";
-import { MAX_PIXEL_RATIO } from "./scenes/sceneConstants";
 import { World } from "./scenes/World";
+import { useGraphicsSettings } from "./useGraphicsSettings";
 
 function ReadySignal() {
   useFrame(() => {
@@ -17,18 +19,27 @@ function ReadySignal() {
 }
 
 export function GameCanvas() {
+  const { pixelRatioMax, antialias, shadowMapSize, drawDistance } = useGraphicsSettings();
+
   return (
     <KeyboardControls map={KEYBOARD_MAP}>
       <div className="absolute inset-0">
+        {/* Antialiasing is fixed at context creation, so a change re-creates the
+            canvas. It differs exactly where shadows switch on or off, which also
+            needs a fresh renderer. */}
         <Canvas
-          shadows="percentage"
-          dpr={[1, MAX_PIXEL_RATIO]}
-          camera={{ position: [0, 3, 12], fov: 60 }}
+          key={String(antialias)}
+          shadows={shadowMapSize > 0 ? "percentage" : false}
+          dpr={[1, pixelRatioMax]}
+          gl={{ antialias }}
+          camera={{ position: [0, 3, 12], fov: 60, far: drawDistance }}
         >
           <PhysicsWorld>
             <World />
             <ReadySignal />
           </PhysicsWorld>
+          <PostEffects />
+          {import.meta.env.DEV && <DevStats />}
         </Canvas>
       </div>
     </KeyboardControls>

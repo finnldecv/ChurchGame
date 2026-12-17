@@ -16,9 +16,8 @@ export const SHADOW_CAMERA_EXTENT = GROUND_SIZE / 2;
 export const SHADOW_CAMERA_NEAR = 1;
 export const SHADOW_CAMERA_FAR = 200;
 
-// Fixed Balanced-like values. Spec 08 replaces these with preset values.
-export const SHADOW_MAP_SIZE = 2048;
-export const MAX_PIXEL_RATIO = 1.5;
+// Fog blends the draw-distance cutoff into the sky horizon.
+export const FOG_COLOR = HEMISPHERE_SKY_COLOR;
 
 // Grey-box church. Walls are centered on the area edges.
 export const WALL_HEIGHT = 4;
