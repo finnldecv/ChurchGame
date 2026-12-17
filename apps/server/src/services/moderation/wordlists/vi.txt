@@ -1,0 +1,14 @@
+# Vietnamese whole-word list. STARTER LIST written by hand, short on purpose.
+# Entries are matched without diacritics, so a plain word such as "lon" would also block the
+# innocent "lớn". Only phrases and abbreviations that stay unambiguous are listed here.
+# Replace or extend with a vetted list (with a native speaker's review) before a public launch.
+du ma
+dit me
+dit con me
+dm
+dmm
+dcm
+vcl
+vl
+con cho
+thang cho

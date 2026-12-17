@@ -12,6 +12,12 @@ export const API_ERROR_CODE = {
 /** Reason sent by the room when it refuses a join because of the token. */
 export const INVALID_TOKEN_MESSAGE = "invalid_token";
 
+/**
+ * Reason sent by the room when it refuses a join because the display name is not allowed.
+ * A code of its own, so the client never mistakes it for a bad token (which clears the token).
+ */
+export const NAME_NOT_ALLOWED_MESSAGE = "name_not_allowed";
+
 export const guestTokenSchema = z.string().min(1).max(GUEST_TOKEN_MAX_LENGTH);
 
 export const guestResponseSchema = z.object({

@@ -10,6 +10,7 @@ import {
 import { useConnectionStore } from "../stores/connectionStore";
 import { usePlayerStore } from "../stores/playerStore";
 import { requestGuestToken } from "./api";
+import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
@@ -24,11 +25,6 @@ const client = new Client(netConfig.serverUrl);
 
 // Give up waiting for our own entry in the room state after this long.
 const SPAWN_WAIT_MS = 5000;
-
-// Shown for any network failure or server refusal. Raw messages ("Failed to fetch") mean
-// nothing to a visitor; the details go to the console.
-const CONNECT_ERROR_MESSAGE =
-  "Could not connect to the church. Check your connection and try again.";
 
 // Shown when a joined connection ended and could not be restored.
 const CONNECTION_LOST_MESSAGE = "Connection lost";
@@ -207,7 +203,7 @@ async function join(rawName: string): Promise<void> {
     console.error("Failed to join room", error);
     // A half-finished join must not leave a player standing in the room.
     if (joined) abandon(joined);
-    useConnectionStore.getState().setError(CONNECT_ERROR_MESSAGE);
+    useConnectionStore.getState().setError(joinErrorMessage(error));
   }
 }
 

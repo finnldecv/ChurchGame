@@ -1,6 +1,10 @@
 import "dotenv/config";
 import { z } from "zod";
-import { DEFAULT_SERVER_PORT, MAX_PLAYERS_PER_ROOM } from "@church/shared";
+import {
+  CHAT_SLOW_MODE_MAX_SECONDS,
+  DEFAULT_SERVER_PORT,
+  MAX_PLAYERS_PER_ROOM,
+} from "@church/shared";
 
 const DEV_GUEST_TOKEN_SECRET = "development-only-guest-token-secret-do-not-use";
 
@@ -10,6 +14,22 @@ const envSchema = z
     CLIENT_ORIGIN: z.url().default("http://localhost:5173"),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     GUEST_TOKEN_SECRET: z.string().min(32).optional(),
+    // Languages whose word lists the moderation filter loads. Each needs a `<code>.txt` file.
+    MODERATION_LANGUAGES: z
+      .string()
+      .default("en,vi")
+      .transform((value) =>
+        value
+          .split(",")
+          .map((code) => code.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().regex(/^[a-z]{2,3}$/, "must be language codes like en,vi")).min(1)),
+    // Minimum gap between one player's chat messages, in seconds. 0 = slow mode off.
+    CHAT_SLOW_MODE_SECONDS: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().min(0).max(CHAT_SLOW_MODE_MAX_SECONDS).default(0),
+    ),
     // Development and tests only: lets the "room full" case be tried with a few tabs.
     MAX_PLAYERS_PER_ROOM_OVERRIDE: z.preprocess(
       (value) => (value === "" ? undefined : value),

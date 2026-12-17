@@ -1,0 +1,3 @@
+# English entries that match inside other words. Keep this list very short: only terms that
+# are never innocent. Every entry here risks blocking harmless words.
+nigger

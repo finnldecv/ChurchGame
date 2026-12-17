@@ -19,7 +19,9 @@ change.
 
 ## Current Goal
 
-- Phase 3 (social layer) is next; its specs are not written yet.
+- Phase 3 (social layer) is in progress. Its seven specs are written (`15-spec-moderation-v1.md` to
+  `21-spec-avatar-persistence-phase-verification.md`, units 3.1–3.14). Spec 15 (unit 3.1) is
+  implemented. Next: Spec 16 (chat and speech bubbles).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -374,9 +376,50 @@ change.
     browser process in Task Manager (by construction it takes the drop path, 20 s grace, as
     seen with a socket drop); a leak check of repeated leave/rejoin; a full `npm ci` run.
 
+- **Phase 3 — Spec 15 Moderation v1**, unit 3.1 implemented:
+  - Shared: `CHAT_MAX_LENGTH` 200 (code points), `CHAT_RATE_LIMIT_PER_SECOND` 0.5,
+    `CHAT_RATE_LIMIT_BURST` 5, `DUPLICATE_WINDOW_MS` 5000, `CHAT_SLOW_MODE_MAX_SECONDS` 60,
+    `NAME_NOT_ALLOWED_MESSAGE` (`name_not_allowed`) in `api.ts`. `TODO(phase-3)` in `names.ts`
+    replaced by a note that the filter runs on the server.
+  - Server `services/moderation/`: `normalize.ts` (+ 14 tests), `textFilter.ts` (+ 14),
+    `loadWordLists.ts` (+ 6), `chatGuard.ts` (+ 12), `wordlists/{en,vi,en.substring}.txt`;
+    `services/moderation.ts` (the app-wide instance, logs the active languages only);
+    `config.ts` `MODERATION_LANGUAGES`, `CHAT_SLOW_MODE_SECONDS`; `tsup.config.ts` copies the
+    lists to `dist/wordlists`; `.env.example` documents both. `ChurchRoom.onAuth` filters the
+    name after zod and refuses with `name_not_allowed`; `ChurchRoom.filterText` is the
+    test injection point (3 room tests with a fake list). The log line holds the session id
+    only, never the name.
+  - Client: `net/joinError.ts` (+ 2 tests) maps the code to the fixed message; `connection.ts`
+    uses it. The token is only cleared for `invalid_token`; `JoinModal` shows `errorMessage`
+    and keeps the typed name (local state).
+  - **Word lists: source and licence.** The shipped lists are a short **starter list written by
+    hand** for this project (no third-party source, so no licence to record). They are not a
+    complete list. **Before a public launch** they need replacing or extending with a vetted
+    list (open question below). The Vietnamese starter holds only phrases and abbreviations,
+    because matching ignores diacritics and a plain word such as "lon" would block the
+    innocent "lớn".
+  - **Decisions and deviations:**
+    - Separator removal (`b.a.d`) only applies to a chain of 3+ single letters that share one
+      separator character. The spec's wording ("between single letters") would glue a lone
+      word like "x" or "a" onto the next word ("x b.a.d y" became "xbady").
+    - Collapse of 3+ repeats to 2 follows the spec. So "fuuuck" is caught only when the listed
+      word has a double letter; a single-letter stretch ("fuuuck") is not. A listed word with a
+      double letter is caught when stretched.
+    - The guard takes a client id string, not a `Client`, so it has no Colyseus import.
+    - `retryAfterMs` is given for `slow_mode` only.
+    - A refused name leaves an empty room to auto-dispose (test gotcha: keep one player in).
+  - Verified: `typecheck`, `lint`, `test` (284 tests), `build` pass; `format:check` only flags
+    stray `.playwright-mcp/*.yml` files. `MODERATION_LANGUAGES=xx` stops the server with
+    `Moderation word list for "xx" not found: …`; the built server (`dist/index.js`) starts
+    and logs `moderation active for languages: en, vi`; the client production bundle contains
+    no word-list text (searched).
+  - **Not checked by hand:** the browser join with a listed name (needs a dev list in
+    `MODERATION_LANGUAGES`; covered by room tests and the `joinErrorMessage` test), 375 px
+    layout of the new error line, and running the filter over a corpus of real chat.
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09–14 are
+- None. Spec 08 code is complete (manual checks remain). Specs 09–15 are
   implemented.
 
 ## Next Up
@@ -388,7 +431,9 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): specs not written yet.
+3. Phase 3 (social layer): Spec 15 (moderation) is done. Implement Specs 16 to 21 in order (chat and
+   bubbles, mute and block, report with the first Prisma setup, emote wheel, avatar creator, avatar
+   persistence and phase verification).
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.
@@ -408,6 +453,16 @@ change.
   content)?
 - Do players need to pick a hall so they can join friends, and how (hall list, invite link, or
   join by friend's name)? Phase 2 only shows which hall you are in.
+- Slow mode (Spec 15): who switches it on, a moderator or automatically? Until Phase 7 it is a server
+  config value (`CHAT_SLOW_MODE_SECONDS`), default off.
+- Word lists (Spec 15): the shipped lists are a hand-written starter. Which vetted source and licence
+  for the final English and Vietnamese lists, or will the user provide them? Needed before a public
+  launch.
+- Avatar presets (Spec 20): final list and wording of the body presets (the plan says "e.g. child, man,
+  woman") and the final outfit palette.
+- Can players change their avatar while in the hall (Spec 21 says rejoin to change it)?
+- Phase 3 needs a database for reports, but the plan puts "Prisma + PostgreSQL set up" in Phase 4. Spec
+  18 pulls the setup forward with the `Report` table only. Propose the plan change when Spec 18 is done.
 
 ## Architecture Decisions
 

@@ -11,7 +11,7 @@ export function normalizeDisplayName(raw: string): string {
 // Unicode letters and combining marks (Vietnamese), digits, space - _ ' .
 const ALLOWED = /^[\p{L}\p{M}\p{Nd} \-_'.]+$/u;
 
-// TODO(phase-3): add the profanity filter when the moderation service lands.
+// Format rules only. The word filter runs on the server (ChurchRoom.onAuth), never here.
 export const displayNameSchema = z
   .string()
   .transform(normalizeDisplayName)

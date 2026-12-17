@@ -45,3 +45,19 @@ export const GUEST_TOKEN_MAX_LENGTH = 512;
  * networks but leaves a frozen "ghost" avatar for others when a tab is killed abruptly.
  */
 export const RECONNECT_GRACE_SECONDS = 20;
+
+// Moderation (Spec 15).
+
+/**
+ * Longest chat message, in characters (code points, after clean-up). Long enough for a sentence
+ * or two; short enough that a speech bubble stays readable. The client uses it for `maxLength`.
+ */
+export const CHAT_MAX_LENGTH = 200;
+/** Chat messages a player may send per second, long run. One every two seconds. */
+export const CHAT_RATE_LIMIT_PER_SECOND = 0.5;
+/** Chat messages a player may send at once before the limit bites. Allows a short back-and-forth. */
+export const CHAT_RATE_LIMIT_BURST = 5;
+/** The same text twice in a row inside this window is a duplicate, in ms. Cheap flood defence. */
+export const DUPLICATE_WINDOW_MS = 5000;
+/** Highest slow mode gap the server accepts in config, in seconds. */
+export const CHAT_SLOW_MODE_MAX_SECONDS = 60;

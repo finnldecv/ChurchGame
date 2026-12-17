@@ -44,6 +44,16 @@
   admin.
 - `apps/server/src/services/` — Domain logic shared by rooms and API:
   moderation (filter, rate limit), candles, prayer wall, verses, users.
+  - `services/moderation/` (Spec 15, server only, never in the client bundle):
+    `normalize.ts` (clean-up, look-alikes, index map), `textFilter.ts`
+    (`filterText(text) -> { text, flagged }`, whole word plus a short substring
+    list), `loadWordLists.ts` (`wordlists/<code>.txt` and `<code>.substring.txt`),
+    `chatGuard.ts` (`checkChat`: empty, length, rate limit, slow mode, duplicate).
+    `services/moderation.ts` builds the one app-wide instance at startup.
+  - Config: `MODERATION_LANGUAGES` (default `en,vi`; a language with no list
+    file, or an empty one, stops the server) and `CHAT_SLOW_MODE_SECONDS`
+    (0-60, default 0 = off, read on every check). The build copies the lists to
+    `dist/wordlists`.
 - `apps/server/prisma/` — Prisma schema, migrations and seed data.
 - `packages/shared/` — Message names, payload types, zod schemas, constants
   (room capacity, speeds, limits), world layout (`world.ts`: areas, spawn,
@@ -112,7 +122,11 @@
 - (Phase 6) Users can sign up with Clerk or Supabase Auth. The guest `User` is
   upgraded in place, so candles, avatar and progress are kept.
 - Joining a room requires a valid guest or account token, which is verified
-  in `ChurchRoom.onAuth`.
+  in `ChurchRoom.onAuth`. After the zod check, the display name goes through
+  the moderation filter; a flagged name is refused with
+  `ServerError(400, "name_not_allowed")` (`NAME_NOT_ALLOWED_MESSAGE`). It is a
+  different code from `invalid_token`, so the client keeps the guest token and
+  shows "That name can't be used. Please choose another.".
 - Users can only modify their own data: their avatar, delete their own
   candles and prayer requests.
 - Roles: `user`, `moderator`, `admin`. Moderator/admin REST routes check the

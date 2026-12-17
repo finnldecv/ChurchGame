@@ -1,0 +1,20 @@
+# English whole-word list. STARTER LIST written by hand, short on purpose.
+# It is NOT a complete list: replace or extend it with a vetted list before a public launch
+# (see the open question in context/progress-tracker.md). One entry per line, # = comment.
+fuck
+fucking
+fucker
+motherfucker
+shit
+bullshit
+bitch
+asshole
+bastard
+dick
+cunt
+whore
+slut
+nigger
+nigga
+faggot
+retard

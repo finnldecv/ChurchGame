@@ -5,6 +5,7 @@ import { ColyseusTestServer } from "@colyseus/testing";
 import {
   MAX_PLAYERS_PER_ROOM,
   MESSAGE,
+  NAME_NOT_ALLOWED_MESSAGE,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
   ROOM_NAME,
   WORLD_AREAS,
@@ -13,6 +14,7 @@ import {
   type PositionCorrection,
 } from "@church/shared";
 import { config } from "../config";
+import { createTextFilter } from "../services/moderation/textFilter";
 import { issueGuestToken } from "../services/guestToken";
 import { ChurchRoom } from "./ChurchRoom";
 
@@ -94,6 +96,40 @@ describe("ChurchRoom", () => {
         await expect(colyseus.connectTo(room, validOptions(name))).rejects.toThrow();
       }
       expect(room.state.players.size).toBe(0);
+    });
+
+    describe("name filter", () => {
+      // A fake list through the room's injection point. The real lists are never used here.
+      async function roomWithFakeList() {
+        const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+        room.filterText = createTextFilter({ words: ["blorp", "đuxo"], substrings: [] });
+        return room;
+      }
+
+      it("lets a clean name join", async () => {
+        const room = await roomWithFakeList();
+        const client = await colyseus.connectTo(room, validOptions("Mai Anh"));
+        expect(room.state.players.get(client.sessionId)?.name).toBe("Mai Anh");
+      });
+
+      it("refuses a listed name, a look-alike and a name without diacritics", async () => {
+        const room = await roomWithFakeList();
+        await colyseus.connectTo(room, validOptions("Ann")); // keeps the room alive
+        for (const name of ["Blorp", "bl0rp", "Đuxo", "duxo", "b.l.o.r.p"]) {
+          await expect(colyseus.connectTo(room, validOptions(name))).rejects.toThrow(
+            NAME_NOT_ALLOWED_MESSAGE,
+          );
+        }
+        expect(room.state.players.size).toBe(1);
+      });
+
+      it("still reports a bad token as invalid_token, not as a name problem", async () => {
+        const room = await roomWithFakeList();
+        await colyseus.connectTo(room, validOptions("Ann"));
+        await expect(colyseus.connectTo(room, { token: "garbage", name: "blorp" })).rejects.toThrow(
+          "invalid_token",
+        );
+      });
     });
 
     it("uses spawnPositionFor with the current player count", async () => {

@@ -3,6 +3,7 @@ import {
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
+  NAME_NOT_ALLOWED_MESSAGE,
   RECONNECT_GRACE_SECONDS,
   ROOM_NAME,
   joinOptionsSchema,
@@ -13,6 +14,8 @@ import {
 import { config } from "../config";
 import { verifyGuestToken } from "../services/guestToken";
 import { validateMove } from "../services/movementValidator";
+import { moderation } from "../services/moderation";
+import type { FilterText } from "../services/moderation/textFilter";
 import { createRateLimiter } from "../services/rateLimiter";
 import { ChurchState } from "./schema/ChurchState";
 import { lowestFreeHall } from "./hallNumber";
@@ -29,6 +32,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   /** How long a dropped player keeps their place. A field so tests can use a short window. */
   reconnectGraceSeconds = RECONNECT_GRACE_SECONDS;
 
+  /** The word filter. A field so tests can inject a small fake list (the real lists are never used in tests). */
+  filterText: FilterText = moderation.filterText;
+
   private readonly accepted = new Map<string, AcceptedPose>();
   private readonly moveLimiter = createRateLimiter({
     limitPerSecond: MOVE_MESSAGES_PER_SECOND_LIMIT,
@@ -41,11 +47,17 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
    * Runs before onJoin. The result is read back as `client.auth`. `guestId` is never synced;
    * `name` is the normalized, validated display name (the client's raw copy is never used).
    */
-  override onAuth(_client: Client, options: unknown): { guestId: string; name: string } {
+  override onAuth(client: Client, options: unknown): { guestId: string; name: string } {
     const parsed = joinOptionsSchema.safeParse(options);
     if (!parsed.success) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
     const guest = verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET);
     if (!guest) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    // Zod first (done above), then the word filter. A masked name is not a name, so refuse it.
+    // Never log the name.
+    if (this.filterText(parsed.data.name).flagged) {
+      console.info(`join refused (name not allowed) ${client.sessionId}`);
+      throw new ServerError(400, NAME_NOT_ALLOWED_MESSAGE);
+    }
     // TODO(phase-6): reject banned users here once the User table (bannedUntil) exists.
     return { guestId: guest.guestId, name: parsed.data.name };
   }

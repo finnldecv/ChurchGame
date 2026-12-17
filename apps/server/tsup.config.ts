@@ -1,3 +1,4 @@
+import { cpSync } from "node:fs";
 import { defineConfig } from "tsup";
 
 export default defineConfig({
@@ -6,4 +7,8 @@ export default defineConfig({
   target: "node24",
   noExternal: ["@church/shared"],
   clean: true,
+  // The word lists are data files read at startup; the bundle needs them next to it.
+  onSuccess: async () => {
+    cpSync("src/services/moderation/wordlists", "dist/wordlists", { recursive: true });
+  },
 });
