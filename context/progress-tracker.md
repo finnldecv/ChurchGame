@@ -9,12 +9,13 @@ change.
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
-  05 (units 1.3–1.4) and 06 (units 1.5–1.6) implemented. Specs 07–08 remain.
+  05 (units 1.3–1.4), 06 (units 1.5–1.6) and 07 (units 1.7–1.8) implemented.
+  Spec 08 remains.
   (phases are defined in `docs/project-plan.md` §5)
 
 ## Current Goal
 
-- Phase 1, Spec 07: camera and click-to-move (units 1.7–1.8).
+- Phase 1, Spec 08: graphics presets and performance (unit 1.9).
 
 ## Completed
 
@@ -88,15 +89,35 @@ change.
     walking (guarded by a ref, by construction), the idle/walk/run difference
     by eye in motion (lean checked only in screenshots).
 
+- **Phase 1 — Spec 07 Camera & click-to-move**, both units implemented:
+  - 1.7 `settings/cameraSettings.ts`, `game/camera/{CameraRig,cameraMath}` (+ 9
+    tests). Drag orbits (pitch 10°–70°), wheel zooms 2–10 m (default 5 m),
+    one Rapier ray per frame from the head pulls the camera in front of walls
+    (instantly in, eased out).
+  - 1.8 `stores/moveTargetStore.ts`, `game/player/clickToMove.ts` (+ 9 tests),
+    `game/interactables/GroundClickTarget.tsx`, `game/effects/MoveTargetMarker.tsx`,
+    steering in `Player.tsx`, `useRespawn` clears the target.
+  - Verified in the browser (Playwright): drag orbits and a drag never sets a
+    target; short click walks to the marker and stops, marker disappears; a
+    new click replaces the target; a movement key cancels at once; sky and
+    wall clicks do nothing; walk through the garden doorway works; a target
+    behind a wall stops at the wall and cancels (stuck); camera orbited to the
+    far side of the courtyard facade was pulled in and showed the nave
+    interior, not the wall. No console errors.
+  - `typecheck`, `lint`, `format:check`, `test` (45 tests) and `build` pass.
+  - Not manually checked: chapel (smallest room) camera collision, the
+    `walk`/`idle` animation by eye during click-to-move (animation uses the
+    effective run flag), orbit pitch limits by eye, jitter by eye on a 144 Hz
+    display.
+
 ## In Progress
 
-- None. Spec 06 is complete.
+- None. Spec 07 is complete.
 
 ## Next Up
 
-1. Phase 1 specs are written (`context/feature-specs/`): `04`–`08`. Specs 04
-   and 05 are done. Continue with `06-spec-character-controller.md`, then
-   07, 08 in order.
+1. Phase 1 specs are written (`context/feature-specs/`): `04`–`08`. Specs
+   04–07 are done. Continue with `08`.
 2. Phase 1 — single-player prototype (grey-box church, character controller,
    camera, graphics presets). Its "done when" is in Spec 08.
 3. Housekeeping: propose ticking the Phase 0 checkboxes in
@@ -215,6 +236,30 @@ change.
   - `leva` is installed only because ecctrl lists it as a peer dependency.
   - The bundle grew by about 780 kB gzip. Check what ecctrl pulls in when
     budgeting the download (Phase 5).
+- **Phase 1 / Spec 07 decisions:**
+  - **Custom camera rig, not ecctrl's `EcctrlCameraControls`.** That is a
+    `camera-controls` wrapper whose collision uses three.js mesh raycasts. It
+    cannot use the Spec 05 Rapier colliders or `resolveCollisionDistance`, and
+    its input and smoothing would need overriding anyway. `CameraRig` replaces
+    it, so only one camera system is active. Ecctrl still reads the default
+    camera's direction for camera-relative movement.
+  - Click-to-move feeds ecctrl's `joystick` input (camera-space x/y), not key
+    flags, so a world-space direction can be followed exactly. Run is forced
+    off while walking to a target.
+  - Walls do not block R3F pointer events (objects without handlers are
+    skipped), so `GroundClickTarget` also casts a Rapier ray and ignores the
+    click if a collider is nearer than the ground point. Clicking the player's
+    own capsule is therefore ignored too.
+  - Stuck detection measures progress toward the target, not raw movement, so
+    sliding along a wall still cancels. Window 0.6 s, minimum progress 0.5 m
+    (`STUCK_CHECK_SECONDS`, `STUCK_MIN_DISTANCE` in `clickToMove.ts`).
+  - Final tuning: arrival radius 0.25 m, drag threshold 5 px, orbit 0.005
+    rad/px, zoom 0.01 m per wheel unit, focus 0.4 m above capsule center,
+    follow damping 25, zoom damping 10, recovery damping 4, collision offset
+    0.3 m, min collision distance 0.6 m. Focus point is damped, so the camera
+    follows slightly behind the physics body to hide step jitter.
+  - Touch is not handled (Phase 5): the rig listens to mouse-style pointer
+    events only.
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 

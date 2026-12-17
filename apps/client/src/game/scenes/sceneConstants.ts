@@ -40,3 +40,11 @@ export const LOW_WALL_COLOR = "#b9b3a7";
 export const GRAVITY = [0, -9.81, 0] as const;
 export const GROUND_COLLIDER_THICKNESS = 1;
 export const BOUNDARY_WALL_THICKNESS = 1;
+
+// Click-to-move marker (flat ring on the ground)
+export const MOVE_MARKER_COLOR = "#f2c14e";
+export const MOVE_MARKER_INNER_RADIUS = 0.28;
+export const MOVE_MARKER_OUTER_RADIUS = 0.42;
+export const MOVE_MARKER_HEIGHT = 0.06;
+export const MOVE_MARKER_PULSE_SPEED = 4;
+export const MOVE_MARKER_PULSE_AMOUNT = 0.12;

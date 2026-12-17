@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import type { RefObject } from "react";
 import type { EcctrlHandle } from "ecctrl";
 import { SPAWN_POINT, WORLD_BOUNDS } from "@church/shared";
+import { useMoveTargetStore } from "../../stores/moveTargetStore";
 import { PLAYER_SPAWN_POSITION } from "./spawn";
 
 // Safety net for physics edge cases (tunnelling, falling through the floor).
@@ -23,6 +24,7 @@ export function useRespawn(ecctrl: RefObject<EcctrlHandle | null>) {
       z > WORLD_BOUNDS.maxZ ||
       y < SPAWN_POINT.y + MIN_Y;
     if (!outside) return;
+    useMoveTargetStore.getState().clearTarget();
     handle.body.setTranslation(PLAYER_SPAWN_POSITION, true);
     handle.body.setLinvel(ZERO_VELOCITY, true);
     handle.body.setAngvel(ZERO_VELOCITY, true);

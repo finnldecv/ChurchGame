@@ -1,4 +1,6 @@
 import { Sky } from "@react-three/drei";
+import { MoveTargetMarker } from "../effects/MoveTargetMarker";
+import { GroundClickTarget } from "../interactables/GroundClickTarget";
 import { Player } from "../player/Player";
 import { Church } from "./Church";
 import {
@@ -41,6 +43,8 @@ export function World() {
       <Sky sunPosition={SUN_POSITION} />
       <Church />
       <Player />
+      <GroundClickTarget />
+      <MoveTargetMarker />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
         <meshStandardMaterial color={GROUND_COLOR} />
