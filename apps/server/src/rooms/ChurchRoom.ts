@@ -1,12 +1,28 @@
-import { Room, type Client } from "@colyseus/core";
-import { MAX_PLAYERS_PER_ROOM, spawnPositionFor } from "@church/shared";
+import { Room, ServerError, type Client } from "@colyseus/core";
+import {
+  INVALID_TOKEN_MESSAGE,
+  MAX_PLAYERS_PER_ROOM,
+  joinOptionsSchema,
+  spawnPositionFor,
+} from "@church/shared";
+import { config } from "../config";
+import { verifyGuestToken } from "../services/guestToken";
 import { ChurchState } from "./schema/ChurchState";
 import { Player } from "./schema/Player";
 
 export class ChurchRoom extends Room<{ state: ChurchState }> {
   override maxClients = MAX_PLAYERS_PER_ROOM;
 
-  // TODO(phase-2): onAuth with guest token
+  /** Runs before onJoin. The returned `guestId` is read back as `client.auth` and never synced. */
+  override onAuth(_client: Client, options: unknown): { guestId: string } {
+    const parsed = joinOptionsSchema.safeParse(options);
+    const guest = parsed.success
+      ? verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET)
+      : null;
+    if (!guest) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    // TODO(phase-6): reject banned users here once the User table (bannedUntil) exists.
+    return guest;
+  }
 
   override onCreate() {
     this.state = new ChurchState();

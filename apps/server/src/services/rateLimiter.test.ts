@@ -44,3 +44,15 @@ describe("createRateLimiter", () => {
     expect(limiter.allow("a")).toBe(true);
   });
 });
+
+describe("createRateLimiter burst", () => {
+  it("supports a slow limit with a larger burst", () => {
+    let t = 0;
+    const limiter = createRateLimiter({ limitPerSecond: 10 / 60, burst: 10, now: () => t });
+    for (let i = 0; i < 10; i++) expect(limiter.allow("ip")).toBe(true);
+    expect(limiter.allow("ip")).toBe(false);
+    t += 6_000; // one token refills every 6 s
+    expect(limiter.allow("ip")).toBe(true);
+    expect(limiter.allow("ip")).toBe(false);
+  });
+});

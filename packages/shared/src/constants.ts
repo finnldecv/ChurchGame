@@ -15,3 +15,14 @@ export const INTERPOLATION_DELAY_MS = 100;
 export const MAX_SPEED_TOLERANCE = 1.5 * RUN_SPEED;
 /** `move` messages a client may send per second before the server drops them. */
 export const MOVE_MESSAGES_PER_SECOND_LIMIT = 30;
+
+// Guest identity (Spec 10).
+
+/** The server accepts guest tokens up to this many days old. */
+export const GUEST_TOKEN_MAX_AGE_DAYS = 180;
+/** localStorage key that holds the guest token. */
+export const GUEST_TOKEN_STORAGE_KEY = "church.guestToken";
+/** Guest token requests allowed per IP per minute. */
+export const GUEST_TOKEN_REQUESTS_PER_MINUTE = 10;
+/** Upper bound on a token string, so join options stay small. */
+export const GUEST_TOKEN_MAX_LENGTH = 512;

@@ -91,8 +91,12 @@
 
 ## Auth and Access Model
 
-- On first visit, the server issues a **guest token** (signed) that is stored
-  in localStorage. It identifies a guest `User` row.
+- On first visit, the client calls `POST /api/guest` and the server issues a
+  **guest token**, stored in localStorage (`church.guestToken`). Until Phase 6
+  a guest has **no database row**: the token alone is the identity. Format:
+  `base64url(JSON {guestId, issuedAt}).base64url(HMAC-SHA256)`, signed with
+  `GUEST_TOKEN_SECRET` (server env only), accepted for 180 days. In Phase 6
+  the guest `User` row is created from the `guestId`.
 - (Phase 6) Users can sign up with Clerk or Supabase Auth. The guest `User` is
   upgraded in place, so candles, avatar and progress are kept.
 - Joining a room requires a valid guest or account token, which is verified

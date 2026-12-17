@@ -8,8 +8,8 @@ change.
 - Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
-- Phase 2 — Multiplayer core: in progress. Spec 09 (unit 2.1) implemented.
-  Specs 10–14 not started.
+- Phase 2 — Multiplayer core: in progress. Specs 09 (unit 2.1) and 10
+  (unit 2.2) implemented. Specs 11–14 not started.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
   05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
   (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
@@ -18,7 +18,7 @@ change.
 
 ## Current Goal
 
-- Phase 2: Spec 10 (guest identity & room auth) is next.
+- Phase 2: Spec 11 (join flow & spawn) is next.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
   mid-range laptop and a low-end phone, then tick Phase 1.
 
@@ -173,9 +173,38 @@ change.
     joins `displayNameSchema` when the moderation service lands (Phase 3,
     invariant 2). A `TODO(phase-3)` marks the spot.
 
+- **Phase 2 — Spec 10 Guest identity & room auth**, unit 2.2 implemented:
+  - Shared: `api.ts` (`GUEST_PATH`, `guestResponseSchema`, `apiErrorSchema`,
+    `API_ERROR_CODE`, `INVALID_TOKEN_MESSAGE`), `joinOptions.ts`
+    (`joinOptionsSchema` `{ token, name }`), constants `GUEST_TOKEN_MAX_AGE_DAYS`
+    180, `GUEST_TOKEN_STORAGE_KEY`, `GUEST_TOKEN_REQUESTS_PER_MINUTE` 10,
+    `GUEST_TOKEN_MAX_LENGTH` 512.
+  - Server: `services/guestToken.ts` (HMAC-SHA256, `timingSafeEqual`, never
+    throws), `api/guest.ts` (`POST /api/guest`, 10/min per IP, 429 with
+    `RATE_LIMITED`), `config.ts` `GUEST_TOKEN_SECRET` (min 32 chars, required
+    in production, fixed dev default otherwise), `ChurchRoom.onAuth` (throws
+    `ServerError(401, "invalid_token")`; `guestId` is only in `client.auth`,
+    never in `Player`). `TODO(phase-2)` removed; `TODO(phase-6)` marks the ban
+    check.
+  - Client `net/`: `api.ts` (REST client, `ws`→`http` base URL),
+    `guestToken.ts` (zod-validated localStorage helpers), `connection.ts`
+    (stored token or fetch one, join with `{ token, name: "Guest" }`, on
+    `invalid_token` clear, fetch, retry once; epoch logic untouched).
+  - `typecheck`, `lint`, `test` (126 tests) and `build` pass. `format:check`
+    only flags the four stray `.playwright-mcp/*.yml` files.
+  - Verified (own server on :2580, client on :5199): fresh profile stores the
+    token and shows Connected; reload reuses it with no second POST; a token
+    with one changed character is replaced and the client joins; SDK join
+    with no token and with a garbage token is refused with `invalid_token`
+    and no `Player` is created; `NODE_ENV=production` without the secret exits
+    with a config error; the client bundle contains no secret. No console
+    errors (the two known warnings only).
+  - Not checked by hand: the two-tab case (same `guestId`, different session
+    ids; by construction, both read the same localStorage token).
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Spec 09 is
+- None. Spec 08 code is complete (manual checks remain). Specs 09 and 10 are
   implemented.
 
 ## Next Up
@@ -184,7 +213,7 @@ change.
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
    table first if a target is missed.
-2. Phase 2: Spec 09 is done. Next is Spec 10. Specs written:
+2. Phase 2: Specs 09 and 10 are done. Next is Spec 11. Specs written:
    `10-spec-guest-identity-room-auth.md`, `11-spec-join-flow-spawn.md`,
    `12-spec-movement-sync-validation.md`, `13-spec-remote-players-name-tags.md`,
    `14-spec-presence-reconnect-capacity.md`.
@@ -365,6 +394,18 @@ change.
     can refine this if it matters.
   - Zod 4 `z.number().finite()` is used for the move payload; names are
     normalized to NFC before validation so decomposed Vietnamese works.
+- **Phase 2 / Spec 10 decisions:**
+  - `createRateLimiter` got an optional `burst` (default unchanged). The old
+    cap of one second of allowance can never hold a token at 10 per minute.
+    `/api/guest` uses `limitPerSecond` 10/60 with `burst` 10.
+  - Room tests no longer use `boot()`: it ignores its port argument for a
+    `Server` instance and always listens on 2568, which a running dev server
+    can hold. The test listens on 2570 and wraps the server in
+    `ColyseusTestServer`.
+  - The `/api/guest` rate limit keys on `req.ip`. Behind a proxy this needs
+    `trust proxy` set at deploy time (Phase 7), or all guests share one bucket.
+  - Token lifetime is checked on the server only (`issuedAt` plus 180 days; a
+    token dated in the future is rejected).
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 
@@ -373,9 +414,9 @@ change.
 - `docs/project-plan.md` is the source of truth for phases, the performance
   budget, the safety plan and risks. The `context/` files are the working
   specs derived from it.
-- **Security gap (accepted for Phase 0):** `ChurchRoom` has no `onAuth` yet
-  (`TODO(phase-2)`). Guest tokens arrive in Phase 2. **Do not deploy the
-  server publicly until then.**
+- **Auth:** `ChurchRoom.onAuth` now requires a signed guest token (Spec 10).
+  Before a public deploy, set `GUEST_TOKEN_SECRET` (≥ 32 chars) and
+  `trust proxy` for the per-IP limit.
 - CI (`.github/workflows/ci.yml`) has not run remotely: no GitHub remote
   exists and nothing is committed yet. The repo was `git init`ed; committing
   and pushing happen only when the user asks.
