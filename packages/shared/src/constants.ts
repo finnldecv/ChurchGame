@@ -90,3 +90,11 @@ export const REPORT_LIMIT_COUNT = 3;
 export const REPORT_LIMIT_WINDOW_SECONDS = 600;
 /** The same reporter reporting the same player again inside this window is a duplicate. */
 export const REPORT_DUPLICATE_WINDOW_SECONDS = 600;
+
+// Emotes (Spec 19).
+
+/** A held emote ends when an accepted move is at least this far (m) from where it started. */
+export const EMOTE_CANCEL_DISTANCE = 0.3;
+/** `emote` messages allowed per second per client (sustained), and the burst. */
+export const EMOTE_RATE_LIMIT_PER_SECOND = 2;
+export const EMOTE_RATE_LIMIT_BURST = 3;

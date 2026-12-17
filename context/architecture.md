@@ -86,14 +86,29 @@
   emotes and reports are validated by the server, then applied to state or
   broadcast.
 - **Room state:** `players` (map of Player, keyed by session id; fields `id`,
-  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`), `candles` (map of active
+  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`), `candles` (map of active
   Candle), `seats` (seatId → playerId). Draft schema is in
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
     **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
-  `hiddenPlayers`, `reportResult`. Implemented client → server so far: `move`, `chat`, `blockList`,
-  `report`.
+  `hiddenPlayers`, `reportResult`. Implemented client → server so far: `move`, `chat`, `emote`,
+  `blockList`, `report`.
+- **Emotes (Spec 19).** Client `emote` `{ emote }`, one of `EMOTES` (`wave`, `bow`, `pray`, `kneel`;
+  `sit` is Phase 4) → `ChurchRoom.handleEmote`: zod → limiter (2/s, burst 3, dropped silently) → player
+  exists → `services/emoteRules.nextEmote` → `Player.emote` + timer. There is **no server → client
+  message**: the state field is the broadcast. **`Player.emote` is separate from `Player.anim`** (the
+  plan's draft put emotes inside `anim`). `anim` stays locomotion (`idle`, `walk`, `run`) and is set
+  only by validated `move`s; if emotes lived in `anim`, the `move` message would carry them and a
+  client could skip the emote rules and the Spec 12 checks. `""` means no emote. Rules: `wave` and
+  `bow` are `timed` (2.5 s, `EMOTE_DURATION_SECONDS`); `pray` and `kneel` are `held`. A held emote
+  sent again toggles off; a timed one sent again is ignored (it is already running); a different
+  emote replaces the running one. **Timers:** one `this.clock.setTimeout` per player at most, kept in
+  `emoteTimers`; replacing, toggling, cancelling, `onLeave` and `onDispose` all clear it (test hook
+  `room.liveEmoteTimers`). **Cancel on move:** in the accepted-move path only, the emote ends when
+  `anim` is not `idle` or the position is at least `EMOTE_CANCEL_DISTANCE` (0.3 m) from where the
+  emote began (`emoteOrigins`); a rejected move never cancels. The client shows an emote pose only
+  while the avatar's `anim` is `idle`, so the short gap before the server cancels does not flicker.
 - **Report flow (Spec 18).** Client `report` `{ targetId (session id), reason }` →
   `ChurchRoom.handleReport`: zod → per-session limiter (3 per 10 min, answers `rate_limited`) → the
   server resolves the target's guest id from its own `client.auth` → `services/reportService.ts`

@@ -3,6 +3,7 @@ import { GameCanvas } from "./game/GameCanvas";
 import { leaveChurch, resumeChurch } from "./net/connection";
 import { Toast } from "./ui/components/Toast";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
+import { ActionBar } from "./ui/hud/ActionBar";
 import { BottomLeft } from "./ui/hud/BottomLeft";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
 import { LoadingScreen } from "./ui/LoadingScreen";
@@ -24,6 +25,7 @@ export function App() {
       <GameCanvas />
       <ConnectionStatus />
       <TopRightButtons />
+      <ActionBar />
       <BottomLeft />
       <JoinModal />
       <ReportModal />

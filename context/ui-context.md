@@ -118,6 +118,21 @@ player. Tags are not occluded by walls (accepted for Phase 2).
   Local player and the nearest 12 remote players within 20 m.
 - **Bottom-center:** action bar (emotes, interact, sit/stand) with icon +
   label. The emote wheel opens from here.
+- **Action bar (`ui/hud/ActionBar.tsx`, Spec 19):** `pointer-events: none` container, bottom-center,
+  buttons `pointer-events: auto`, 44 px targets. Holds only the Emote button for now (Sit/Stand and
+  Interact join in Phase 4). From 640 to 1023 px it steps right of the open chat panel (left edge at
+  352 px) instead of sitting on it; under 640 px the chat is a 44 px button at the left edge and the
+  bar stays centered (checked at 375 px).
+- **Emote wheel (`ui/hud/EmoteWheel.tsx`, `emoteWheelLayout.ts`, Spec 19):** the Emote button is a pill
+  (`bg-hud`, Smile icon, "Emote") that opens a Radix Popover above it: a 264 px `rounded-3xl`
+  `bg-surface` square with four 96 x 64 `rounded-xl` wedge buttons (icon **and** label, plus the number
+  key 1 to 4) around a 44 px center close button. Clockwise from the top: Wave (Hand), Bow
+  (ChevronsDown), Pray (HandHeart), Kneel (ArrowDownToLine). Selecting closes the wheel and sends the
+  emote. `Esc`, an outside click and the center button close it; focus returns to the Emote button.
+  Arrow keys move around the ring (wraps), Home/End jump, Enter or Space pick, `1`-`4` pick while it is
+  open (ignored while a text field has focus). The button uses `aria-disabled` (not `disabled`, so it
+  keeps focus and its ring) while the connection is not `connected` or the avatar is walking or
+  running, and an open wheel closes when that happens.
 - **Center-bottom (contextual):** interaction prompt ("Press E to light a
   candle" / tap button on mobile).
 - **Modals:** centered `--bg-surface` card, `rounded-3xl`, max width

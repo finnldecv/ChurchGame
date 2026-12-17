@@ -3,15 +3,14 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { Group } from "three";
 import { INTERPOLATION_DELAY_MS, PLAYER_HEIGHT } from "@church/shared";
-import type { RemotePose } from "../../net/interpolation";
-import { remoteClock, sampleRemotePlayer } from "../../net/remotePlayers";
+import { remoteClock, sampleRemotePlayer, type RemoteView } from "../../net/remotePlayers";
 import { BUBBLE_DURATION_MS, BUBBLE_FADE_MS, BUBBLE_TAG_GAP_PX } from "../../settings/chatSettings";
 import { NAME_TAG_HEAD_MARGIN } from "../../settings/remoteSettings";
 import { localPosition } from "../player/localPosition";
 
 // Below the HUD (z-10) and the loading screen and modals (z-20 and up), like the name tags.
 const Z_INDEX_RANGE: [number, number] = [5, 0];
-const pose: RemotePose = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle" };
+const pose: RemoteView = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle", emote: "", emoteSince: 0 };
 
 type Phase = "in" | "shown" | "out" | "gone";
 

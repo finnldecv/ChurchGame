@@ -21,6 +21,8 @@ import { useReportStore } from "../stores/reportStore";
 import { requestGuestToken } from "./api";
 import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setChatSend } from "./chatSender";
+import { setEmoteSend } from "./emoteSender";
+import { startOwnEmote } from "./ownEmote";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { storeName } from "./displayName";
@@ -44,6 +46,8 @@ const CONNECTION_LOST_MESSAGE = "Connection lost";
 const RECONNECT_STATE_WAIT_MS = 1500;
 
 let room: Room | undefined;
+// Stops the mirror of our own `Player.emote`.
+let stopOwnEmote: (() => void) | undefined;
 let joining: Promise<void> | undefined;
 // Bumped by every join/leave call so a leave that is immediately followed by
 // a join (React StrictMode's mount/unmount/mount) cancels itself.
@@ -139,6 +143,8 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
   sendBlockList(savedList());
   // The mirror restarts from the fresh state; buffers from before the drop are discarded.
   startRemotePlayers(active);
+  stopOwnEmote?.();
+  stopOwnEmote = startOwnEmote(active);
   // The server's last accepted pose is the truth: go back to it, hold sends until we arrive.
   sender.expectPose(pose, false);
   usePlayerStore.getState().setCorrection({ ...pose });
@@ -155,6 +161,9 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   useChatStore.getState().clear();
   useHiddenPlayersStore.getState().clear();
   setChatSend((text) => active.send(MESSAGE.chat, { text }));
+  setEmoteSend((emote) => active.send(MESSAGE.emote, { emote }));
+  stopOwnEmote?.();
+  stopOwnEmote = startOwnEmote(active);
   useReportStore.getState().close();
   setReportSend((targetId, reason) => active.send(MESSAGE.report, { targetId, reason }));
   active.onMessage(MESSAGE.reportResult, (payload: unknown) => {
@@ -203,6 +212,9 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     if (unexpected) room = undefined;
     setActiveSender(undefined);
     setChatSend(undefined);
+    setEmoteSend(undefined);
+    stopOwnEmote?.();
+    stopOwnEmote = undefined;
     setBlockListSend(undefined);
     setReportSend(undefined);
     useReportStore.getState().close();
@@ -315,6 +327,9 @@ export async function leaveChurch(): Promise<void> {
   room = undefined;
   setActiveSender(undefined);
   setChatSend(undefined);
+  setEmoteSend(undefined);
+  stopOwnEmote?.();
+  stopOwnEmote = undefined;
   setBlockListSend(undefined);
   setReportSend(undefined);
   useReportStore.getState().close();

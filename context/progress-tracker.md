@@ -23,7 +23,8 @@ change.
   `21-spec-avatar-persistence-phase-verification.md`, units 3.1–3.14). Spec 15 (unit 3.1) is
   implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Spec 17 (units
   3.5–3.6, mute and block) is implemented. Spec 18 (units 3.7–3.8, report a player and the first
-  Prisma setup) is implemented. Next: Spec 19 (emote wheel).
+  Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Next: Spec 20
+  (avatar creator).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -551,9 +552,64 @@ change.
     from Phase 4 to Phase 3, noting that only `Report` exists after Phase 3 and Phase 4 and Phase 6 add
     the rest. Phase 6's `User` migration must link `Report.reporterGuestId` and `targetGuestId` to `User`.
 
+- **Phase 3 - Spec 19 Emote wheel**, units 3.9 and 3.10 implemented:
+  - Shared: `emotes.ts` (`EMOTES` wave, bow, pray, kneel; `EMOTE_MODE`; `EMOTE_DURATION_SECONDS` wave and
+    bow 2.5 s; `isEmoteName`), `MESSAGE.emote` + `emoteMessageSchema` (client → server only; the state
+    field is the broadcast), constants `EMOTE_CANCEL_DISTANCE` 0.3, `EMOTE_RATE_LIMIT_PER_SECOND` 2,
+    `EMOTE_RATE_LIMIT_BURST` 3. `sit` is rejected by the schema: **sit moves to Phase 4**.
+  - Server: `Player.emote` (`""` when none), `services/emoteRules.ts` (`nextEmote`, `shouldCancelOnMove`, pure),
+    `ChurchRoom.handleEmote` (zod → limiter → player → rules → state + `this.clock.setTimeout`), cancel inside the
+    accepted-move path only, timers and origins cleared on replace, toggle, cancel, `onLeave`, `onDispose`;
+    `emoteDurations` field (tests use short ones) and `liveEmoteTimers` getter (test hook).
+    `ChurchRoom.emote.test.ts` (15 tests, port 2575).
+  - Client `net/`: `emoteSender.ts` (`sendEmote`, `setEmoteSend`), `ownEmote.ts` (own `Player.emote` into
+    `playerStore.emote`, never optimistic; restarted after a reconnect), `remotePlayers.ts` mirrors `emote` and
+    when it was first seen beside the buffers (not interpolated; `RemoteView`, returned by
+    `sampleRemotePlayer` and `forEachRemotePose`).
+  - Game: `avatarPose.ts` (`activeEmote`, `applyEmotePose`, `createAvatarPose`; `AvatarPose` gained `rollZ` and the
+    hand box fields), `PlayerAvatar` (hand mesh, shown only while an emote needs it), `RemotePlayers` (third
+    `instancedMesh` for hands, `visible = false` when nobody shows one).
+  - UI: `ui/hud/{ActionBar,EmoteWheel,emoteWheelLayout}`, `@radix-ui/react-popover` 1.4.0 added (the spec's
+    Popover; earlier specs had avoided a popover dependency). Lucide icons: Hand, ChevronsDown, HandHeart,
+    ArrowDownToLine, Smile (the pinned 1.93.0 has no "praying hands" icon).
+  - **Decisions and deviations:**
+    - **`Player.emote` is separate from `Player.anim`.** The plan's draft `Player.anim` union put emotes inside
+      `anim`; this design keeps `anim` as `idle | walk | run`, set only by validated `move`s (see
+      `architecture.md`). The plan draft differs from this design.
+    - **A timed emote sent again while it runs is ignored** (state and timer untouched). Restarting the server
+      timer without a state change would leave the client's pose clock out of step with the server.
+    - Kneel lowers the capsule by 40 % of its height as the spec says, so the lower part of the capsule sits
+      below the floor: it reads as kneeling in the grey-box. Revisit with the real rig (Phase 5).
+    - The Emote button uses `aria-disabled`, not `disabled`, so it keeps its focus ring (spec). Clicking it
+      while disabled does nothing.
+    - Between 640 and 1023 px the action bar steps right of the open chat panel instead of being centered;
+      centered under 640 px and from 1024 px.
+    - The local avatar draws its hand as an own mesh (hidden unless needed), so a *local* emote that shows a hand
+      adds one more draw call than the remote instancing does.
+  - **Measured (Playwright, dev build, own server :2660, dev meter, shadow pass included):** Balanced, one remote
+    avatar: 45 calls with no emote, 47 while it waves or prays (the hand box: one main pass plus one shadow
+    pass). **Super light (no shadows): 23 calls idle, 24 with the remote praying, +1** as budgeted; the
+    third mesh is one draw call however many avatars show a hand, so the 12-fake-player injection was not
+    done (see below).
+  - Verified in the browser (two contexts so both views render): pray from the wheel shows on the other
+    client (tilt and hands box); toggling pray again clears it; the other client's calls dropped back about 200 ms
+    after A pressed a movement key (no flicker seen in the samples); wave lasted about 2.5 s and ended by itself;
+    kneel then wave replaced the kneel; keyboard only: Tab/Enter opens with focus on Wave, arrows move round
+    the ring, `Esc` closes and focus returns to Emote, key `4` and Enter pick; typing `1234` in the chat input
+    opened nothing; the button read `aria-disabled=true` while walking and `false` after; closing A's tab
+    mid-pray removed the avatar and its hand for B (47 to 41 calls); at 375 px the wheel is 264 px wide (wedges
+    96 x 64, center 44), the Emote button at x 132 to 243 and the chat button at x 12 to 56 do not collide,
+    no horizontal scroll. `typecheck`, `lint`, `test` (459 passed, 1 skipped; the room tests were made non-racy under parallel load) and `build` pass; `format:check`
+    only flags `CLAUDE.md` and the stray `.playwright-mcp/*.yml` files.
+  - **Not checked by hand:** 12 injected fake players all emoting and the frame rate on Super light (the draw-call
+    count does not depend on the number of players; fps in headless Chromium says nothing about real GPUs);
+    the look of bow and kneel by eye (only wave and pray were seen in screenshots; bow and kneel are covered by
+    pose unit tests); the wheel on a real touch device; screen reader announcement; disconnected state (the
+    button closes and disables by code, not seen).
+
 ## In Progress
 
-- None. Specs 09–18 are implemented; Spec 08 manual checks remain.
+- None. Specs 09–19 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
 
@@ -564,8 +620,8 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): Specs 15–18 are done. Implement Specs 19 to 21 in order (emote wheel,
-   avatar creator, avatar persistence and phase verification).
+3. Phase 3 (social layer): Specs 15–19 are done. Implement Specs 20 and 21 in order (avatar creator,
+   avatar persistence and phase verification).
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.

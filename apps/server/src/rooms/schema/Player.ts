@@ -12,4 +12,9 @@ export class Player extends Schema {
   @type("number") rotY = 0;
   /** An AnimationName from shared/movement.ts. */
   @type("string") anim = "idle";
+  /**
+   * The emote being played ("" when none), an EmoteName from shared/emotes.ts. Set and cleared
+   * only by the server. Separate from `anim`, which stays locomotion (idle, walk, run).
+   */
+  @type("string") emote = "";
 }

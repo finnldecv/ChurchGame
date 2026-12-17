@@ -3,13 +3,12 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
 import { INTERPOLATION_DELAY_MS, PLAYER_HEIGHT } from "@church/shared";
-import type { RemotePose } from "../../net/interpolation";
-import { remoteClock, sampleRemotePlayer } from "../../net/remotePlayers";
+import { remoteClock, sampleRemotePlayer, type RemoteView } from "../../net/remotePlayers";
 import { NAME_TAG_HEAD_MARGIN } from "../../settings/remoteSettings";
 
 // Below the HUD (z-10) and the loading screen and modals (z-20 and up).
 const Z_INDEX_RANGE: [number, number] = [5, 0];
-const pose: RemotePose = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle" };
+const pose: RemoteView = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle", emote: "", emoteSince: 0 };
 
 /**
  * A name above one remote avatar. The anchor group follows the interpolated position through

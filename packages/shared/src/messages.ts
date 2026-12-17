@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { BLOCK_LIST_MAX, CHAT_MAX_LENGTH, MAX_PLAYERS_PER_ROOM } from "./constants";
+import { emoteNameSchema } from "./emotes";
 import { PLAYER_ANIMATIONS } from "./movement";
 import { REPORT_FAILURES, reportReasonSchema } from "./report";
 
 /**
- * Message names. Client → server: `move`, `chat`, `blockList`, `report`. Server →
+ * Message names. Client → server: `move`, `chat`, `emote`, `blockList`, `report`. Server →
  * client: `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`, `reportResult`.
  */
 export const MESSAGE = {
@@ -13,6 +14,7 @@ export const MESSAGE = {
   chat: "chat",
   chatMessage: "chatMessage",
   chatRejected: "chatRejected",
+  emote: "emote",
   blockList: "blockList",
   hiddenPlayers: "hiddenPlayers",
   report: "report",
@@ -136,3 +138,13 @@ export const reportResultSchema = z.object({
 });
 
 export type ReportResult = z.infer<typeof reportResultSchema>;
+
+/**
+ * Client → server: "play this emote" (or, for a held emote that is already playing, stop it).
+ * No server → client message: `Player.emote` in the room state is the broadcast.
+ */
+export const emoteMessageSchema = z.object({
+  emote: emoteNameSchema,
+});
+
+export type EmoteMessage = z.infer<typeof emoteMessageSchema>;

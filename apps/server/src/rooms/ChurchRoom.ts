@@ -1,8 +1,11 @@
-import { Room, ServerError, matchMaker, type Client } from "@colyseus/core";
+import { Room, ServerError, matchMaker, type Client, type Delayed } from "@colyseus/core";
 import {
   BLOCK_LIST_MESSAGES_BURST,
   BLOCK_LIST_MESSAGES_PER_SECOND,
   CHAT_REJECTION_REPLY_INTERVAL_MS,
+  EMOTE_DURATION_SECONDS,
+  EMOTE_RATE_LIMIT_BURST,
+  EMOTE_RATE_LIMIT_PER_SECOND,
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
@@ -10,6 +13,7 @@ import {
   RECONNECT_GRACE_SECONDS,
   ROOM_NAME,
   blockListMessageSchema,
+  emoteMessageSchema,
   reportMessageSchema,
   CHAT_HISTORY_SIZE,
   REPORT_LIMIT_COUNT,
@@ -19,6 +23,7 @@ import {
   moveMessageSchema,
   spawnPositionFor,
   type ChatMessage,
+  type EmoteName,
   type HiddenPlayers,
   type ChatRejected,
   type PositionCorrection,
@@ -29,6 +34,7 @@ import { createBlockLists } from "../services/blockLists";
 import { deriveUserKey } from "../services/userKey";
 import { verifyGuestToken } from "../services/guestToken";
 import { deliverChat } from "../services/chatDelivery";
+import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
 import { createChatHistory } from "../services/chatHistory";
 import { reports } from "../services/reports";
 import type { ReportService } from "../services/reportService";
@@ -96,6 +102,25 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   private readonly rejections = new Map<string, number>();
 
   /**
+   * How long each timed emote lasts, in seconds. A field so tests can use a short duration; the
+   * timers run on `this.clock`, so tests can also drive them with a fake clock.
+   */
+  emoteDurations: Readonly<Partial<Record<EmoteName, number>>> = EMOTE_DURATION_SECONDS;
+  private readonly emoteLimiter = createRateLimiter({
+    limitPerSecond: EMOTE_RATE_LIMIT_PER_SECOND,
+    burst: EMOTE_RATE_LIMIT_BURST,
+  });
+  // Where each player stood when their running emote began, for the cancel-on-move check.
+  private readonly emoteOrigins = new Map<string, Point>();
+  // One live timer at most per player, for a running timed emote.
+  private readonly emoteTimers = new Map<string, Delayed>();
+
+  /** Live emote timers. For tests: it must be 0 once everyone has left. */
+  get liveEmoteTimers(): number {
+    return this.emoteTimers.size;
+  }
+
+  /**
    * Runs before onJoin. The result is read back as `client.auth`. `guestId` is never synced;
    * `name` is the normalized, validated display name (the client's raw copy is never used).
    */
@@ -118,6 +143,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.state = new ChurchState();
     this.onMessage(MESSAGE.move, (client, payload: unknown) => this.handleMove(client, payload));
     this.onMessage(MESSAGE.chat, (client, payload: unknown) => this.handleChat(client, payload));
+    this.onMessage(MESSAGE.emote, (client, payload: unknown) => this.handleEmote(client, payload));
     this.onMessage(MESSAGE.report, (client, payload: unknown) =>
       this.handleReport(client, payload),
     );
@@ -169,6 +195,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
         rotY: move.rotY,
         at: now,
       });
+      // Only an accepted move can end an emote: a rejected one changes nothing.
+      const origin = this.emoteOrigins.get(client.sessionId);
+      if (origin && shouldCancelOnMove(origin, move, move.anim)) this.endEmote(client.sessionId);
       return;
     }
     // Sent too soon after the previous one: ignore it, the next message carries the latest pose.
@@ -181,6 +210,50 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     }
     const correction: PositionCorrection = { x: last.x, y: last.y, z: last.z, rotY: last.rotY };
     client.send(MESSAGE.positionCorrection, correction);
+  }
+
+  /**
+   * validate payload → rate limit → player exists → rules → state + timer. The server alone
+   * writes `Player.emote`; the client mirrors it. Over the limit: dropped silently.
+   */
+  private handleEmote(client: Client, payload: unknown) {
+    const parsed = emoteMessageSchema.safeParse(payload);
+    if (!parsed.success) return;
+    if (!this.emoteLimiter.allow(client.sessionId)) return;
+    const player = this.state.players.get(client.sessionId);
+    const last = this.accepted.get(client.sessionId);
+    if (!player || !last) return;
+
+    const change = nextEmote(player.emote, parsed.data.emote);
+    if (!change.changed) return;
+    this.clearEmoteTimer(client.sessionId);
+    player.emote = change.emote;
+    if (change.emote === "") {
+      this.emoteOrigins.delete(client.sessionId);
+      return;
+    }
+    this.emoteOrigins.set(client.sessionId, { x: last.x, y: last.y, z: last.z });
+    const seconds = this.emoteDurations[change.emote];
+    if (seconds === undefined) return; // held: stays until a move, a toggle or another emote
+    const timer = this.clock.setTimeout(() => {
+      // Cleared timers never run, so this one belongs to the emote that is still playing.
+      this.emoteTimers.delete(client.sessionId);
+      this.endEmote(client.sessionId);
+    }, seconds * 1000);
+    this.emoteTimers.set(client.sessionId, timer);
+  }
+
+  /** Clears the emote and everything kept for it. Safe when no emote is running. */
+  private endEmote(sessionId: string) {
+    this.clearEmoteTimer(sessionId);
+    this.emoteOrigins.delete(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (player && player.emote !== "") player.emote = "";
+  }
+
+  private clearEmoteTimer(sessionId: string) {
+    this.emoteTimers.get(sessionId)?.clear();
+    this.emoteTimers.delete(sessionId);
   }
 
   /** validate payload → rate limit → store → tell every client whose hidden set changed. */
@@ -344,6 +417,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   override onLeave(client: Client) {
+    this.clearEmoteTimer(client.sessionId);
+    this.emoteOrigins.delete(client.sessionId);
+    this.emoteLimiter.forget(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.accepted.delete(client.sessionId);
     this.rejections.delete(client.sessionId);
@@ -361,6 +437,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   override onDispose() {
+    for (const timer of this.emoteTimers.values()) timer.clear();
+    this.emoteTimers.clear();
+    this.emoteOrigins.clear();
     this.chatHistory.clear();
     console.info(`room disposed ${this.roomId} (hall ${this.state.hall})`);
   }
