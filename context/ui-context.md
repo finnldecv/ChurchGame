@@ -76,7 +76,10 @@ these primitives instead of styling one-off elements. Built so far:
 with `role="alert"`, 16 px input text; it is the `Input` primitive), `Modal`
 (pass `returnFocusRef` when opened from a plain button, so focus returns to it;
 `dismissible={false}` removes the close button and ignores Esc and overlay
-clicks, used by `JoinModal`), `Tabs`. In-world UI (name tags,
+clicks, used by `AvatarCreatorModal`), `Tabs`, `RadioGroup` + `RadioCard` (Radix
+Radio Group: one tab stop, arrow keys move; the selected card shows a check mark and a thicker
+border), `Swatch` (a radio item: `rounded-full`, 44 px, `aria-label` = the color name, a check on
+the selected one; its fill is the palette hex from `shared`, not a token). In-world UI (name tags,
 speech bubbles, interaction prompts) uses drei `<Html>` or `<Text>` and the
 same tokens.
 
@@ -87,6 +90,16 @@ with `text-text-inverse`, `--font-sans` semibold 14 px and a soft text shadow,
 Shown only for the 12 nearest remote players within 20 m. Never for the local
 player. Tags are not occluded by walls (accepted for Phase 2).
 
+Avatar creator (`ui/modals/AvatarCreatorModal.tsx`, Spec 20; it replaced the join modal and is the
+same `Modal`: not dismissible, ~420 px, a full-screen sheet under 640 px). Top to bottom: heading
+"Choose how you look", a rotating preview (`AvatarPreview`: a second small `<Canvas>`, pixel ratio
+1, no shadows, one directional light plus a weak ambient one, about 20Â°/s, still under
+`prefers-reduced-motion`; it exists only while the modal is open, 128 px tall under 640 px and
+200 px from 640 px up), "Body" (three `RadioCard`s with a small silhouette and a text label),
+"Outfit color" (eight `Swatch`es in a 4-column grid), "Your name" (rules from Spec 11), the primary
+"Enter the church" button ("Joiningâ€¦", "Retry", "Rejoin" as before). Focus starts in the name
+field when it is empty, otherwise on the button. At 375 Ã— 667 it fits without scrolling.
+
 ## Layout Patterns
 
 - **Game screen:** full-viewport R3F canvas. All UI is laid over it with
@@ -94,7 +107,7 @@ player. Tags are not occluded by walls (accepted for Phase 2).
 - **Top-left status pill (`ui/ConnectionStatus.tsx`):** a `role="status"` live
   region, so changes are announced and never rely on color alone. Text:
   "Connected · Hall N" (just "Connected" if the hall is unknown),
-  "Reconnecting…", "Connection lost" (red, with the join modal reopening as
+  "Reconnecting…", "Connection lost" (red, with the creator modal reopening as
   "Rejoin"), "Connecting…", "Not connected".
 - **Top-left:** player card (avatar badge, display name, hall name) and
   current area name.

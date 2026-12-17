@@ -3,6 +3,7 @@ import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ColyseusTestServer } from "@colyseus/testing";
 import {
+  DEFAULT_AVATAR,
   MAX_PLAYERS_PER_ROOM,
   MESSAGE,
   NAME_NOT_ALLOWED_MESSAGE,
@@ -257,7 +258,11 @@ describe("ChurchRoom", () => {
       const options = validOptions();
       const client = await colyseus.connectTo(room, options);
       const serverClient = room.clients.find((c) => c.sessionId === client.sessionId);
-      expect(serverClient?.auth).toEqual({ guestId: expect.any(String), name: "Guest" });
+      expect(serverClient?.auth).toEqual({
+        guestId: expect.any(String),
+        name: "Guest",
+        avatar: DEFAULT_AVATAR,
+      });
       const player = room.state.players.get(client.sessionId)!;
       expect(JSON.stringify(player.toJSON())).not.toContain(serverClient!.auth.guestId);
     });

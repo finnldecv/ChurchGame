@@ -6,6 +6,8 @@ import {
   EMOTE_DURATION_SECONDS,
   EMOTE_RATE_LIMIT_BURST,
   EMOTE_RATE_LIMIT_PER_SECOND,
+  DEFAULT_AVATAR,
+  INVALID_AVATAR_MESSAGE,
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
@@ -22,6 +24,7 @@ import {
   joinOptionsSchema,
   moveMessageSchema,
   spawnPositionFor,
+  type Avatar,
   type ChatMessage,
   type EmoteName,
   type HiddenPlayers,
@@ -46,6 +49,13 @@ import { createRateLimiter } from "../services/rateLimiter";
 import { ChurchState } from "./schema/ChurchState";
 import { lowestFreeHall } from "./hallNumber";
 import { Player } from "./schema/Player";
+
+/** What `onAuth` hands to `onJoin` (read back as `client.auth`). */
+interface AuthData {
+  guestId: string;
+  name: string;
+  avatar: Avatar;
+}
 
 /** Last accepted pose of a client and when it was accepted (server clock, ms). */
 interface AcceptedPose extends PositionCorrection {
@@ -122,11 +132,26 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
 
   /**
    * Runs before onJoin. The result is read back as `client.auth`. `guestId` is never synced;
-   * `name` is the normalized, validated display name (the client's raw copy is never used).
+   * `name` is the normalized, validated display name and `avatar` the validated avatar (or the
+   * default when none was sent). The client's raw copies are never used.
    */
-  override onAuth(client: Client, options: unknown): { guestId: string; name: string } {
+  override onAuth(client: Client, options: unknown): AuthData {
     const parsed = joinOptionsSchema.safeParse(options);
-    if (!parsed.success) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    if (!parsed.success) {
+      // Only the avatar is wrong: a code of its own, so the client keeps its token.
+      const onlyAvatar = parsed.error.issues.every((issue) => issue.path[0] === "avatar");
+      if (
+        onlyAvatar &&
+        verifyGuestToken(
+          (options as { token?: unknown } | null | undefined)?.token,
+          config.GUEST_TOKEN_SECRET,
+        )
+      ) {
+        console.info(`join refused (invalid avatar) ${client.sessionId}`);
+        throw new ServerError(400, INVALID_AVATAR_MESSAGE);
+      }
+      throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    }
     const guest = verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET);
     if (!guest) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
     // Zod first (done above), then the word filter. A masked name is not a name, so refuse it.
@@ -136,7 +161,11 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       throw new ServerError(400, NAME_NOT_ALLOWED_MESSAGE);
     }
     // TODO(phase-6): reject banned users here once the User table (bannedUntil) exists.
-    return { guestId: guest.guestId, name: parsed.data.name };
+    return {
+      guestId: guest.guestId,
+      name: parsed.data.name,
+      avatar: parsed.data.avatar ?? DEFAULT_AVATAR,
+    };
   }
 
   override async onCreate() {
@@ -363,11 +392,13 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     );
   }
 
-  override onJoin(client: Client, _options: unknown, auth: { guestId: string; name: string }) {
+  override onJoin(client: Client, _options: unknown, auth: AuthData) {
     const player = new Player();
     player.id = client.sessionId;
     player.name = auth.name;
     player.userKey = deriveUserKey(auth.guestId, config.GUEST_TOKEN_SECRET);
+    player.bodyPreset = auth.avatar.bodyPreset;
+    player.outfitColor = auth.avatar.outfitColor;
     const spawn = spawnPositionFor(this.state.players.size);
     player.x = spawn.x;
     player.y = spawn.y;

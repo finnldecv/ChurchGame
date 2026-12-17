@@ -38,7 +38,7 @@ Development follows `context/`: `project-overview.md`, `architecture.md`, `code-
 - Update the relevant context file (`architecture.md`, `progress-tracker.md`, etc.) when implementation changes.
 - `docs/project-plan.md` is the protected master plan: propose changes, don't edit silently. Also don't hand-edit `apps/server/prisma/migrations/**`, `apps/client/public/assets/**` or `assets-src/**` (Prisma, assets and DB are planned, not yet present).
 
-Current status: Phases 0–2 done in code, Phase 3 (social layer: moderation, chat, mute/block) in progress; next is Spec 20 (avatar creator).
+Current status: Phases 0–2 done in code, Phase 3 (social layer: moderation, chat, mute/block) in progress; Spec 20 (avatar creator) is implemented; next is Spec 21 (avatar persistence and phase verification).
 
 ## Architecture (big picture)
 

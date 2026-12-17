@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import type { AnimationName, EmoteName, PositionCorrection } from "@church/shared";
+import {
+  DEFAULT_AVATAR,
+  type AnimationName,
+  type Avatar,
+  type EmoteName,
+  type PositionCorrection,
+} from "@church/shared";
 
 export interface SpawnPosition {
   x: number;
@@ -13,6 +19,9 @@ interface PlayerState {
   /** Our own emote as the server has it ("" when none). Written only by `net/ownEmote.ts`. */
   emote: EmoteName | "";
   setEmote: (emote: EmoteName | "") => void;
+  /** Our own look as the server has it. Written only by `net/connection.ts` after a join. */
+  avatar: Avatar;
+  setAvatar: (avatar: Avatar) => void;
   /** Server-assigned spawn, set once per join. A discrete event, not per-frame data. */
   spawn: SpawnPosition | null;
   setSpawn: (spawn: SpawnPosition | null) => void;
@@ -26,6 +35,8 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   setAnimation: (animation) => set({ animation }),
   emote: "",
   setEmote: (emote) => set({ emote }),
+  avatar: DEFAULT_AVATAR,
+  setAvatar: (avatar) => set({ avatar }),
   spawn: null,
   setSpawn: (spawn) => set({ spawn }),
   correction: null,

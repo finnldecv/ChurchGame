@@ -1,16 +1,24 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import { Matrix4, Object3D, type InstancedMesh } from "three";
+import { useLayoutEffect, useRef } from "react";
+import { Color, Matrix4, Object3D, type InstancedMesh } from "three";
 import {
   INTERPOLATION_DELAY_MS,
   MAX_PLAYERS_PER_ROOM,
+  OUTFIT_COLORS,
   PLAYER_HEIGHT,
   PLAYER_RADIUS,
 } from "@church/shared";
 import { forEachRemotePose, remoteClock, type RemoteView } from "../../net/remotePlayers";
 import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { HAND_SIZE, computeAvatarPose, createAvatarPose } from "../avatar/avatarPose";
-import { AVATAR_BODY_COLOR, AVATAR_NOSE_COLOR, NOSE_SIZE } from "../avatar/avatarLook";
+import {
+  AVATAR_NOSE_COLOR,
+  AVATAR_SKIN_COLOR,
+  NOSE_SIZE,
+  colorIndexFor,
+  feetOffsetY,
+  scaleFor,
+} from "../avatar/avatarLook";
 import { useGraphicsSettings } from "../useGraphicsSettings";
 
 const CAPACITY = MAX_PLAYERS_PER_ROOM - 1;
@@ -22,11 +30,19 @@ const dummy = new Object3D();
 dummy.rotation.order = "YXZ"; // yaw first, then lean about the avatar's own X axis
 const noseOffset = new Matrix4().makeTranslation(0, PLAYER_HEIGHT / 4, PLAYER_RADIUS);
 const noseMatrix = new Matrix4();
+const bodyMatrix = new Matrix4();
+const scaleMatrix = new Matrix4();
+// One Color per palette entry, built once. Instance colors are copied from these.
+const PALETTE = OUTFIT_COLORS.map((color) => new Color(color.hex));
+// The palette index each body slot currently shows (-1: none yet). A slot is rewritten only when
+// its player changes, so the color buffer is uploaded on joins and leaves, not every frame.
+const slotColors = new Int8Array(CAPACITY).fill(-1);
 const handMatrix = new Matrix4();
 const pose = createAvatarPose();
 const state = {
   count: 0,
   handCount: 0,
+  colorsChanged: false,
   time: 0,
   nowMs: 0,
   cameraX: 0,
@@ -54,13 +70,24 @@ function visit(id: string, remote: RemoteView): void {
   // The emote clock is real time, not delayed like the position: emote changes are rare events.
   const emoteSeconds = (state.nowMs - remote.emoteSince) / 1000;
   computeAvatarPose(remote.anim, state.time, pose, remote.emote, emoteSeconds);
-  // The pose is the feet position; the capsule is centered on the body origin.
+  // The pose is the feet position; the unscaled capsule is centered on the body origin. The look
+  // only stretches the drawn body around the feet: the hand, the lean and the collider are unscaled.
   dummy.position.set(remote.x, remote.y + PLAYER_HEIGHT / 2 + pose.y, remote.z);
   dummy.rotation.set(pose.leanX, remote.rotY, pose.rollZ);
   dummy.updateMatrix();
-  body.setMatrixAt(state.count, dummy.matrix);
-  noseMatrix.multiplyMatrices(dummy.matrix, noseOffset);
+  const scale = scaleFor(remote.bodyPreset);
+  scaleMatrix.makeScale(scale.width, scale.height, scale.width);
+  scaleMatrix.setPosition(0, feetOffsetY(scale.height), 0);
+  bodyMatrix.multiplyMatrices(dummy.matrix, scaleMatrix);
+  body.setMatrixAt(state.count, bodyMatrix);
+  noseMatrix.multiplyMatrices(bodyMatrix, noseOffset);
   nose.setMatrixAt(state.count, noseMatrix);
+  const colorIndex = colorIndexFor(remote.outfitColor);
+  if (slotColors[state.count] !== colorIndex) {
+    slotColors[state.count] = colorIndex;
+    body.setColorAt(state.count, PALETTE[colorIndex]!);
+    state.colorsChanged = true;
+  }
   if (pose.handShown && state.handCount < CAPACITY) {
     handMatrix.makeTranslation(pose.handX, pose.handY, pose.handZ);
     noseMatrix.multiplyMatrices(dummy.matrix, handMatrix);
@@ -81,6 +108,12 @@ export function RemotePlayers() {
   const noses = useRef<InstancedMesh>(null);
   const hands = useRef<InstancedMesh>(null);
 
+  // Create the color buffer up front, so the first player to appear does not trigger a shader
+  // recompile in the middle of play.
+  useLayoutEffect(() => {
+    bodies.current?.setColorAt(0, PALETTE[0]!);
+  }, []);
+
   useFrame(({ clock, camera }) => {
     const body = bodies.current;
     const nose = noses.current;
@@ -88,6 +121,7 @@ export function RemotePlayers() {
     if (!body || !nose || !hand) return;
     state.count = 0;
     state.handCount = 0;
+    state.colorsChanged = false;
     state.nowMs = remoteClock();
     state.time = clock.elapsedTime;
     state.cameraX = camera.position.x;
@@ -107,6 +141,7 @@ export function RemotePlayers() {
     hand.instanceMatrix.needsUpdate = true;
     body.instanceMatrix.needsUpdate = true;
     nose.instanceMatrix.needsUpdate = true;
+    if (state.colorsChanged && body.instanceColor) body.instanceColor.needsUpdate = true;
   });
 
   const castShadow = shadowMapSize > 0;
@@ -120,7 +155,8 @@ export function RemotePlayers() {
         frustumCulled={false}
       >
         <capsuleGeometry args={[PLAYER_RADIUS, CYLINDER_LENGTH, 4, 12]} />
-        <meshStandardMaterial color={AVATAR_BODY_COLOR} />
+        {/* White: the per-instance color is the outfit color. */}
+        <meshStandardMaterial color="white" />
       </instancedMesh>
       <instancedMesh
         ref={noses}
@@ -141,7 +177,7 @@ export function RemotePlayers() {
         frustumCulled={false}
       >
         <boxGeometry args={[HAND_SIZE, HAND_SIZE, HAND_SIZE]} />
-        <meshStandardMaterial color={AVATAR_BODY_COLOR} />
+        <meshStandardMaterial color={AVATAR_SKIN_COLOR} />
       </instancedMesh>
     </>
   );

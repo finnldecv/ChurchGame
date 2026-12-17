@@ -10,7 +10,17 @@ import { localPosition } from "../player/localPosition";
 
 // Below the HUD (z-10) and the loading screen and modals (z-20 and up), like the name tags.
 const Z_INDEX_RANGE: [number, number] = [5, 0];
-const pose: RemoteView = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle", emote: "", emoteSince: 0 };
+const pose: RemoteView = {
+  x: 0,
+  y: 0,
+  z: 0,
+  rotY: 0,
+  anim: "idle",
+  emote: "",
+  emoteSince: 0,
+  bodyPreset: "",
+  outfitColor: "",
+};
 
 type Phase = "in" | "shown" | "out" | "gone";
 

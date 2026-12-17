@@ -16,8 +16,20 @@ interface EmoteEntry {
 }
 const emotes = new Map<string, EmoteEntry>();
 
-/** A remote player's pose plus what the avatar is doing besides moving. */
+// The look (body preset and outfit color ids) each remote player chose. Fixed after joining, but
+// read from the state on every change so a late or changed value is picked up.
+interface LookEntry {
+  bodyPreset: string;
+  outfitColor: string;
+}
+const looks = new Map<string, LookEntry>();
+
+/** A remote player's pose plus what the avatar is doing besides moving, and how it looks. */
 export interface RemoteView extends RemotePose {
+  /** Body preset id as the server sent it. Unknown ids are drawn with the default look. */
+  bodyPreset: string;
+  /** Outfit color id as the server sent it. */
+  outfitColor: string;
   emote: EmoteName | "";
   /** `remoteClock()` time (ms) when `emote` was first seen. Meaningless when `emote` is "". */
   emoteSince: number;
@@ -34,6 +46,8 @@ interface PlayerLike {
   rotY: number;
   anim: string;
   emote?: string;
+  bodyPreset?: string;
+  outfitColor?: string;
 }
 
 const scratch: RemotePose = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle" };
@@ -58,6 +72,20 @@ function pushSnapshot(id: string, player: PlayerLike): void {
   const pose = readPose(player);
   if (pose) buffers.get(id)?.push(performance.now(), pose);
   trackEmote(id, player);
+  trackLook(id, player);
+}
+
+/** Records the player's look. Only strings are kept; they are resolved when drawn. */
+function trackLook(id: string, player: PlayerLike): void {
+  const bodyPreset = typeof player.bodyPreset === "string" ? player.bodyPreset : "";
+  const outfitColor = typeof player.outfitColor === "string" ? player.outfitColor : "";
+  const known = looks.get(id);
+  if (known) {
+    known.bodyPreset = bodyPreset;
+    known.outfitColor = outfitColor;
+  } else {
+    looks.set(id, { bodyPreset, outfitColor });
+  }
 }
 
 /** Records the latest emote, and restarts its clock only when the value changes. */
@@ -116,6 +144,7 @@ export function startRemotePlayers(room: Room): void {
       perPlayer.delete(id);
       buffers.delete(id);
       emotes.delete(id);
+      looks.delete(id);
       useRemotePlayersStore.getState().remove(id);
       // Their speech bubble goes with them.
       useChatStore.getState().removeSender(id);
@@ -135,6 +164,7 @@ export function stopRemotePlayers(): void {
   stopMirror = undefined;
   buffers.clear();
   emotes.clear();
+  looks.clear();
   useRemotePlayersStore.getState().clear();
 }
 
@@ -154,6 +184,9 @@ function writeEmote(id: string, out: RemoteView): void {
   const entry = emotes.get(id);
   out.emote = entry?.emote ?? "";
   out.emoteSince = entry?.since ?? 0;
+  const look = looks.get(id);
+  out.bodyPreset = look?.bodyPreset ?? "";
+  out.outfitColor = look?.outfitColor ?? "";
 }
 
 const visitPose: RemoteView = {
@@ -164,6 +197,8 @@ const visitPose: RemoteView = {
   anim: "idle",
   emote: "",
   emoteSince: 0,
+  bodyPreset: "",
+  outfitColor: "",
 };
 
 /**

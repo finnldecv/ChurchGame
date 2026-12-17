@@ -4,6 +4,7 @@ export * from "./movement";
 export * from "./messages";
 export * from "./names";
 export * from "./api";
+export * from "./avatar";
 export * from "./joinOptions";
 export * from "./blockList";
 export * from "./report";

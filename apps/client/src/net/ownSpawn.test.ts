@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readHall, readOwnPose, readOwnSpawn } from "./ownSpawn";
+import { DEFAULT_AVATAR } from "@church/shared";
+import { readHall, readOwnAvatar, readOwnPose, readOwnSpawn } from "./ownSpawn";
 
 describe("readOwnSpawn", () => {
   it("is null until the state, map or entry exists", () => {
@@ -41,5 +42,30 @@ describe("readHall", () => {
     expect(readHall({ hall: 0 })).toBeUndefined();
     expect(readHall({ hall: 1.5 })).toBeUndefined();
     expect(readHall({ hall: "2" })).toBeUndefined();
+  });
+});
+
+describe("readOwnAvatar", () => {
+  it("is null until the state, map or entry exists", () => {
+    expect(readOwnAvatar(undefined, "a")).toBeNull();
+    expect(readOwnAvatar({}, "a")).toBeNull();
+    expect(readOwnAvatar({ players: new Map() }, "a")).toBeNull();
+  });
+
+  it("reads this session's preset and color", () => {
+    const players = new Map([
+      ["a", { bodyPreset: "man", outfitColor: "gold" }],
+      ["b", { bodyPreset: "child", outfitColor: "plum" }],
+    ]);
+    expect(readOwnAvatar({ players }, "b")).toEqual({ bodyPreset: "child", outfitColor: "plum" });
+  });
+
+  it("falls back to the default look for empty or unknown ids", () => {
+    const players = new Map([
+      ["a", { bodyPreset: "", outfitColor: "neon" }],
+      ["b", {}],
+    ]);
+    expect(readOwnAvatar({ players }, "a")).toEqual(DEFAULT_AVATAR);
+    expect(readOwnAvatar({ players }, "b")).toEqual(DEFAULT_AVATAR);
   });
 });

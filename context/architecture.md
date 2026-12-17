@@ -86,7 +86,7 @@
   emotes and reports are validated by the server, then applied to state or
   broadcast.
 - **Room state:** `players` (map of Player, keyed by session id; fields `id`,
-  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`), `candles` (map of active
+  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`, `bodyPreset`, `outfitColor`), `candles` (map of active
   Candle), `seats` (seatId → playerId). Draft schema is in
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
@@ -182,6 +182,18 @@
   `ServerError(400, "name_not_allowed")` (`NAME_NOT_ALLOWED_MESSAGE`). It is a
   different code from `invalid_token`, so the client keeps the guest token and
   shows "That name can't be used. Please choose another.".
+- **Avatar in the join options (Spec 20).** `joinOptions.avatar` is `{ bodyPreset, outfitColor }`
+  (ids from `shared/avatar.ts`, zod `avatarSchema`; extra properties are dropped). Missing means
+  `DEFAULT_AVATAR` (an older client or a script still joins). Present but invalid is refused in
+  `onAuth` with `ServerError(400, "invalid_avatar")` (`INVALID_AVATAR_MESSAGE`), a code of its own
+  so the client keeps its token; a bad token wins over a bad avatar (`invalid_token`). `onJoin`
+  writes `Player.bodyPreset` and `Player.outfitColor` from `client.auth` and nothing changes them
+  afterwards in Phase 3. Only ids travel; hex values and body scales stay in `shared` and are looked
+  up on each side (unknown ids from a newer server read as the default look). **The preset is
+  cosmetic:** the physics capsule, `PLAYER_HEIGHT`, speed and bounds are the same for every preset,
+  and the drawn capsule is only scaled around the feet. The paths: `onAuth` → `client.auth` →
+  `onJoin` → `Player`; the client reads its own look from its own `Player` entry into
+  `playerStore.avatar` (same path as remote players).
 - Users can only modify their own data: their avatar, delete their own
   candles and prayer requests.
 - Roles: `user`, `moderator`, `admin`. Moderator/admin REST routes check the

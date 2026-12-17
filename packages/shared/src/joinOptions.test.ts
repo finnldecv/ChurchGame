@@ -20,4 +20,20 @@ describe("joinOptionsSchema", () => {
     expect(joinOptionsSchema.safeParse(undefined).success).toBe(false);
     expect(joinOptionsSchema.safeParse({ token: 5, name: "Guest" }).success).toBe(false);
   });
+
+  it("treats the avatar as optional and keeps a valid one", () => {
+    expect(joinOptionsSchema.parse({ token: "t", name: "Guest" }).avatar).toBeUndefined();
+    const avatar = { bodyPreset: "child", outfitColor: "plum" };
+    expect(joinOptionsSchema.parse({ token: "t", name: "Guest", avatar }).avatar).toEqual(avatar);
+  });
+
+  it("rejects an invalid avatar, with the issue on the avatar path", () => {
+    const result = joinOptionsSchema.safeParse({
+      token: "t",
+      name: "Guest",
+      avatar: { bodyPreset: "robot", outfitColor: "gold" },
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.every((issue) => issue.path[0] === "avatar")).toBe(true);
+  });
 });

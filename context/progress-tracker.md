@@ -23,8 +23,8 @@ change.
   `21-spec-avatar-persistence-phase-verification.md`, units 3.1–3.14). Spec 15 (unit 3.1) is
   implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Spec 17 (units
   3.5–3.6, mute and block) is implemented. Spec 18 (units 3.7–3.8, report a player and the first
-  Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Next: Spec 20
-  (avatar creator).
+  Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
+  3.11–3.12, avatar creator) is implemented. Next: Spec 21 (avatar persistence and phase verification).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -607,9 +607,73 @@ change.
     pose unit tests); the wheel on a real touch device; screen reader announcement; disconnected state (the
     button closes and disables by code, not seen).
 
+- **Phase 3 - Spec 20 Avatar creator**, units 3.11 and 3.12 implemented:
+  - Shared: `avatar.ts` (`BODY_PRESETS`, `OUTFIT_COLORS`, `DEFAULT_AVATAR`, `avatarSchema`, `bodyPresetFor`,
+    `outfitColorFor`, `isBodyPresetId`, `isOutfitColorId`; + tests), `INVALID_AVATAR_MESSAGE` (`"invalid_avatar"`)
+    in `api.ts`, `joinOptionsSchema.avatar` optional.
+  - Server: `Player.bodyPreset` and `Player.outfitColor`, `onAuth` returns `{ guestId, name, avatar }` (default when
+    none sent), `onJoin` writes the fields. `ChurchRoom.avatar.test.ts` (6 tests, port 2580): default when absent,
+    valid avatar visible to a second client, unknown preset / color / non-object refused with no `Player`, a bad
+    token still reads as `invalid_token` even with a bad avatar, extra properties dropped, same speed limit for
+    child and man. The existing `client.auth` test now expects the avatar.
+  - Client `net/`: `joinChurch(name, avatar)`, own avatar read from the own `Player` entry into `playerStore.avatar`
+    (`readOwnAvatar`, pure, tested), `invalid_avatar` shown as a fixed friendly line and never clears the token,
+    `remotePlayers.ts` carries `bodyPreset` and `outfitColor` in `RemoteView`.
+  - Game: `avatarLook.ts` (`scaleFor`, `colorFor`, `colorIndexFor`, `feetOffsetY`; table lookups, no allocation per
+    frame), `AvatarModel` (scaled capsule + nose, used by the local avatar and the preview), `RotatingAvatar`,
+    `RemotePlayers` (per-instance color through `setColorAt`, written to a slot only when its palette index changes;
+    the color buffer is created up front; per-instance scale; hand and lean stay unscaled).
+  - UI: `JoinModal` renamed `AvatarCreatorModal`, `AvatarPreview` (second `<Canvas>`), `Swatch`, `RadioGroup` /
+    `RadioCard`, `stores/avatarDraftStore.ts` (+ tests). `@radix-ui/react-radio-group` added (installed 1.5.5, range
+    `^1.5.5`).
+  - **Shipped values.** Presets (`heightScale` / `widthScale`): child 0.75 / 0.85, man 1.0 / 1.05, woman 0.95 / 0.9.
+    Palette: terracotta `#C0705A`, gold `#D9A441`, olive `#8A9A5B`, forest `#4E7A5A`, sky `#6FA3CF`, indigo `#4A5E9A`,
+    plum `#7D5A8C`, ivory `#EDE3CF`. Default: man + gold. Not yet tuned by eye in the real church scene (placeholder
+    values from the spec).
+  - **Decisions and deviations:**
+    - **Field name:** `bodyPreset`, not the plan draft's `outfitPreset` (the plan's own text and the overview call it a
+      body preset). The plan draft (§4.3) differs from this design.
+    - **Invalid avatar vs. bad token:** `joinOptionsSchema` fails as a whole, so `onAuth` checks that every zod issue is
+      on the `avatar` path and the token verifies before answering `invalid_avatar`; any other failure stays
+      `invalid_token` (401).
+    - **Scaling:** the body is scaled around the feet through a child group (local) or a per-instance matrix (remote); the
+      nose scales with the body, so for a child it is slightly squashed (placeholder look). The emote lean, roll and hand
+      box are applied unscaled, the same for local and remote. The name tag and speech bubble heights do not follow the
+      preset (a child's tag floats a little high). Revisit with the real rig (Phase 5).
+    - **Preview lighting:** one directional light plus a weak ambient light (the spec says "one light"; with a single
+      directional light the unlit side of the turning avatar goes black).
+    - **Preview in the same file layout:** the Three.js part of the preview lives in `game/avatar/RotatingAvatar.tsx`
+      so `ui/` imports no Three.js objects; `AvatarPreview` only holds the `<Canvas>` and the lights.
+    - **Swatches** sit in a 4 × 2 grid (eight 44 px targets do not fit one row in 372 px).
+    - **Presets and field labels** use the words "Body" and "Outfit color" (the spec names no group labels); the
+      invalid-avatar line "That look can't be used. Please choose another." is new copy for a case only a modified
+      client can reach.
+  - **Preview decision (measured):** Playwright, Chromium, dev build, own context, *Super light*, DevTools CPU throttle 6×.
+    World frame rate with the creator open: 58 to 80 fps (average about 68); after joining, creator closed: 52 to 78 fps
+    (average about 69). No visible drop, so **the second canvas stays as it is; the `frameloop="demand"` fallback was not
+    needed.** Unthrottled: 92 to 100 fps open. Software-rendered headless Chromium says little about a real phone GPU:
+    check on a real device (below).
+  - Verified in the browser: two separate browser contexts joined as Ann (child, indigo) and Bob (woman, terracotta);
+    each view shows the other's height, width and color and its own, feet on the floor, nose visible; draw calls 44 to
+    45 and triangles about 1.3k, the same as the Spec 19 numbers (Balanced, one remote avatar). Creator: preview
+    follows a change at once; the canvas count is 2 with the creator open and 1 after joining; Esc does not close it;
+    an empty name shows "Name must be at least 2 characters". Arrow keys move through presets and swatches when the
+    key is held a moment (Radix selects on focus while the key is down; Playwright's instant press only moved focus);
+    swatches are named by their color (`aria-label`); the selected item shows a check. 375 × 667: the modal fits
+    (scroll height equals client height), no horizontal scroll, name input 16 px, swatches 44 × 44, preset cards
+    71 px tall, button 327 × 44 ending at y 607. `typecheck`, `lint`, `test` (491 passed, 1 skipped) and `build` pass;
+    `format:check` only flags `CLAUDE.md` and the stray `.playwright-mcp` files.
+  - **Not checked by hand:** closing and rejoining many times with the WebGL context count and heap measured (the
+    canvas is removed on close and r3f releases its context, but a loop of 10+ cycles was not run); a screen reader
+    reading the swatches; the creator and the preview on a real phone; the "can't be used" and Retry paths through the
+    new modal (their code is unchanged, the unit tests pass); a check of a child avatar walking through the nave
+    doorway and stopping at a wall (the collider is the same capsule for every preset, so this follows from the code);
+    colors tuned by eye in the nave and the garden; the SDK-script join with a bad id (covered by the room tests); the
+    existing dev server on :2567 and :5173 was another process, reused as it hot-reloads the code.
+
 ## In Progress
 
-- None. Specs 09–19 are implemented; Spec 08 manual checks remain.
+- None. Specs 09–20 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
 
@@ -620,8 +684,8 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): Specs 15–19 are done. Implement Specs 20 and 21 in order (avatar creator,
-   avatar persistence and phase verification).
+3. Phase 3 (social layer): Specs 15–20 are done. Implement Spec 21 (avatar persistence and phase
+   verification). Also run the Spec 20 hand checks listed as "Not checked by hand" in its entry.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.
@@ -647,7 +711,8 @@ change.
   for the final English and Vietnamese lists, or will the user provide them? Needed before a public
   launch.
 - Avatar presets (Spec 20): final list and wording of the body presets (the plan says "e.g. child, man,
-  woman") and the final outfit palette.
+  woman") and the final outfit palette. Shipped as the placeholder child, man, woman and the 8 colors
+  recorded in the Spec 20 entry; a content decision is still needed.
 - Can players change their avatar while in the hall (Spec 21 says rejoin to change it)?
 - Phase 3 pulled "Prisma + PostgreSQL set up" forward from Phase 4 (Spec 18, `Report` table only). The
   plan change is proposed in the Spec 18 entry above and needs the user's approval.

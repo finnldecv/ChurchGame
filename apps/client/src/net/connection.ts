@@ -1,5 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
+  DEFAULT_AVATAR,
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   ROOM_NAME,
@@ -9,6 +10,7 @@ import {
   reportResultSchema,
   displayNameSchema,
   positionCorrectionSchema,
+  type Avatar,
   type JoinOptions,
 } from "@church/shared";
 import { useBlockListStore } from "../stores/blockListStore";
@@ -29,7 +31,7 @@ import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
 import { setActiveSender } from "./localPose";
 import { createMovementSender, type MovementSender } from "./movementSender";
-import { readHall, readOwnPose, type OwnPose } from "./ownSpawn";
+import { readHall, readOwnAvatar, readOwnPose, type OwnPose } from "./ownSpawn";
 import { backoffFromDelays, reconnectDelaysMs } from "./reconnect";
 import { setReportSend } from "./reportSender";
 import { clearReconnectToken, getReconnectToken, storeReconnectToken } from "./reconnectToken";
@@ -65,8 +67,8 @@ function isInvalidToken(error: unknown): boolean {
   return error instanceof Error && error.message === INVALID_TOKEN_MESSAGE;
 }
 
-async function joinWithToken(name: string): Promise<Room> {
-  const options: JoinOptions = { token: await ensureToken(), name };
+async function joinWithToken(name: string, avatar: Avatar): Promise<Room> {
+  const options: JoinOptions = { token: await ensureToken(), name, avatar };
   try {
     return await client.joinOrCreate(ROOM_NAME, options);
   } catch (error) {
@@ -230,6 +232,10 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   });
   room = active;
   storeReconnectToken(active.reconnectionToken);
+  // Our look is what the server holds, the same path remote players take.
+  usePlayerStore
+    .getState()
+    .setAvatar(readOwnAvatar(active.state, active.sessionId) ?? DEFAULT_AVATAR);
   // Spawn first, then connected: Player teleports before input is enabled.
   usePlayerStore.getState().setCorrection(null);
   usePlayerStore.getState().setSpawn({ x: spawn.x, y: spawn.y, z: spawn.z });
@@ -251,7 +257,7 @@ function abandon(joined: Room): void {
   void joined.leave().catch(() => undefined);
 }
 
-async function join(rawName: string): Promise<void> {
+async function join(rawName: string, avatar: Avatar): Promise<void> {
   const connection = useConnectionStore.getState();
   const name = displayNameSchema.safeParse(rawName);
   if (!name.success) {
@@ -262,7 +268,7 @@ async function join(rawName: string): Promise<void> {
   connection.setConnecting();
   let joined: Room | undefined;
   try {
-    joined = await joinWithToken(name.data);
+    joined = await joinWithToken(name.data, avatar);
     const spawn = await waitForOwnPose(joined);
     storeName(name.data);
     attach(joined, spawn, true);
@@ -274,11 +280,11 @@ async function join(rawName: string): Promise<void> {
   }
 }
 
-/** The one entry point for joining: validates the name, then joins. */
-export function joinChurch(name: string): Promise<void> {
+/** The one entry point for joining: validates the name, then joins with the chosen avatar. */
+export function joinChurch(name: string, avatar: Avatar): Promise<void> {
   if (joining) return joining;
   if (room) return Promise.resolve();
-  joining = join(name).finally(() => {
+  joining = join(name, avatar).finally(() => {
     joining = undefined;
   });
   return joining;

@@ -18,6 +18,12 @@ export const INVALID_TOKEN_MESSAGE = "invalid_token";
  */
 export const NAME_NOT_ALLOWED_MESSAGE = "name_not_allowed";
 
+/**
+ * Reason sent by the room when it refuses a join because the avatar is not a known preset and
+ * color. A code of its own, so the client never mistakes it for a bad token.
+ */
+export const INVALID_AVATAR_MESSAGE = "invalid_avatar";
+
 export const guestTokenSchema = z.string().min(1).max(GUEST_TOKEN_MAX_LENGTH);
 
 export const guestResponseSchema = z.object({

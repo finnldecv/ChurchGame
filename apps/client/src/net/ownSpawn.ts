@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR, isBodyPresetId, isOutfitColorId, type Avatar } from "@church/shared";
 import type { SpawnPosition } from "../stores/playerStore";
 
 interface PlayersLike {
@@ -36,4 +37,22 @@ export function readOwnPose(state: unknown, sessionId: string): OwnPose | null {
 export function readHall(state: unknown): number | undefined {
   const hall = (state as { hall?: unknown } | null | undefined)?.hall;
   return typeof hall === "number" && Number.isInteger(hall) && hall > 0 ? hall : undefined;
+}
+
+/**
+ * The avatar the server holds for this session. Unknown or missing ids (a newer server) read as
+ * the default look. Null while this player's entry has not arrived.
+ */
+export function readOwnAvatar(state: unknown, sessionId: string): Avatar | null {
+  const players = (state as { players?: PlayersLike } | null | undefined)?.players;
+  if (!players || typeof players.get !== "function") return null;
+  const player = players.get(sessionId) as
+    { bodyPreset?: unknown; outfitColor?: unknown } | undefined;
+  if (!player) return null;
+  return {
+    bodyPreset: isBodyPresetId(player.bodyPreset) ? player.bodyPreset : DEFAULT_AVATAR.bodyPreset,
+    outfitColor: isOutfitColorId(player.outfitColor)
+      ? player.outfitColor
+      : DEFAULT_AVATAR.outfitColor,
+  };
 }

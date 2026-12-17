@@ -17,4 +17,8 @@ export class Player extends Schema {
    * only by the server. Separate from `anim`, which stays locomotion (idle, walk, run).
    */
   @type("string") emote = "";
+  /** A body preset id from shared/avatar.ts. Written once in `onJoin` from the validated join options. */
+  @type("string") bodyPreset = "";
+  /** An outfit color id from shared/avatar.ts. Written once in `onJoin`. */
+  @type("string") outfitColor = "";
 }

@@ -1,17 +1,18 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group, Mesh } from "three";
-import { PLAYER_HEIGHT, PLAYER_RADIUS } from "@church/shared";
 import { usePlayerStore } from "../../stores/playerStore";
-import { AVATAR_BODY_COLOR, AVATAR_NOSE_COLOR, NOSE_SIZE } from "../avatar/avatarLook";
+import { AvatarModel } from "../avatar/AvatarModel";
+import { AVATAR_SKIN_COLOR } from "../avatar/avatarLook";
 import { HAND_SIZE, computeAvatarPose, createAvatarPose } from "../avatar/avatarPose";
 
-const CYLINDER_LENGTH = PLAYER_HEIGHT - 2 * PLAYER_RADIUS;
 // Reused every frame: no allocation in the loop.
 const pose = createAvatarPose();
 
 // ecctrl turns the body so its local +Z points along the movement direction.
 export function PlayerAvatar() {
+  // Our look, from the server's state (selector: it changes once per join).
+  const avatar = usePlayerStore((state) => state.avatar);
   const group = useRef<Group>(null);
   const hand = useRef<Mesh>(null);
   // The emote last seen and the clock time it first appeared, for the pose's own timeline.
@@ -44,17 +45,10 @@ export function PlayerAvatar() {
 
   return (
     <group ref={group}>
-      <mesh castShadow>
-        <capsuleGeometry args={[PLAYER_RADIUS, CYLINDER_LENGTH, 4, 12]} />
-        <meshStandardMaterial color={AVATAR_BODY_COLOR} />
-      </mesh>
-      <mesh castShadow position={[0, PLAYER_HEIGHT / 4, PLAYER_RADIUS]}>
-        <boxGeometry args={[NOSE_SIZE, NOSE_SIZE, NOSE_SIZE]} />
-        <meshStandardMaterial color={AVATAR_NOSE_COLOR} />
-      </mesh>
+      <AvatarModel bodyPreset={avatar.bodyPreset} outfitColor={avatar.outfitColor} />
       <mesh ref={hand} castShadow visible={false}>
         <boxGeometry args={[HAND_SIZE, HAND_SIZE, HAND_SIZE]} />
-        <meshStandardMaterial color={AVATAR_BODY_COLOR} />
+        <meshStandardMaterial color={AVATAR_SKIN_COLOR} />
       </mesh>
     </group>
   );
