@@ -1,3 +1,4 @@
+import { MAX_PLAYER_Y, MIN_PLAYER_Y } from "./constants";
 import { PLAYER_RADIUS } from "./movement";
 
 // World layout on the XZ plane, in meters (1 unit = 1 m). North is -Z.
@@ -33,6 +34,21 @@ export const WORLD_BOUNDS: Rect = {
   minZ: Math.min(...areaRects.map((a) => a.minZ)) - BOUNDS_MARGIN,
   maxZ: Math.max(...areaRects.map((a) => a.maxZ)) + BOUNDS_MARGIN,
 };
+
+/**
+ * Whether a feet position is inside the world: `WORLD_BOUNDS` on x/z and the allowed height
+ * range on y. The server rejects anything else; the client never sends it.
+ */
+export function isInsideWorld(x: number, y: number, z: number): boolean {
+  return (
+    x >= WORLD_BOUNDS.minX &&
+    x <= WORLD_BOUNDS.maxX &&
+    z >= WORLD_BOUNDS.minZ &&
+    z <= WORLD_BOUNDS.maxZ &&
+    y >= SPAWN_POINT.y + MIN_PLAYER_Y &&
+    y <= SPAWN_POINT.y + MAX_PLAYER_Y
+  );
+}
 
 /** Area containing the point, or null. Edges belong to the first matching area. */
 export function areaAt(x: number, z: number): AreaId | null {

@@ -60,6 +60,16 @@
 - **Movement is client-authoritative with server sanity checks.** The client
   sends position, rotation and animation at 10–15 Hz. The server rejects
   impossible speeds and out-of-bounds positions.
+  Server rules (`services/movementValidator.ts`): planar speed ≤
+  `MAX_SPEED_TOLERANCE` (9 m/s) × elapsed, with elapsed measured on the server
+  and clamped to 1 s at most; a move less than 0.05 s after the last accepted
+  one is dropped silently; x/z inside `WORLD_BOUNDS`, feet height inside
+  `[SPAWN_POINT.y - 1, SPAWN_POINT.y + 5]`. A rejected move leaves the state
+  unchanged and the server sends that client `positionCorrection`
+  `{ x, y, z, rotY }` (its last accepted pose), which the client teleports to.
+  Messages above `MOVE_MESSAGES_PER_SECOND_LIMIT` are dropped with no reply.
+  **The server does no wall collision** (accepted for a non-competitive game,
+  plan §4.3); do not add server physics.
 - **Remote players are interpolated**, rendered ~100 ms in the past.
 - **Interactions are server-authoritative.** Sitting, lighting candles, chat,
   emotes and reports are validated by the server, then applied to state or
@@ -70,6 +80,7 @@
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
+  **Server → client messages:** `positionCorrection` (only one so far).
 
 ## Storage Model
 

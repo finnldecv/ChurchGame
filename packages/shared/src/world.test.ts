@@ -6,6 +6,7 @@ import {
   WORLD_AREAS,
   WORLD_BOUNDS,
   areaAt,
+  isInsideWorld,
   spawnPositionFor,
   type AreaId,
 } from "./world";
@@ -85,5 +86,15 @@ describe("spawnPositionFor", () => {
     for (const i of [MAX_PLAYERS_PER_ROOM, 500, 100000, -3]) {
       expect(inCourtyard(spawnPositionFor(i))).toBe(true);
     }
+  });
+});
+
+describe("isInsideWorld", () => {
+  it("accepts the spawn point and rejects each side", () => {
+    expect(isInsideWorld(SPAWN_POINT.x, SPAWN_POINT.y, SPAWN_POINT.z)).toBe(true);
+    expect(isInsideWorld(WORLD_BOUNDS.minX - 1, 0, 0)).toBe(false);
+    expect(isInsideWorld(0, 0, WORLD_BOUNDS.maxZ + 1)).toBe(false);
+    expect(isInsideWorld(0, SPAWN_POINT.y - 2, 0)).toBe(false);
+    expect(isInsideWorld(0, SPAWN_POINT.y + 6, 0)).toBe(false);
   });
 });

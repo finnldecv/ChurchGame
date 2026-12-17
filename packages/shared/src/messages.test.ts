@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGE, moveMessageSchema } from "./messages";
+import { MESSAGE, moveMessageSchema, positionCorrectionSchema } from "./messages";
 
 const valid = { x: 1, y: 0, z: -2.5, rotY: 3.14, anim: "walk" };
 
@@ -21,5 +21,27 @@ describe("moveMessageSchema", () => {
     ["not an object", "move"],
   ])("rejects %s", (_label, payload) => {
     expect(moveMessageSchema.safeParse(payload).success).toBe(false);
+  });
+});
+
+describe("move teleport flag", () => {
+  it("accepts teleport: true and rejects other values", () => {
+    expect(moveMessageSchema.safeParse({ ...valid, teleport: true }).success).toBe(true);
+    expect(moveMessageSchema.safeParse({ ...valid, teleport: false }).success).toBe(false);
+    expect(moveMessageSchema.safeParse({ ...valid, teleport: "yes" }).success).toBe(false);
+  });
+});
+
+describe("positionCorrectionSchema", () => {
+  it("names the correction message", () => {
+    expect(MESSAGE.positionCorrection).toBe("positionCorrection");
+  });
+
+  it("accepts a pose and rejects bad numbers", () => {
+    expect(positionCorrectionSchema.safeParse({ x: 1, y: 0, z: 2, rotY: 0.5 }).success).toBe(true);
+    expect(positionCorrectionSchema.safeParse({ x: 1, y: 0, z: 2 }).success).toBe(false);
+    expect(positionCorrectionSchema.safeParse({ x: Number.NaN, y: 0, z: 2, rotY: 0 }).success).toBe(
+      false,
+    );
   });
 });

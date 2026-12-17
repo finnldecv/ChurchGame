@@ -23,6 +23,7 @@ import {
   type DirectionResult,
 } from "./clickToMove";
 import { deriveAnimation } from "./deriveAnimation";
+import { MovementBroadcaster } from "./MovementBroadcaster";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PLAYER_SPAWN_POSITION } from "./spawn";
 import { useRespawn } from "./useRespawn";
@@ -143,6 +144,7 @@ export function Player() {
       >
         <PlayerAvatar />
       </Ecctrl>
+      <MovementBroadcaster ecctrl={ecctrl} />
       <CameraRig player={ecctrl} />
     </>
   );

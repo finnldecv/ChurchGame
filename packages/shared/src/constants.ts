@@ -13,6 +13,13 @@ export const MOVE_SEND_HZ = 12;
 export const INTERPOLATION_DELAY_MS = 100;
 /** Server speed limit in m/s: 1.5 x RUN_SPEED, to absorb lag spikes and jitter. */
 export const MAX_SPEED_TOLERANCE = 1.5 * RUN_SPEED;
+/** Highest feet height the server accepts, in m above `SPAWN_POINT.y`. Covers stairs and slopes. */
+export const MAX_PLAYER_Y = 5;
+/** Lowest feet height the server accepts, in m below `SPAWN_POINT.y`. */
+export const MIN_PLAYER_Y = -1;
+/** The server measures time between `move` messages and clamps it to this range, in seconds. */
+export const MOVE_MIN_ELAPSED_SECONDS = 0.05;
+export const MOVE_MAX_ELAPSED_SECONDS = 1;
 /** `move` messages a client may send per second before the server drops them. */
 export const MOVE_MESSAGES_PER_SECOND_LIMIT = 30;
 

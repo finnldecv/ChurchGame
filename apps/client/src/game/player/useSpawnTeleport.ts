@@ -3,30 +3,50 @@ import { useRef, type RefObject } from "react";
 import type { EcctrlHandle } from "ecctrl";
 import { PLAYER_HEIGHT } from "@church/shared";
 import { useMoveTargetStore } from "../../stores/moveTargetStore";
-import { usePlayerStore, type SpawnPosition } from "../../stores/playerStore";
+import { usePlayerStore } from "../../stores/playerStore";
 
 const ZERO_VELOCITY = { x: 0, y: 0, z: 0 };
-const DEFAULT_FACING = { x: 0, y: 0, z: 0, w: 1 };
+// Reused: a yaw-only rotation, filled in per teleport.
+const FACING = { x: 0, y: 0, z: 0, w: 1 };
+
+function teleport(
+  handle: EcctrlHandle,
+  position: { x: number; y: number; z: number },
+  rotY: number,
+) {
+  useMoveTargetStore.getState().clearTarget();
+  // The body origin is the capsule center, so lift it by half the height.
+  handle.body.setTranslation(
+    { x: position.x, y: position.y + PLAYER_HEIGHT / 2, z: position.z },
+    true,
+  );
+  FACING.y = Math.sin(rotY / 2);
+  FACING.w = Math.cos(rotY / 2);
+  handle.body.setRotation(FACING, true);
+  handle.body.setLinvel(ZERO_VELOCITY, true);
+  handle.body.setAngvel(ZERO_VELOCITY, true);
+}
 
 /**
- * Moves the capsule to the server-assigned spawn when `playerStore.spawn` changes, the same
- * way `useRespawn` teleports. The store is read in the frame loop (not subscribed), so a
+ * Moves the capsule when the store hands it a new pose: the server-assigned spawn
+ * (`playerStore.spawn`) and a server `positionCorrection` (`playerStore.correction`). The
+ * same teleport as `useRespawn`. The store is read in the frame loop (not subscribed), so a
  * change that lands before the body exists is still applied on the first frame it does.
  */
 export function useSpawnTeleport(ecctrl: RefObject<EcctrlHandle | null>) {
-  const appliedRef = useRef<SpawnPosition | null>(null);
+  const appliedSpawn = useRef<unknown>(null);
+  const appliedCorrection = useRef<unknown>(null);
   useFrame(() => {
     const handle = ecctrl.current;
     if (!handle) return;
-    const spawn = usePlayerStore.getState().spawn;
-    if (spawn === appliedRef.current) return;
-    appliedRef.current = spawn;
-    if (!spawn) return;
-    useMoveTargetStore.getState().clearTarget();
-    // The body origin is the capsule center, so lift it by half the height.
-    handle.body.setTranslation({ x: spawn.x, y: spawn.y + PLAYER_HEIGHT / 2, z: spawn.z }, true);
-    handle.body.setRotation(DEFAULT_FACING, true);
-    handle.body.setLinvel(ZERO_VELOCITY, true);
-    handle.body.setAngvel(ZERO_VELOCITY, true);
+    const { spawn, correction } = usePlayerStore.getState();
+    if (spawn !== appliedSpawn.current) {
+      appliedSpawn.current = spawn;
+      if (spawn) teleport(handle, spawn, 0);
+    }
+    if (correction !== appliedCorrection.current) {
+      appliedCorrection.current = correction;
+      if (correction) teleport(handle, correction, correction.rotY);
+    }
   });
 }

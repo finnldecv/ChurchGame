@@ -2,7 +2,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ColyseusTestServer } from "@colyseus/testing";
-import { MAX_PLAYERS_PER_ROOM, ROOM_NAME, WORLD_AREAS, spawnPositionFor } from "@church/shared";
+import {
+  MAX_PLAYERS_PER_ROOM,
+  MESSAGE,
+  MOVE_MESSAGES_PER_SECOND_LIMIT,
+  ROOM_NAME,
+  WORLD_AREAS,
+  WORLD_BOUNDS,
+  spawnPositionFor,
+  type PositionCorrection,
+} from "@church/shared";
 import { config } from "../config";
 import { issueGuestToken } from "../services/guestToken";
 import { ChurchRoom } from "./ChurchRoom";
@@ -95,6 +104,97 @@ describe("ChurchRoom", () => {
       const pb = room.state.players.get(b.sessionId)!;
       expect({ x: pa.x, y: pa.y, z: pa.z }).toEqual(spawnPositionFor(0));
       expect({ x: pb.x, y: pb.y, z: pb.z }).toEqual(spawnPositionFor(1));
+    });
+  });
+
+  describe("move", () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function joinAndCollect() {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      const client = await colyseus.connectTo(room, validOptions());
+      const corrections: PositionCorrection[] = [];
+      client.onMessage(MESSAGE.positionCorrection, (c: PositionCorrection) => corrections.push(c));
+      const player = room.state.players.get(client.sessionId)!;
+      const spawn = { x: player.x, y: player.y, z: player.z };
+      // Past the minimum gap between accepted moves, so the first move is judged on speed.
+      await sleep(120);
+      return { room, client, player, spawn, corrections };
+    }
+
+    it("writes an accepted move to the state", async () => {
+      const { client, player, spawn } = await joinAndCollect();
+      client.send(MESSAGE.move, { x: spawn.x + 0.5, y: 0, z: spawn.z, rotY: 1.5, anim: "walk" });
+      await vi.waitFor(() => expect(player.x).toBeCloseTo(spawn.x + 0.5));
+      expect(player.rotY).toBe(1.5);
+      expect(player.anim).toBe("walk");
+    });
+
+    it("changes nothing for an invalid payload", async () => {
+      const { client, player, spawn, corrections } = await joinAndCollect();
+      client.send(MESSAGE.move, { x: "far", y: 0, z: 0, rotY: 0, anim: "walk" });
+      client.send(MESSAGE.move, { x: 1, y: 0, z: 0, rotY: 0, anim: "fly" });
+      client.send(MESSAGE.move, "hello");
+      await sleep(150);
+      expect({ x: player.x, y: player.y, z: player.z }).toEqual(spawn);
+      expect(player.anim).toBe("idle");
+      expect(corrections).toEqual([]);
+    });
+
+    it("rejects a too-fast move and sends the last accepted pose back", async () => {
+      const { client, player, spawn, corrections } = await joinAndCollect();
+      client.send(MESSAGE.move, { x: spawn.x + 0.5, y: 0, z: spawn.z, rotY: 0.7, anim: "walk" });
+      await vi.waitFor(() => expect(player.x).toBeCloseTo(spawn.x + 0.5));
+      client.send(MESSAGE.move, { x: spawn.x + 25, y: 0, z: spawn.z, rotY: 0, anim: "run" });
+      await vi.waitFor(() => expect(corrections.length).toBe(1));
+      expect(corrections[0]).toEqual({ x: spawn.x + 0.5, y: 0, z: spawn.z, rotY: 0.7 });
+      expect(player.x).toBeCloseTo(spawn.x + 0.5);
+      expect(player.anim).toBe("walk");
+    });
+
+    it("rejects a position outside the world", async () => {
+      const { client, player, spawn, corrections } = await joinAndCollect();
+      client.send(MESSAGE.move, { x: WORLD_BOUNDS.maxX + 5, y: 0, z: 0, rotY: 0, anim: "idle" });
+      await vi.waitFor(() => expect(corrections.length).toBe(1));
+      expect(corrections[0]).toMatchObject(spawn);
+      expect(player.x).toBe(spawn.x);
+    });
+
+    it("rejects a height outside the allowed range", async () => {
+      const { client, corrections } = await joinAndCollect();
+      client.send(MESSAGE.move, { x: 0, y: 40, z: 0, rotY: 0, anim: "idle" });
+      await vi.waitFor(() => expect(corrections.length).toBe(1));
+    });
+
+    it("accepts a flagged teleport into the courtyard, not a far one outside it", async () => {
+      const { client, player, corrections } = await joinAndCollect();
+      client.send(MESSAGE.move, { x: 12, y: 0, z: 12, rotY: 0, anim: "idle", teleport: true });
+      await vi.waitFor(() => expect(player.x).toBe(12));
+      await sleep(100);
+      client.send(MESSAGE.move, { x: 0, y: 0, z: -40, rotY: 0, anim: "idle", teleport: true });
+      await vi.waitFor(() => expect(corrections.length).toBe(1));
+      expect(player.z).toBe(12);
+    });
+
+    it("drops flooding above the rate limit without answering the extras", async () => {
+      const { client, player, spawn, corrections } = await joinAndCollect();
+      const flood = MOVE_MESSAGES_PER_SECOND_LIMIT * 4;
+      for (let i = 0; i < flood; i++) {
+        client.send(MESSAGE.move, { x: spawn.x + 30, y: 0, z: spawn.z, rotY: 0, anim: "run" });
+      }
+      // The limiter is empty now, so even a valid move is dropped.
+      client.send(MESSAGE.move, { x: spawn.x + 0.3, y: 0, z: spawn.z, rotY: 0, anim: "walk" });
+      await sleep(400);
+      expect(corrections.length).toBeGreaterThan(0);
+      expect(corrections.length).toBeLessThanOrEqual(MOVE_MESSAGES_PER_SECOND_LIMIT);
+      expect(player.x).toBe(spawn.x);
+    });
+
+    it("forgets a client's pose when it leaves", async () => {
+      const { room, client } = await joinAndCollect();
+      await client.leave();
+      await vi.waitFor(() => expect(room.state.players.size).toBe(0));
+      expect((room as unknown as { accepted: Map<string, unknown> }).accepted.size).toBe(0);
     });
   });
 

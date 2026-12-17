@@ -8,8 +8,9 @@ change.
 - Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
-- Phase 2 — Multiplayer core: in progress. Specs 09 (unit 2.1) and 10
-  (unit 2.2) and 11 (unit 2.3) implemented. Specs 12–14 not started.
+- Phase 2 — Multiplayer core: in progress. Specs 09 (unit 2.1), 10
+  (unit 2.2), 11 (unit 2.3) and 12 (unit 2.4) implemented. Specs 13–14 not
+  started.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
   05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
   (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
@@ -18,7 +19,7 @@ change.
 
 ## Current Goal
 
-- Phase 2: Spec 12 (movement sync & server validation) is next.
+- Phase 2: Spec 13 (remote players & name tags) is next.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
   mid-range laptop and a low-end phone, then tick Phase 1.
 
@@ -240,10 +241,53 @@ change.
     ground clicks being ignored before joining (by construction in the
     frame loop).
 
+- **Phase 2 — Spec 12 Movement sync & server validation**, unit 2.4 implemented:
+  - Shared: `MAX_PLAYER_Y` 5, `MIN_PLAYER_Y` -1, `MOVE_MIN_ELAPSED_SECONDS`
+    0.05, `MOVE_MAX_ELAPSED_SECONDS` 1, `MESSAGE.positionCorrection` +
+    `positionCorrectionSchema`, optional `teleport: true` on `moveMessageSchema`,
+    `isInsideWorld(x, y, z)` in `world.ts` (used by server and client).
+  - Server: `services/movementValidator.ts` (`validateMove`, pure), `ChurchRoom`
+    `move` handler (zod → rate limit → validator → state), per-client last
+    accepted pose and time, rejection counter, log line at most 1/s per client.
+  - Client: `net/movementSender.ts` (+ 11 tests), `net/localPose.ts` (the only
+    thing `game/` imports from `net/` for sending), `connection.ts` creates the
+    sender per join and handles `positionCorrection`, `playerStore.correction`,
+    `game/player/MovementBroadcaster.tsx`, `useSpawnTeleport` now also applies
+    corrections (with `rotY`).
+  - **Final values:** send rate `MOVE_SEND_HZ` 12; speed tolerance 9 m/s (unchanged,
+    no false rejections seen walking and running through the nave doorway);
+    elapsed clamp 0.05 s to 1 s; change epsilons 1.5 cm and 0.02 rad (named in
+    `movementSender.ts`).
+  - **Decision, min clamp:** a move closer than 0.05 s to the last accepted one is
+    dropped silently (no correction) instead of being judged with a 0.05 s
+    allowance. Total distance then can never exceed real time × speed; a
+    flooding client gains nothing. A normal 12 Hz client (83 ms) is unaffected.
+  - **Decision, respawn and spawn:** the sender pauses until the body is within
+    1.5 m of the teleport target (2 s timeout), then sends once with
+    `teleport: true`. The server honours the flag only when the target is
+    inside the courtyard and the world bounds; anything else is judged on
+    speed. `useRespawn` calls `notifyLocalTeleport`; the join and
+    `positionCorrection` use `sender.expectPose` (the correction unflagged).
+  - Pose `y` is the feet height (capsule center minus `PLAYER_HEIGHT / 2`), so
+    an idle player on the floor reads about 0.2 (ecctrl float height). Spec 13
+    should draw remote avatars with the same offset as the local one.
+  - Measured (Playwright, dev build, own server :2590): standing still sends 0
+    `move` frames in 2 s; walking sends 36 in 3 s (12 Hz); each frame is 59
+    bytes, so about 0.7 KB/s upstream (limit 2 KB/s). A second client (SDK
+    script) saw the player's `z`, `rotY` and `anim` (idle/walk/run) follow in
+    state. No rejections while walking and running. A `move` sent from the
+    console (to 0,0 and to x = 500) left the state unchanged and the tab
+    received one correction each. Temporary dev hook removed.
+  - `typecheck`, `lint`, `format:check` and `test` (186 tests) pass.
+  - Not checked by hand: the visible snap-back of the body on a correction
+    (same teleport code as spawn), a respawn from outside the world, the
+    10 s alt-tab case (by construction: the accumulator cannot queue sends and
+    the server clamps elapsed to 1 s).
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09, 10 and 11
-  are implemented.
+- None. Spec 08 code is complete (manual checks remain). Specs 09–12 are
+  implemented.
 
 ## Next Up
 
@@ -251,7 +295,7 @@ change.
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
    table first if a target is missed.
-2. Phase 2: Specs 09, 10 and 11 are done. Next is Spec 12. Specs written:
+2. Phase 2: Specs 09–12 are done. Next is Spec 13. Specs written:
    `10-spec-guest-identity-room-auth.md`, `11-spec-join-flow-spawn.md`,
    `12-spec-movement-sync-validation.md`, `13-spec-remote-players-name-tags.md`,
    `14-spec-presence-reconnect-capacity.md`.

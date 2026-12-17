@@ -1,8 +1,10 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
   INVALID_TOKEN_MESSAGE,
+  MESSAGE,
   ROOM_NAME,
   displayNameSchema,
+  positionCorrectionSchema,
   type JoinOptions,
 } from "@church/shared";
 import { useConnectionStore } from "../stores/connectionStore";
@@ -11,6 +13,8 @@ import { requestGuestToken } from "./api";
 import { netConfig } from "./config";
 import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
+import { setActiveSender } from "./localPose";
+import { createMovementSender } from "./movementSender";
 import { readOwnSpawn } from "./ownSpawn";
 
 const client = new Client(netConfig.serverUrl);
@@ -89,15 +93,29 @@ async function join(rawName: string): Promise<void> {
     joined = await joinWithToken(name.data);
     const spawn = await waitForOwnSpawn(joined);
     const active = joined;
+    const sender = createMovementSender({ send: (message) => active.send(MESSAGE.move, message) });
+    active.onMessage(MESSAGE.positionCorrection, (payload: unknown) => {
+      const correction = positionCorrectionSchema.safeParse(payload);
+      if (!correction.success) return;
+      // Hold our own sends until the body is back, then carry on from there.
+      sender.expectPose(correction.data, false);
+      usePlayerStore.getState().setCorrection({ ...correction.data });
+    });
     active.onLeave(() => {
       if (room === active) room = undefined;
+      setActiveSender(undefined);
       usePlayerStore.getState().setSpawn(null);
+      usePlayerStore.getState().setCorrection(null);
       useConnectionStore.getState().setIdle();
     });
     room = active;
     storeName(name.data);
     // Spawn first, then connected: Player teleports before input is enabled.
+    usePlayerStore.getState().setCorrection(null);
     usePlayerStore.getState().setSpawn(spawn);
+    // Sends start once the body has reached the spawn point, flagged as a teleport.
+    sender.expectPose(spawn, true);
+    setActiveSender(sender);
     useConnectionStore.getState().setConnected(active.roomId, active.sessionId);
     console.info("joined room", active.roomId, active.sessionId);
   } catch (error) {
@@ -128,5 +146,6 @@ export async function leaveChurch(): Promise<void> {
   await joining;
   const current = room;
   room = undefined;
+  setActiveSender(undefined);
   if (current) await current.leave();
 }
