@@ -72,7 +72,9 @@ export function Player() {
 
     // Input gate: before the join completes the avatar does not exist for others, so it
     // ignores the keyboard and click-to-move. The camera still works.
-    const joined = useConnectionStore.getState().status === "connected";
+    // Also while reconnecting: the avatar still moves, nothing is sent until it is back.
+    const status = useConnectionStore.getState().status;
+    const joined = status === "connected" || status === "reconnecting";
     const keys = joined ? getKeys() : NO_KEYS;
     if (!joined && useMoveTargetStore.getState().target)
       useMoveTargetStore.getState().clearTarget();

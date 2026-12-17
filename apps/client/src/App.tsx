@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { GameCanvas } from "./game/GameCanvas";
-import { leaveChurch } from "./net/connection";
+import { leaveChurch, resumeChurch } from "./net/connection";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
 import { LoadingScreen } from "./ui/LoadingScreen";
@@ -8,7 +8,9 @@ import { JoinModal } from "./ui/modals/JoinModal";
 
 export function App() {
   useEffect(() => {
-    // Joining is a deliberate step (JoinModal). Only the leave path lives here.
+    // Joining is a deliberate step (JoinModal). The one exception is taking back a place held
+    // for this tab a moment ago (reload within the server's grace window).
+    void resumeChurch();
     return () => {
       void leaveChurch();
     };

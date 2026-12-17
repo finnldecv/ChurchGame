@@ -8,14 +8,16 @@ import {
   type JoinOptions,
 } from "@church/shared";
 import { useConnectionStore } from "../stores/connectionStore";
-import { usePlayerStore, type SpawnPosition } from "../stores/playerStore";
+import { usePlayerStore } from "../stores/playerStore";
 import { requestGuestToken } from "./api";
 import { netConfig } from "./config";
 import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
 import { setActiveSender } from "./localPose";
-import { createMovementSender } from "./movementSender";
-import { readOwnSpawn } from "./ownSpawn";
+import { createMovementSender, type MovementSender } from "./movementSender";
+import { readHall, readOwnPose, type OwnPose } from "./ownSpawn";
+import { backoffFromDelays, reconnectDelaysMs } from "./reconnect";
+import { clearReconnectToken, getReconnectToken, storeReconnectToken } from "./reconnectToken";
 import { startRemotePlayers, stopRemotePlayers } from "./remotePlayers";
 
 const client = new Client(netConfig.serverUrl);
@@ -27,6 +29,11 @@ const SPAWN_WAIT_MS = 5000;
 // nothing to a visitor; the details go to the console.
 const CONNECT_ERROR_MESSAGE =
   "Could not connect to the church. Check your connection and try again.";
+
+// Shown when a joined connection ended and could not be restored.
+const CONNECTION_LOST_MESSAGE = "Connection lost";
+// After a reconnect, wait this long for the server to resend the state before reading it.
+const RECONNECT_STATE_WAIT_MS = 1500;
 
 let room: Room | undefined;
 let joining: Promise<void> | undefined;
@@ -61,15 +68,15 @@ async function joinWithToken(name: string): Promise<Room> {
   }
 }
 
-/** Resolves with our own server-assigned position, waiting for the first state if needed. */
-function waitForOwnSpawn(joined: Room): Promise<SpawnPosition> {
+/** Resolves with our own server-held pose, waiting for the first state if needed. */
+function waitForOwnPose(joined: Room): Promise<OwnPose> {
   return new Promise((resolve, reject) => {
     const check = () => {
-      const spawn = readOwnSpawn(joined.state, joined.sessionId);
-      if (!spawn) return false;
+      const pose = readOwnPose(joined.state, joined.sessionId);
+      if (!pose) return false;
       clearTimeout(timer);
       joined.onStateChange.remove(check);
-      resolve(spawn);
+      resolve(pose);
       return true;
     };
     const timer = setTimeout(() => {
@@ -78,6 +85,107 @@ function waitForOwnSpawn(joined: Room): Promise<SpawnPosition> {
     }, SPAWN_WAIT_MS);
     if (!check()) joined.onStateChange(check);
   });
+}
+
+/** Resolves on the next state update, or after `ms` if none comes. Never rejects. */
+function nextStateOrTimeout(joined: Room, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      joined.onStateChange.remove(done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    joined.onStateChange(done);
+  });
+}
+
+/** Retries are done by the SDK on the same room object. This sets its schedule (reconnect.ts). */
+function configureReconnection(joined: Room): void {
+  const delays = reconnectDelaysMs();
+  joined.reconnection.minUptime = 0;
+  joined.reconnection.maxRetries = delays.length;
+  joined.reconnection.minDelay = 0;
+  joined.reconnection.maxDelay = Math.max(0, ...delays);
+  joined.reconnection.backoff = backoffFromDelays(delays);
+}
+
+/** The connection is back. Put everything on our side where the server says it is. */
+async function restoreAfterReconnect(active: Room, sender: MovementSender): Promise<void> {
+  await nextStateOrTimeout(active, RECONNECT_STATE_WAIT_MS);
+  if (room !== active) return;
+  const pose = readOwnPose(active.state, active.sessionId);
+  if (!pose) {
+    // The server no longer has us (the window ended just before). Treat it as lost.
+    void active.leave().catch(() => undefined);
+    return;
+  }
+  storeReconnectToken(active.reconnectionToken);
+  // The mirror restarts from the fresh state; buffers from before the drop are discarded.
+  startRemotePlayers(active);
+  // The server's last accepted pose is the truth: go back to it, hold sends until we arrive.
+  sender.expectPose(pose, false);
+  usePlayerStore.getState().setCorrection({ ...pose });
+  useConnectionStore
+    .getState()
+    .setConnected(active.roomId, active.sessionId, readHall(active.state));
+  console.info("reconnected to room", active.roomId);
+}
+
+/** Wires a joined room into the stores, the sender and the remote mirror. */
+function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
+  configureReconnection(active);
+  const sender = createMovementSender({ send: (message) => active.send(MESSAGE.move, message) });
+  active.onMessage(MESSAGE.positionCorrection, (payload: unknown) => {
+    const correction = positionCorrectionSchema.safeParse(payload);
+    if (!correction.success) return;
+    // Hold our own sends until the body is back, then carry on from there.
+    sender.expectPose(correction.data, false);
+    usePlayerStore.getState().setCorrection({ ...correction.data });
+  });
+  active.onDrop(() => {
+    if (room !== active) return;
+    // The avatar keeps its place on the server; ours keeps moving, but nothing is sent.
+    sender.pause();
+    useConnectionStore.getState().setReconnecting();
+  });
+  active.onReconnect(() => {
+    if (room === active) void restoreAfterReconnect(active, sender);
+  });
+  active.onLeave(() => {
+    clearReconnectToken();
+    // Still the current room: nobody asked to leave, so the connection is lost for good.
+    const unexpected = room === active;
+    if (unexpected) room = undefined;
+    setActiveSender(undefined);
+    stopRemotePlayers();
+    usePlayerStore.getState().setSpawn(null);
+    usePlayerStore.getState().setCorrection(null);
+    if (unexpected) useConnectionStore.getState().setConnectionLost(CONNECTION_LOST_MESSAGE);
+    else if (["connected", "reconnecting"].includes(useConnectionStore.getState().status)) {
+      // Not while an error is showing: a failed join leaves the room and keeps its message.
+      useConnectionStore.getState().setIdle();
+    }
+  });
+  room = active;
+  storeReconnectToken(active.reconnectionToken);
+  // Spawn first, then connected: Player teleports before input is enabled.
+  usePlayerStore.getState().setCorrection(null);
+  usePlayerStore.getState().setSpawn({ x: spawn.x, y: spawn.y, z: spawn.z });
+  // Sends start once the body has reached the spawn point.
+  sender.expectPose(spawn, teleport);
+  setActiveSender(sender);
+  startRemotePlayers(active);
+  useConnectionStore
+    .getState()
+    .setConnected(active.roomId, active.sessionId, readHall(active.state));
+  console.info("joined room", active.roomId, active.sessionId);
+}
+
+/** Leaves a half-set-up room without it counting as a lost connection. */
+function abandon(joined: Room): void {
+  if (room === joined) room = undefined;
+  void joined.leave().catch(() => undefined);
 }
 
 async function join(rawName: string): Promise<void> {
@@ -92,49 +200,54 @@ async function join(rawName: string): Promise<void> {
   let joined: Room | undefined;
   try {
     joined = await joinWithToken(name.data);
-    const spawn = await waitForOwnSpawn(joined);
-    const active = joined;
-    const sender = createMovementSender({ send: (message) => active.send(MESSAGE.move, message) });
-    active.onMessage(MESSAGE.positionCorrection, (payload: unknown) => {
-      const correction = positionCorrectionSchema.safeParse(payload);
-      if (!correction.success) return;
-      // Hold our own sends until the body is back, then carry on from there.
-      sender.expectPose(correction.data, false);
-      usePlayerStore.getState().setCorrection({ ...correction.data });
-    });
-    active.onLeave(() => {
-      if (room === active) room = undefined;
-      setActiveSender(undefined);
-      stopRemotePlayers();
-      usePlayerStore.getState().setSpawn(null);
-      usePlayerStore.getState().setCorrection(null);
-      useConnectionStore.getState().setIdle();
-    });
-    room = active;
+    const spawn = await waitForOwnPose(joined);
     storeName(name.data);
-    // Spawn first, then connected: Player teleports before input is enabled.
-    usePlayerStore.getState().setCorrection(null);
-    usePlayerStore.getState().setSpawn(spawn);
-    // Sends start once the body has reached the spawn point, flagged as a teleport.
-    sender.expectPose(spawn, true);
-    setActiveSender(sender);
-    startRemotePlayers(active);
-    useConnectionStore.getState().setConnected(active.roomId, active.sessionId);
-    console.info("joined room", active.roomId, active.sessionId);
+    attach(joined, spawn, true);
   } catch (error) {
     console.error("Failed to join room", error);
     // A half-finished join must not leave a player standing in the room.
-    if (joined) void joined.leave().catch(() => undefined);
+    if (joined) abandon(joined);
     useConnectionStore.getState().setError(CONNECT_ERROR_MESSAGE);
   }
 }
 
-/** The one entry point for joining: validates the name, joins or creates a room, sets the spawn. */
+/** The one entry point for joining: validates the name, then joins. */
 export function joinChurch(name: string): Promise<void> {
-  epoch += 1;
   if (joining) return joining;
   if (room) return Promise.resolve();
   joining = join(name).finally(() => {
+    joining = undefined;
+  });
+  return joining;
+}
+
+/**
+ * On start: if this tab was in a room a moment ago (a reconnection token is in sessionStorage),
+ * try to take the place back before the join modal shows. Failing is normal and silent.
+ */
+export function resumeChurch(): Promise<void> {
+  // Same rule as leaveChurch: a leave right before this (StrictMode) must cancel itself.
+  epoch += 1;
+  if (joining) return joining;
+  if (room) return Promise.resolve();
+  const token = getReconnectToken();
+  if (!token) return Promise.resolve();
+
+  joining = (async () => {
+    // The pill says "Reconnecting�" and the join modal stays hidden while this runs.
+    useConnectionStore.getState().setReconnecting();
+    let resumed: Room | undefined;
+    try {
+      resumed = await client.reconnect(token);
+      const pose = await waitForOwnPose(resumed);
+      attach(resumed, pose, false);
+    } catch (error) {
+      console.info("Could not resume the previous session", error);
+      clearReconnectToken();
+      if (resumed) abandon(resumed);
+      useConnectionStore.getState().setIdle();
+    }
+  })().finally(() => {
     joining = undefined;
   });
   return joining;
@@ -151,5 +264,18 @@ export async function leaveChurch(): Promise<void> {
   room = undefined;
   setActiveSender(undefined);
   stopRemotePlayers();
+  clearReconnectToken();
   if (current) await current.leave();
+}
+
+// Closing the tab is a normal leave, so the avatar disappears for everyone at once instead of
+// lingering for the grace window. (A browser closes the socket with "going away", which the
+// server would otherwise treat as a network drop.) `persisted` means the page is only being
+// kept in the back/forward cache, so it is not a leave.
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", (event) => {
+    if (event.persisted || !room) return;
+    clearReconnectToken();
+    void room.leave().catch(() => undefined);
+  });
 }

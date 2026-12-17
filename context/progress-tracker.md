@@ -9,8 +9,8 @@ change.
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
 - Phase 2 — Multiplayer core: in progress. Specs 09 (unit 2.1), 10
-  (unit 2.2), 11 (unit 2.3), 12 (unit 2.4) and 13 (units 2.5–2.6) implemented.
-  Spec 14 not started.
+  (unit 2.2), 11 (unit 2.3), 12 (unit 2.4), 13 (units 2.5–2.6) and 14
+  (units 2.7–2.8) implemented. Phase 2 is complete in code; the two-device check is still open.
 - Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
   05 (units 1.3–1.4), 06 (units 1.5–1.6), 07 (units 1.7–1.8) and 08
   (unit 1.9) implemented. Phase 1 is complete in code. The manual performance
@@ -19,7 +19,9 @@ change.
 
 ## Current Goal
 
-- Phase 2: Spec 14 (presence, reconnect & capacity) is next.
+- Phase 3 (social layer) is next; its specs are not written yet.
+- Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
+  phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
   mid-range laptop and a low-end phone, then tick Phase 1.
 
@@ -324,9 +326,57 @@ change.
     the tag go, click-to-move under a tag (pointer events are off by construction),
     tags through walls (accepted for Phase 2).
 
+- **Phase 2 — Spec 14 Presence, reconnect & room capacity**, units 2.7 and 2.8 implemented:
+  - Shared: `RECONNECT_GRACE_SECONDS` 20.
+  - Server: `ChurchRoom` `onDrop` (holds the player with `allowReconnection` for the grace
+    window), `onReconnect` (resets the speed-check clock), `onLeave` (removes the player; it also
+    runs when the window ends). `rooms/hallNumber.ts` (`lowestFreeHall`, + 6 tests), hall picked
+    in `onCreate` with `matchMaker.query`, stored in `state.hall` and room metadata. `config.ts`
+    `MAX_PLAYERS_PER_ROOM_OVERRIDE` (dev/test only, startup fails if set with
+    `NODE_ENV=production`, checked by hand) and `config.MAX_PLAYERS_PER_ROOM`; `.env.example`
+    documents it. Room tests: normal leave, reconnect inside the window keeps the same `Player`
+    and position, drop with no return is removed after the window, two simultaneous leaves,
+    hall numbers 1/2/reuse, capacity override and overflow into new halls
+    (`ChurchRoom.halls.test.ts`, own port and server).
+  - Client `net/`: `reconnect.ts` (+ 5 tests, delays 1 s, 2 s, 4 s from the grace window),
+    `reconnectToken.ts` (+ 3 tests, sessionStorage), `ownSpawn.ts` (`readOwnPose`, `readHall`),
+    `movementSender.pause()`, `connection.ts` (`attach`, `restoreAfterReconnect`,
+    `resumeChurch`, `pagehide` leave). `connectionStore` gained `reconnecting`, `hall` and
+    `connectionLost`. UI: the pill shows "Connected · Hall N", "Reconnecting…", "Connection lost"
+    (as a live region); `JoinModal` stays hidden while reconnecting and the button reads "Rejoin"
+    after a lost connection; `Player` accepts input while reconnecting.
+  - `typecheck`, `lint`, `test` (232 tests) and `build` pass. `format:check` only flags the stray
+    `.playwright-mcp/*.yml` files.
+  - **Verified (Playwright, dev build, own server on :2610, capacity 2 for the full case):**
+    - Room full: two tabs join Hall 1, the third lands in Hall 2. A freed hall number is reused.
+    - Closing a tab removes the avatar for the other tab in 0.13 s (two runs).
+    - Network off for about 1.5 s, then on: pill "Reconnecting…" then "Connected · Hall 1"; the
+      other tab still saw one avatar for the player (no duplicate). Server log: `dropped` then
+      `reconnected` with the same session id.
+    - Offline past the retry budget: "Connection lost" and the modal ("Rejoin", name prefilled)
+      after 7.4 s; the server removed the avatar for the other tab 20.1 s after the drop; Rejoin
+      worked and the avatar appeared again.
+    - Server stopped then restarted: "Reconnecting…", then "Connection lost" after 7.1 s; Rejoin
+      joined the new room.
+    - Resume after reload: with the `pagehide` leave blocked in the test page, a reload came back
+      as the same session id (server `dropped` then `reconnected`), no join modal, token rotated.
+      A garbage token falls back to the join modal and is cleared.
+    - 6 tabs on a normal server (capacity 50): each saw the other 5 by name tag; closing one
+      removed it for the rest. Draw calls with 5 remote avatars on Balanced: 45 calls, 2.7k
+      triangles, 100 fps in headless Chromium (says nothing about real GPUs). Server process
+      about 99 MB resident with 6 idle clients.
+    - No console errors beyond Chrome's own "WebSocket connection failed" lines while the network
+      was off, and the two known warnings.
+  - **Not done (needs hardware or time):** the walk-through on 2 different devices over Wi-Fi;
+    smoothness of interpolation by eye; upstream bandwidth not re-measured (0.7 KB/s from
+    Spec 12, the send path is unchanged); server CPU with 5+ walking clients (idle only); draw
+    calls and frame rate on Super light with 5+ real players (only Balanced read); killing a
+    browser process in Task Manager (by construction it takes the drop path, 20 s grace, as
+    seen with a socket drop); a leak check of repeated leave/rejoin; a full `npm ci` run.
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09–13 are
+- None. Spec 08 code is complete (manual checks remain). Specs 09–14 are
   implemented.
 
 ## Next Up
@@ -335,13 +385,13 @@ change.
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
    table first if a target is missed.
-2. Phase 2: Specs 09–13 are done. Next is Spec 14. Specs written:
-   `10-spec-guest-identity-room-auth.md`, `11-spec-join-flow-spawn.md`,
-   `12-spec-movement-sync-validation.md`, `13-spec-remote-players-name-tags.md`,
-   `14-spec-presence-reconnect-capacity.md`.
-3. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
+2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
+   Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
+   run of all checks (Spec 14 task 7 and definition of done).
+3. Phase 3 (social layer): specs not written yet.
+4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
-   after step 1 passes.
+   after step 1 passes. Phase 2 can be ticked after step 2 passes.
 
 ## Open Questions
 
@@ -356,6 +406,8 @@ change.
 - Monetization: none, donations only, or cosmetic supporter items?
 - Will partner churches be involved from the start (testers, moderators,
   content)?
+- Do players need to pick a hall so they can join friends, and how (hall list, invite link, or
+  join by friend's name)? Phase 2 only shows which hall you are in.
 
 ## Architecture Decisions
 
@@ -541,6 +593,34 @@ change.
   - Gotcha: `npm run dev` fails if a dev server already holds :2567 or Vite's
     lock. For checks use `PORT`, `CLIENT_ORIGIN`, `VITE_SERVER_URL` and
     `vite --port N --bypass-lock`.
+- **Phase 2 / Spec 14 decisions (deviations from the spec text):**
+  - **Colyseus 0.18 has `onDrop` / `onReconnect` and the SDK reconnects by itself.** The spec
+    assumed calling `allowReconnection` inside `onLeave` and a hand-written client retry loop.
+    In 0.18 `onLeave` means "left for good" and a non-consented close goes to `onDrop` first.
+    So the server holds the player in `onDrop`, and the client keeps the same `Room` object and
+    only configures the SDK's own retry schedule from `net/reconnect.ts` (`reconnection.maxRetries`,
+    `backoff`, `minUptime` 0). The spec's `client.reconnect(token)` is used only for the reload
+    case (`resumeChurch`).
+  - **`pagehide` leaves the room normally.** A closed tab sends a "going away" close, which the
+    server reads as a drop, so the avatar would freeze for 20 s and break "closing a tab removes
+    the avatar for everyone". `connection.ts` calls `room.leave()` on `pagehide` (not when the
+    page is only going into the back/forward cache). Side effect: a plain reload also leaves
+    normally, so it rejoins as a new player through the modal (the spec allows this). The
+    sessionStorage resume only applies when the page did not run that handler (a crash, a
+    killed process, a hard network drop). It was verified with the handler blocked.
+  - **The hall number is sent in `state.hall`**, not read from metadata: the SDK's joined room does
+    not expose metadata. Metadata is also set so a future hall list can read it.
+  - **Retries cover about 7 s of the 20 s window.** The spec's 1, 2, 4 s schedule, 3 attempts.
+    After that the client shows "Connection lost" while the server still holds the avatar for
+    the rest of the window. A Rejoin in that time may land in another hall if the first is full.
+  - **The pill shows "Hall N" only**, no player count: the shared 50 would be wrong when the dev
+    override is set.
+  - **After a reconnect the stored speed-check time is reset** (`onReconnect`), so time spent away
+    is not treated as walking time. The client body is moved to the server's pose using the
+    Spec 12 correction path.
+  - Test gotchas: Playwright's offline emulation applies to the whole browser, so a second tab
+    cannot load while one tab is "offline". Run the server with `apps/server` as the working
+    directory (`tsx` needs its `tsconfig` for decorators).
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 

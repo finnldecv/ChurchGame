@@ -12,6 +12,9 @@ describe("isJoinModalVisible", () => {
   it("hides once connected", () => {
     expect(isJoinModalVisible({ sceneReady: true, status: "connected" })).toBe(false);
   });
+  it("stays hidden while reconnecting, so the player keeps their place", () => {
+    expect(isJoinModalVisible({ sceneReady: true, status: "reconnecting" })).toBe(false);
+  });
   it("shows again after an error", () => {
     expect(isJoinModalVisible({ sceneReady: true, status: "error" })).toBe(true);
   });

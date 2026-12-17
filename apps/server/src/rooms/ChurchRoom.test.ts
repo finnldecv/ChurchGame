@@ -226,4 +226,64 @@ describe("ChurchRoom", () => {
       expect(JSON.stringify(player.toJSON())).not.toContain(serverClient!.auth.guestId);
     });
   });
+  describe("presence and reconnect", () => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    async function join(grace = 0.4) {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      room.reconnectGraceSeconds = grace;
+      const client = await colyseus.connectTo(room, validOptions());
+      return { room, client };
+    }
+
+    it("removes the player at once on a normal leave", async () => {
+      const { room, client } = await join(30);
+      await client.leave();
+      await vi.waitFor(() => expect(room.state.players.size).toBe(0), { timeout: 1000 });
+    });
+
+    it("keeps the same Player and position when the client reconnects inside the window", async () => {
+      const { room, client } = await join(5);
+      await sleep(120);
+      const sessionId = client.sessionId;
+      const spawn = room.state.players.get(sessionId)!;
+      const target = { x: spawn.x + 0.5, z: spawn.z };
+      client.send(MESSAGE.move, { ...target, y: spawn.y, rotY: 0.5, anim: "walk" });
+      await vi.waitFor(() => expect(room.state.players.get(sessionId)?.x).toBeCloseTo(target.x));
+
+      client.reconnection.minUptime = 0;
+      let reconnected = false;
+      client.onReconnect(() => (reconnected = true));
+      void client.leave(false); // a drop, not a consented leave
+      await vi.waitFor(() => expect(reconnected).toBe(true), { timeout: 3000 });
+
+      expect(client.sessionId).toBe(sessionId);
+      expect(room.state.players.size).toBe(1);
+      const player = room.state.players.get(sessionId)!;
+      expect(player.x).toBeCloseTo(target.x);
+      expect(player.z).toBeCloseTo(target.z);
+      expect(room.clients.length).toBe(1);
+    });
+
+    it("keeps a dropped player during the window and removes it after", async () => {
+      const { room, client } = await join(0.5);
+      client.reconnection.enabled = false;
+      await client.leave(false);
+      await sleep(150);
+      expect(room.state.players.size).toBe(1);
+      await vi.waitFor(() => expect(room.state.players.size).toBe(0), { timeout: 2000 });
+      expect((room as unknown as { accepted: Map<string, unknown> }).accepted.size).toBe(0);
+    });
+
+    it("stays consistent when two clients leave at the same moment", async () => {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      const a = await colyseus.connectTo(room, validOptions());
+      const b = await colyseus.connectTo(room, validOptions());
+      const c = await colyseus.connectTo(room, validOptions());
+      await Promise.all([a.leave(), b.leave()]);
+      await vi.waitFor(() => expect(room.state.players.size).toBe(1));
+      expect(room.state.players.has(c.sessionId)).toBe(true);
+      expect(room.clients.length).toBe(1);
+    });
+  });
 });

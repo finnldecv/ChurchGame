@@ -86,6 +86,21 @@ describe("movement sender", () => {
     expect(sent).toEqual([]);
   });
 
+  describe("pause", () => {
+    it("sends nothing while paused, and sends again after expectPose", () => {
+      const { sent, sender, pose, run } = setup();
+      run(0.5);
+      const before = sent.length;
+      sender.pause();
+      pose.anim = "walk";
+      run(2, () => (pose.x += 0.05));
+      expect(sent.length).toBe(before);
+      sender.expectPose({ x: pose.x, y: pose.y, z: pose.z }, false);
+      run(0.5, () => (pose.x += 0.05));
+      expect(sent.length).toBeGreaterThan(before);
+    });
+  });
+
   describe("expectPose", () => {
     it("waits for the body to arrive, then sends one flagged teleport", () => {
       const { sent, sender, pose, run } = setup();

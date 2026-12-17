@@ -5,7 +5,7 @@
 | **Phase** | 2 — Multiplayer core (`docs/project-plan.md` §5) |
 | **Units** | 2.7 Join / leave handling and reconnect after a brief disconnect, 2.8 Room full → new instance ("Hall N") and phase verification |
 | **Estimate** | ≈ 2.5 days |
-| **Status** | Not started |
+| **Status** | Implemented (two-device check open, see progress-tracker.md) |
 | **Depends on** | Spec 13 — Remote players & name tags |
 | **Blocks** | Phase 3 — Social layer (specs not yet written) |
 

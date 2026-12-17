@@ -15,6 +15,7 @@ export function JoinModal() {
   const sceneReady = useSceneStore((state) => state.ready);
   const status = useConnectionStore((state) => state.status);
   const errorMessage = useConnectionStore((state) => state.errorMessage);
+  const connectionLost = useConnectionStore((state) => state.connectionLost);
   const [name, setName] = useState(() => getStoredName() ?? "");
   const [nameError, setNameError] = useState<string | undefined>();
 
@@ -61,7 +62,13 @@ export function JoinModal() {
           </p>
         )}
         <Button type="submit" disabled={connecting}>
-          {connecting ? "Joining…" : status === "error" ? "Retry" : "Enter the church"}
+          {connecting
+            ? "Joining…"
+            : status === "error"
+              ? connectionLost
+                ? "Rejoin"
+                : "Retry"
+              : "Enter the church"}
         </Button>
       </form>
     </Modal>

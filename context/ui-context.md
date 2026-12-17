@@ -91,6 +91,11 @@ player. Tags are not occluded by walls (accepted for Phase 2).
 
 - **Game screen:** full-viewport R3F canvas. All UI is laid over it with
   absolute positioning and `pointer-events: none` containers.
+- **Top-left status pill (`ui/ConnectionStatus.tsx`):** a `role="status"` live
+  region, so changes are announced and never rely on color alone. Text:
+  "Connected · Hall N" (just "Connected" if the hall is unknown),
+  "Reconnecting…", "Connection lost" (red, with the join modal reopening as
+  "Rejoin"), "Connecting…", "Not connected".
 - **Top-left:** player card (avatar badge, display name, hall name) and
   current area name.
 - **Top-right:** icon buttons for settings, notice board/events, friends and

@@ -1,9 +1,10 @@
-import { Room, ServerError, type Client } from "@colyseus/core";
+import { Room, ServerError, matchMaker, type Client } from "@colyseus/core";
 import {
   INVALID_TOKEN_MESSAGE,
-  MAX_PLAYERS_PER_ROOM,
   MESSAGE,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
+  RECONNECT_GRACE_SECONDS,
+  ROOM_NAME,
   joinOptionsSchema,
   moveMessageSchema,
   spawnPositionFor,
@@ -14,6 +15,7 @@ import { verifyGuestToken } from "../services/guestToken";
 import { validateMove } from "../services/movementValidator";
 import { createRateLimiter } from "../services/rateLimiter";
 import { ChurchState } from "./schema/ChurchState";
+import { lowestFreeHall } from "./hallNumber";
 import { Player } from "./schema/Player";
 
 /** Last accepted pose of a client and when it was accepted (server clock, ms). */
@@ -21,8 +23,11 @@ interface AcceptedPose extends PositionCorrection {
   at: number;
 }
 
-export class ChurchRoom extends Room<{ state: ChurchState }> {
-  override maxClients = MAX_PLAYERS_PER_ROOM;
+export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: number } }> {
+  // The shared capacity (50), unless the dev-only override is set (see config.ts).
+  override maxClients = config.MAX_PLAYERS_PER_ROOM;
+  /** How long a dropped player keeps their place. A field so tests can use a short window. */
+  reconnectGraceSeconds = RECONNECT_GRACE_SECONDS;
 
   private readonly accepted = new Map<string, AcceptedPose>();
   private readonly moveLimiter = createRateLimiter({
@@ -45,10 +50,26 @@ export class ChurchRoom extends Room<{ state: ChurchState }> {
     return { guestId: guest.guestId, name: parsed.data.name };
   }
 
-  override onCreate() {
+  override async onCreate() {
     this.state = new ChurchState();
     this.onMessage(MESSAGE.move, (client, payload: unknown) => this.handleMove(client, payload));
-    console.info(`room created ${this.roomId}`);
+    const hall = await this.pickHall();
+    this.state.hall = hall;
+    await this.setMetadata({ hall });
+    console.info(`room created ${this.roomId} (hall ${hall})`);
+  }
+
+  /**
+   * The lowest hall number no other live church room uses. Two rooms created at the same
+   * moment may pick the same number; that is accepted, because the number is only a label.
+   */
+  private async pickHall(): Promise<number> {
+    const rooms = await matchMaker.query({ name: ROOM_NAME });
+    const used = rooms
+      .filter((room) => room.roomId !== this.roomId)
+      .map((room) => (room.metadata as { hall?: unknown } | undefined)?.hall)
+      .filter((hall): hall is number => typeof hall === "number");
+    return lowestFreeHall(used);
   }
 
   /** validate payload → rate limit → validator → state. Rejections get a correction. */
@@ -108,7 +129,32 @@ export class ChurchRoom extends Room<{ state: ChurchState }> {
       rotY: 0,
       at: Date.now(),
     });
-    console.info(`client joined ${client.sessionId} (${this.clients.length}/${this.maxClients})`);
+    console.info(
+      `client joined ${client.sessionId} (hall ${this.state.hall}, ${this.clients.length}/${this.maxClients})`,
+    );
+  }
+
+  /**
+   * The connection broke without a normal leave (network loss, killed tab). Keep the player in
+   * place for the grace window. If the same client comes back, `onReconnect` runs; otherwise the
+   * room then calls `onLeave`, which removes the player. The guest token is not checked again:
+   * the SDK's reconnection token proves the session.
+   */
+  override async onDrop(client: Client) {
+    console.info(`client dropped ${client.sessionId} (hall ${this.state.hall})`);
+    try {
+      await this.allowReconnection(client, this.reconnectGraceSeconds);
+    } catch {
+      // Window over, or the room is closing. onLeave cleans up.
+    }
+  }
+
+  override onReconnect(client: Client) {
+    // The time spent away must not count as movement time for the speed check. The stored pose
+    // stays the truth; the client is told to go back to it.
+    const last = this.accepted.get(client.sessionId);
+    if (last) last.at = Date.now();
+    console.info(`client reconnected ${client.sessionId} (hall ${this.state.hall})`);
   }
 
   override onLeave(client: Client) {
@@ -117,10 +163,10 @@ export class ChurchRoom extends Room<{ state: ChurchState }> {
     this.rejections.delete(client.sessionId);
     this.moveLimiter.forget(client.sessionId);
     this.rejectionLogLimiter.forget(client.sessionId);
-    console.info(`client left ${client.sessionId}`);
+    console.info(`client left ${client.sessionId} (hall ${this.state.hall})`);
   }
 
   override onDispose() {
-    console.info(`room disposed ${this.roomId}`);
+    console.info(`room disposed ${this.roomId} (hall ${this.state.hall})`);
   }
 }

@@ -1,7 +1,10 @@
 import { DISPLAY_NAME_MAX, DISPLAY_NAME_MIN, displayNameSchema } from "@church/shared";
 import type { ConnectionStatus } from "../stores/connectionStore";
 
-/** The join modal shows once the scene is ready, until the player is connected. */
+/**
+ * The join modal shows once the scene is ready, until the player is connected. It stays hidden
+ * while reconnecting: the avatar keeps its place and the HUD pill tells the player.
+ */
 export function isJoinModalVisible({
   sceneReady,
   status,
@@ -9,7 +12,7 @@ export function isJoinModalVisible({
   sceneReady: boolean;
   status: ConnectionStatus;
 }): boolean {
-  return sceneReady && status !== "connected";
+  return sceneReady && status !== "connected" && status !== "reconnecting";
 }
 
 export type NameCheck = { ok: true; name: string } | { ok: false; message: string };

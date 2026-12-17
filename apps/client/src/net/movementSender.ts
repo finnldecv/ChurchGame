@@ -27,6 +27,8 @@ export interface MovementSender {
    * teleport, which the server then does not read as speeding (respawn and spawn).
    */
   expectPose(target: { x: number; y: number; z: number }, flagged: boolean): void;
+  /** Stop sending, e.g. while the connection is down. `expectPose` starts it again. */
+  pause(): void;
 }
 
 interface Options {
@@ -53,9 +55,15 @@ export function createMovementSender({ send, hz = MOVE_SEND_HZ }: Options): Move
   let expectZ = 0;
   let flagNext = false;
   let waited = 0;
+  let paused = false;
 
   return {
+    pause() {
+      paused = true;
+    },
+
     expectPose(target, flagged) {
+      paused = false;
       expecting = true;
       expectX = target.x;
       expectY = target.y;
@@ -71,6 +79,7 @@ export function createMovementSender({ send, hz = MOVE_SEND_HZ }: Options): Move
       // Keep the remainder so the rate holds; a long pause (hidden tab) cannot queue sends.
       accumulator %= interval;
 
+      if (paused) return;
       if (!isInsideWorld(pose.x, pose.y, pose.z)) return;
 
       if (expecting) {

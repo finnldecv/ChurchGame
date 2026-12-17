@@ -17,3 +17,23 @@ export function readOwnSpawn(state: unknown, sessionId: string): SpawnPosition |
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   return { x: x as number, y: y as number, z: z as number };
 }
+
+/** A player's full pose as the server holds it. `y` is the feet height. */
+export interface OwnPose extends SpawnPosition {
+  rotY: number;
+}
+
+/** Like `readOwnSpawn`, plus the facing angle. Used to restore the place after a reconnect. */
+export function readOwnPose(state: unknown, sessionId: string): OwnPose | null {
+  const spawn = readOwnSpawn(state, sessionId);
+  if (!spawn) return null;
+  const players = (state as { players: PlayersLike }).players;
+  const rotY = (players.get(sessionId) as { rotY?: number }).rotY;
+  return { ...spawn, rotY: Number.isFinite(rotY) ? (rotY as number) : 0 };
+}
+
+/** The hall number from the room state, or undefined if missing or not a positive integer. */
+export function readHall(state: unknown): number | undefined {
+  const hall = (state as { hall?: unknown } | null | undefined)?.hall;
+  return typeof hall === "number" && Number.isInteger(hall) && hall > 0 ? hall : undefined;
+}

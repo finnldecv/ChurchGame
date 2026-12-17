@@ -36,3 +36,12 @@ export const DISPLAY_NAME_STORAGE_KEY = "church.displayName";
 export const GUEST_TOKEN_REQUESTS_PER_MINUTE = 10;
 /** Upper bound on a token string, so join options stay small. */
 export const GUEST_TOKEN_MAX_LENGTH = 512;
+
+// Presence and reconnect (Spec 14).
+
+/**
+ * How long the server keeps a dropped player (network loss, not a normal leave) in the room so
+ * the same client can come back to the same place. Trade-off: a longer window survives worse
+ * networks but leaves a frozen "ghost" avatar for others when a tab is killed abruptly.
+ */
+export const RECONNECT_GRACE_SECONDS = 20;
