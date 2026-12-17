@@ -1,20 +1,26 @@
 import { Room, ServerError, matchMaker, type Client } from "@colyseus/core";
 import {
+  CHAT_REJECTION_REPLY_INTERVAL_MS,
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
   NAME_NOT_ALLOWED_MESSAGE,
   RECONNECT_GRACE_SECONDS,
   ROOM_NAME,
+  chatMessageRequestSchema,
   joinOptionsSchema,
   moveMessageSchema,
   spawnPositionFor,
+  type ChatMessage,
+  type ChatRejected,
   type PositionCorrection,
 } from "@church/shared";
 import { config } from "../config";
 import { verifyGuestToken } from "../services/guestToken";
+import { deliverChat } from "../services/chatDelivery";
 import { validateMove } from "../services/movementValidator";
 import { moderation } from "../services/moderation";
+import type { ChatGuard } from "../services/moderation/chatGuard";
 import type { FilterText } from "../services/moderation/textFilter";
 import { createRateLimiter } from "../services/rateLimiter";
 import { ChurchState } from "./schema/ChurchState";
@@ -35,6 +41,15 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   /** The word filter. A field so tests can inject a small fake list (the real lists are never used in tests). */
   filterText: FilterText = moderation.filterText;
 
+  /** Chat rules (length, rate, slow mode, duplicates). A field so tests can set slow mode. */
+  chatGuard: ChatGuard = moderation.chatGuard;
+
+  private chatCounter = 0;
+  // A rejected sender gets at most one reply per interval, so spam cannot be turned into traffic.
+  private readonly chatReplyLimiter = createRateLimiter({
+    limitPerSecond: 1000 / CHAT_REJECTION_REPLY_INTERVAL_MS,
+    burst: 1,
+  });
   private readonly accepted = new Map<string, AcceptedPose>();
   private readonly moveLimiter = createRateLimiter({
     limitPerSecond: MOVE_MESSAGES_PER_SECOND_LIMIT,
@@ -65,6 +80,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   override async onCreate() {
     this.state = new ChurchState();
     this.onMessage(MESSAGE.move, (client, payload: unknown) => this.handleMove(client, payload));
+    this.onMessage(MESSAGE.chat, (client, payload: unknown) => this.handleChat(client, payload));
     const hall = await this.pickHall();
     this.state.hall = hall;
     await this.setMetadata({ hall });
@@ -124,6 +140,41 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     client.send(MESSAGE.positionCorrection, correction);
   }
 
+  /**
+   * validate payload → player exists → guard (clean, length, rate, slow mode, duplicate) → word
+   * filter → deliver. The name, id and time are the server's, never the client's.
+   * Never logs the text.
+   */
+  private handleChat(client: Client, payload: unknown) {
+    const parsed = chatMessageRequestSchema.safeParse(payload);
+    if (!parsed.success) return;
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+
+    const check = this.chatGuard.checkChat(client.sessionId, parsed.data.text);
+    if (!check.ok) {
+      if (this.chatReplyLimiter.allow(client.sessionId)) {
+        const rejected: ChatRejected = { reason: check.reason };
+        if (check.retryAfterMs !== undefined) rejected.retryAfterMs = check.retryAfterMs;
+        client.send(MESSAGE.chatRejected, rejected);
+      }
+      console.info(`chat rejected (${check.reason}) ${client.sessionId}`);
+      return;
+    }
+
+    // Moderation before broadcast (invariant 2): masked, not refused.
+    const filtered = this.filterText(check.text);
+    this.chatCounter += 1;
+    const message: ChatMessage = {
+      id: String(this.chatCounter),
+      senderId: client.sessionId,
+      name: player.name,
+      text: filtered.text,
+      at: Date.now(),
+    };
+    deliverChat(this.clients, client, message);
+  }
+
   override onJoin(client: Client, _options: unknown, auth: { guestId: string; name: string }) {
     const player = new Player();
     player.id = client.sessionId;
@@ -174,6 +225,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.accepted.delete(client.sessionId);
     this.rejections.delete(client.sessionId);
     this.moveLimiter.forget(client.sessionId);
+    this.chatGuard.forget(client.sessionId);
+    this.chatReplyLimiter.forget(client.sessionId);
     this.rejectionLogLimiter.forget(client.sessionId);
     console.info(`client left ${client.sessionId} (hall ${this.state.hall})`);
   }

@@ -61,3 +61,8 @@ export const CHAT_RATE_LIMIT_BURST = 5;
 export const DUPLICATE_WINDOW_MS = 5000;
 /** Highest slow mode gap the server accepts in config, in seconds. */
 export const CHAT_SLOW_MODE_MAX_SECONDS = 60;
+
+// Chat delivery (Spec 16).
+
+/** The server answers a client's rejected chat messages at most once per this many ms. */
+export const CHAT_REJECTION_REPLY_INTERVAL_MS = 1000;

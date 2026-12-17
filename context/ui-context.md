@@ -103,6 +103,19 @@ player. Tags are not occluded by walls (accepted for Phase 2).
 - **Bottom-left:** chat panel (collapsible, translucent `--bg-hud`) with an
   input. On mobile it collapses into a chat button, and the joystick takes
   this corner.
+- **Chat panel (`ui/chat/`, Spec 16):** bottom-left `rounded-2xl` `--bg-hud` panel (w-80, full width
+  under 640 px as a bottom sheet of at most 50 percent height) with header, `role="log"`
+  `aria-live="polite"` message list (`Name: text`, name semibold, text nodes only), a 16 px
+  input with a hidden label "Chat message", a send button and a counter from 150 characters.
+  Starts open at 640 px and above, collapsed (round chat button, unread badge up to "9+")
+  below. `Enter` with nothing focused opens it and focuses the input; `Esc` blurs it. Game keys
+  are ignored while a text field has focus. Notices (one line, `--state-warning`, gone after
+  5 s): rate_limited "You're sending messages too fast."; slow_mode "Slow mode is on. Try again
+  in N s."; too_long "That message is too long."; duplicate "You just sent that."; empty none.
+- **Speech bubble (`game/remote/SpeechBubble.tsx`):** drei `<Html>` above the name tag
+  (fixed 22 px gap), `rounded-2xl` `bg-surface`, `max-w-48`, 14 px, small tail,
+  `pointer-events: none`. Latest message only, cut to 80 characters, 6 s then a 250 ms fade.
+  Local player and the nearest 12 remote players within 20 m.
 - **Bottom-center:** action bar (emotes, interact, sit/stand) with icon +
   label. The emote wheel opens from here.
 - **Center-bottom (contextual):** interaction prompt ("Press E to light a

@@ -3,11 +3,13 @@ import {
   CHAT_RATE_LIMIT_BURST,
   CHAT_RATE_LIMIT_PER_SECOND,
   DUPLICATE_WINDOW_MS,
+  type ChatRejectionReason,
 } from "@church/shared";
 import { createRateLimiter } from "../rateLimiter";
 import { cleanText } from "./normalize";
 
-export type ChatRejection = "empty" | "too_long" | "rate_limited" | "slow_mode" | "duplicate";
+/** The reasons are shared with the client, which maps each to a fixed notice. */
+export type ChatRejection = ChatRejectionReason;
 
 export type ChatCheck =
   { ok: true; text: string } | { ok: false; reason: ChatRejection; retryAfterMs?: number };

@@ -91,7 +91,16 @@
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
-  **Server → client messages:** `positionCorrection` (only one so far).
+  **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`.
+- **Chat flow (Spec 16).** Client `chat` `{ text }` → `ChurchRoom.handleChat`: zod → player
+  exists → `chatGuard.checkChat` (clean, length, rate, slow mode, duplicate) → `filterText`
+  (masks, never refuses) → `services/chatDelivery.deliverChat`, which `client.send`s
+  `chatMessage` `{ id, senderId, name, text, at }` to each recipient. Name, id (per-room
+  counter) and time are the server's. The sender receives its own message through the same path
+  (so it sees the masked text). A guard rejection goes to the sender only as `chatRejected`
+  `{ reason, retryAfterMs? }`, at most one reply per second per client. Invalid payloads are
+  dropped silently. **Delivery seam:** `deliverChat(clients, sender, payload, filter?)`; Spec 17
+  passes a recipient predicate (mute/block). The log never holds message text.
 
 ## Storage Model
 

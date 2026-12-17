@@ -10,6 +10,7 @@ import {
   WALK_SPEED,
   type AnimationName,
 } from "@church/shared";
+import { isTypingTarget } from "../../settings/isTypingTarget";
 import type { InputAction } from "../../settings/inputBindings";
 import { useConnectionStore } from "../../stores/connectionStore";
 import { useMoveTargetStore, type MoveTarget } from "../../stores/moveTargetStore";
@@ -75,7 +76,9 @@ export function Player() {
     // Also while reconnecting: the avatar still moves, nothing is sent until it is back.
     const status = useConnectionStore.getState().status;
     const joined = status === "connected" || status === "reconnecting";
-    const keys = joined ? getKeys() : NO_KEYS;
+    // Also while a text field has focus: typing "wasd" in the chat box must not walk.
+    const typing = isTypingTarget(document.activeElement);
+    const keys = joined && !typing ? getKeys() : NO_KEYS;
     if (!joined && useMoveTargetStore.getState().target)
       useMoveTargetStore.getState().clearTarget();
     const keyboardMoving = keys.forward || keys.backward || keys.leftward || keys.rightward;

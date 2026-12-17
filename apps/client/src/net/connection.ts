@@ -3,13 +3,17 @@ import {
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   ROOM_NAME,
+  chatMessageSchema,
+  chatRejectedSchema,
   displayNameSchema,
   positionCorrectionSchema,
   type JoinOptions,
 } from "@church/shared";
+import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
 import { usePlayerStore } from "../stores/playerStore";
 import { requestGuestToken } from "./api";
+import { setChatSend } from "./chatSender";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { storeName } from "./displayName";
@@ -131,6 +135,19 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
 /** Wires a joined room into the stores, the sender and the remote mirror. */
 function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   configureReconnection(active);
+  // A new join starts with an empty log (there is no history for late joiners).
+  useChatStore.getState().clear();
+  setChatSend((text) => active.send(MESSAGE.chat, { text }));
+  active.onMessage(MESSAGE.chatMessage, (payload: unknown) => {
+    const message = chatMessageSchema.safeParse(payload);
+    if (!message.success) return;
+    useChatStore.getState().addMessage(message.data, message.data.senderId === active.sessionId);
+  });
+  active.onMessage(MESSAGE.chatRejected, (payload: unknown) => {
+    const rejected = chatRejectedSchema.safeParse(payload);
+    if (!rejected.success) return;
+    useChatStore.getState().addNotice(rejected.data.reason, rejected.data.retryAfterMs);
+  });
   const sender = createMovementSender({ send: (message) => active.send(MESSAGE.move, message) });
   active.onMessage(MESSAGE.positionCorrection, (payload: unknown) => {
     const correction = positionCorrectionSchema.safeParse(payload);
@@ -154,6 +171,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     const unexpected = room === active;
     if (unexpected) room = undefined;
     setActiveSender(undefined);
+    setChatSend(undefined);
     stopRemotePlayers();
     usePlayerStore.getState().setSpawn(null);
     usePlayerStore.getState().setCorrection(null);
@@ -259,6 +277,7 @@ export async function leaveChurch(): Promise<void> {
   const current = room;
   room = undefined;
   setActiveSender(undefined);
+  setChatSend(undefined);
   stopRemotePlayers();
   clearReconnectToken();
   if (current) await current.leave();

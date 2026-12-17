@@ -21,7 +21,8 @@ change.
 
 - Phase 3 (social layer) is in progress. Its seven specs are written (`15-spec-moderation-v1.md` to
   `21-spec-avatar-persistence-phase-verification.md`, units 3.1–3.14). Spec 15 (unit 3.1) is
-  implemented. Next: Spec 16 (chat and speech bubbles).
+  implemented. Spec 16 (units 3.2–3.4, chat and speech bubbles) is implemented. Next: Spec 17
+  (mute and block).
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -417,9 +418,51 @@ change.
     `MODERATION_LANGUAGES`; covered by room tests and the `joinErrorMessage` test), 375 px
     layout of the new error line, and running the filter over a corpus of real chat.
 
+- **Phase 3 — Spec 16 Chat & speech bubbles**, units 3.2, 3.3 and 3.4 implemented:
+  - Shared: `MESSAGE.chat`, `chatMessage`, `chatRejected` with `chatMessageRequestSchema` (text up
+    to `CHAT_MAX_LENGTH * 4`), `chatMessageSchema`, `chatRejectedSchema`, `CHAT_REJECTION_REASONS`
+    (the guard's `ChatRejection` is now that shared type), `CHAT_REJECTION_REPLY_INTERVAL_MS` 1000.
+  - Server: `ChurchRoom.handleChat` (thin), `chatGuard` field (injectable, for slow-mode tests),
+    `services/chatDelivery.ts` (`deliverChat(clients, sender, payload, filter?)`, the Spec 17 seam,
+    + 4 tests), `ChurchRoom.chat.test.ts` (9 tests). Log lines hold reason and session id only.
+  - Client: `net/chatSender.ts` (`sendChat`, `setChatSend`), `connection.ts` receives both messages
+    (zod-parse, then store) and clears the log on each new join, `stores/chatStore.ts`
+    (messages cap 100, one notice, `panelOpen`, `unread`, `lastBySender` with a client `shownAt`),
+    `settings/{chatSettings,isTypingTarget}.ts`, `ui/chat/{ChatPanel,ChatLog,ChatInput,chatText}`,
+    `ui/hud/BottomLeft.tsx`, `game/remote/{SpeechBubble,SpeechBubbles,useNearbyRemoteIds}`
+    (tags and bubbles share the selection), `game/player/localPosition.ts`.
+  - **Decisions and deviations:**
+    - Own messages never raise the unread count, and an own message clears the old notice.
+    - The notice is one line (a newer one replaces it) and expires after 5 s (`CHAT_NOTICE_DURATION_MS`).
+    - **Every** rejection reply shares one limiter (1 per second per client), not only `rate_limited`,
+      because `empty` and `too_long` do not spend a rate-limit token.
+    - Bubble expiry counts from the client arrival time (`shownAt`), not the server `at`, so clock
+      skew cannot hide or prolong it. A bubble that leaves the nearby set and returns while fresh
+      comes back and still expires on time.
+    - Bubble gap above the name tag is 22 **pixels** (`BUBBLE_TAG_GAP_PX`), not meters, so it clears the
+      tag at any camera distance. Bubble cap on every preset: 12 remote + 1 local = 13 DOM elements.
+    - The key gate is `isTypingTarget(document.activeElement)` in the `Player` frame loop (also in the
+      dev physics-debug hotkey). The camera rig reads no keyboard.
+  - **Bandwidth (estimate, not measured on the wire):** a `chatMessage` is about 70 B of overhead
+    plus the text: ~130 B for a 60-character line, ~300 B for the 200-character maximum. Each player
+    can send 0.5 per second long run, so a 50-player room receiving at the cap is 25 messages/s per
+    client: about 3 KB/s typical, 7.5 KB/s worst case. Plan §6 budget not re-checked here.
+  - Verified (Playwright, own server :2620 / client :5220, two tabs): Enter opens the panel and
+    focuses the input; the `wasd` text was typed into the box (the avatar position was not read, only the gate is in code); Esc blurs; the message reached both
+    logs; `fuck` arrived as `****`; `<b>hi</b>` shown literally; a bubble above the sender in both
+    tabs and gone after about 6 s; 8 quick messages: 4 delivered after the first, then the "too fast"
+    line and no extra log lines; 375 px: collapsed 44 px button, sheet 351 px wide, input 16 px, no
+    horizontal scroll. No console errors.
+  - `typecheck`, `lint`, `test` (327 tests) and `build` pass; `format:check` only flags stray
+    `.playwright-mcp/*.yml` files.
+  - **Not checked by hand:** `<img onerror>` text, slow mode through a real server config, the
+    unread badge counting, the "New messages" button, walking beyond 20 m and back, closing tab A
+    (bubble goes by `removeSender`, covered by store test only), 12+ fake players for the bubble cap,
+    frame rate on Super light with bubbles, screen reader announcement, wire-measured bandwidth.
+
 ## In Progress
 
-- None. Spec 08 code is complete (manual checks remain). Specs 09–15 are
+- None. Spec 08 code is complete (manual checks remain). Specs 09–16 are
   implemented.
 
 ## Next Up
@@ -431,8 +474,8 @@ change.
 2. Phase 2: Specs 09–14 are done in code. Still to do by hand: the two-device walk-through, a
    Super light check with 5+ real players, server CPU with walking clients, and a clean `npm ci`
    run of all checks (Spec 14 task 7 and definition of done).
-3. Phase 3 (social layer): Spec 15 (moderation) is done. Implement Specs 16 to 21 in order (chat and
-   bubbles, mute and block, report with the first Prisma setup, emote wheel, avatar creator, avatar
+3. Phase 3 (social layer): Specs 15 (moderation) and 16 (chat and bubbles) are done. Implement Specs
+   17 to 21 in order (mute and block, report with the first Prisma setup, emote wheel, avatar creator, avatar
    persistence and phase verification).
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only

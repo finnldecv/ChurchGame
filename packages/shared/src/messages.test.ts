@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGE, moveMessageSchema, positionCorrectionSchema } from "./messages";
+import { CHAT_MAX_LENGTH } from "./constants";
+import {
+  MESSAGE,
+  chatMessageRequestSchema,
+  chatMessageSchema,
+  chatRejectedSchema,
+  moveMessageSchema,
+  positionCorrectionSchema,
+} from "./messages";
 
 const valid = { x: 1, y: 0, z: -2.5, rotY: 3.14, anim: "walk" };
 
@@ -41,6 +49,49 @@ describe("positionCorrectionSchema", () => {
     expect(positionCorrectionSchema.safeParse({ x: 1, y: 0, z: 2, rotY: 0.5 }).success).toBe(true);
     expect(positionCorrectionSchema.safeParse({ x: 1, y: 0, z: 2 }).success).toBe(false);
     expect(positionCorrectionSchema.safeParse({ x: Number.NaN, y: 0, z: 2, rotY: 0 }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("chat messages", () => {
+  it("names the three chat messages", () => {
+    expect(MESSAGE.chat).toBe("chat");
+    expect(MESSAGE.chatMessage).toBe("chatMessage");
+    expect(MESSAGE.chatRejected).toBe("chatRejected");
+  });
+
+  it("accepts a request with text, including text a little over the limit", () => {
+    expect(chatMessageRequestSchema.safeParse({ text: "hello" }).success).toBe(true);
+    expect(
+      chatMessageRequestSchema.safeParse({ text: "a".repeat(CHAT_MAX_LENGTH + 10) }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ["missing text", {}],
+    ["non-string text", { text: 5 }],
+    ["null text", { text: null }],
+    ["oversize text", { text: "a".repeat(CHAT_MAX_LENGTH * 4 + 1) }],
+    ["not an object", "hi"],
+  ])("rejects a request with %s", (_label, payload) => {
+    expect(chatMessageRequestSchema.safeParse(payload).success).toBe(false);
+  });
+
+  it("accepts a delivered message and rejects one with a missing field", () => {
+    const message = { id: "1", senderId: "abc", name: "Ann", text: "hi", at: 1700000000000 };
+    expect(chatMessageSchema.safeParse(message).success).toBe(true);
+    expect(chatMessageSchema.safeParse({ ...message, text: undefined }).success).toBe(false);
+    expect(chatMessageSchema.safeParse({ ...message, at: "now" }).success).toBe(false);
+  });
+
+  it("accepts a rejection with and without retryAfterMs, and rejects an unknown reason", () => {
+    expect(chatRejectedSchema.safeParse({ reason: "rate_limited" }).success).toBe(true);
+    expect(chatRejectedSchema.safeParse({ reason: "slow_mode", retryAfterMs: 2000 }).success).toBe(
+      true,
+    );
+    expect(chatRejectedSchema.safeParse({ reason: "banned" }).success).toBe(false);
+    expect(chatRejectedSchema.safeParse({ reason: "slow_mode", retryAfterMs: -1 }).success).toBe(
       false,
     );
   });

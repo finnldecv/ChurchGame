@@ -6,6 +6,7 @@ import { MoveTargetMarker } from "../effects/MoveTargetMarker";
 import { GroundClickTarget } from "../interactables/GroundClickTarget";
 import { Player } from "../player/Player";
 import { RemoteNameTags } from "../remote/RemoteNameTags";
+import { SpeechBubbles } from "../remote/SpeechBubbles";
 import { RemotePlayers } from "../remote/RemotePlayers";
 import { useGraphicsSettings } from "../useGraphicsSettings";
 import { Church } from "./Church";
@@ -63,6 +64,7 @@ export function World() {
       <Player />
       <RemotePlayers />
       <RemoteNameTags />
+      <SpeechBubbles />
       <GroundClickTarget />
       <MoveTargetMarker />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>

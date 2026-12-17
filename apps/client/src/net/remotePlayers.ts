@@ -1,5 +1,6 @@
 import { Callbacks, type Room } from "@colyseus/sdk";
 import { PLAYER_ANIMATIONS, type AnimationName } from "@church/shared";
+import { useChatStore } from "../stores/chatStore";
 import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { SnapshotBuffer, type RemotePose } from "./interpolation";
 
@@ -76,6 +77,8 @@ export function startRemotePlayers(room: Room): void {
       perPlayer.delete(id);
       buffers.delete(id);
       useRemotePlayersStore.getState().remove(id);
+      // Their speech bubble goes with them.
+      useChatStore.getState().removeSender(id);
     }) as never,
   );
 

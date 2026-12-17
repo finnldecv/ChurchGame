@@ -5,6 +5,7 @@ import { PLAYER_HEIGHT } from "@church/shared";
 import { sendLocalPose } from "../../net/localPose";
 import type { LocalPose } from "../../net/movementSender";
 import { usePlayerStore } from "../../stores/playerStore";
+import { localPosition } from "./localPosition";
 
 // Reused every frame: no allocation in the loop.
 const pose: LocalPose = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle" };
@@ -23,6 +24,9 @@ export function MovementBroadcaster({ ecctrl }: { ecctrl: RefObject<EcctrlHandle
     // The body origin is the capsule center; the server works with the feet.
     pose.y = py - PLAYER_HEIGHT / 2;
     pose.z = pz;
+    localPosition.x = pose.x;
+    localPosition.y = pose.y;
+    localPosition.z = pose.z;
     // Yaw of the body quaternion (rotation about Y).
     pose.rotY = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qz * qz));
     pose.anim = usePlayerStore.getState().animation;
