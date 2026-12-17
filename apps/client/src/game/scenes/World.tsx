@@ -1,4 +1,5 @@
 import { Sky } from "@react-three/drei";
+import { Player } from "../player/Player";
 import { Church } from "./Church";
 import {
   GROUND_COLOR,
@@ -39,6 +40,7 @@ export function World() {
       />
       <Sky sunPosition={SUN_POSITION} />
       <Church />
+      <Player />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
         <meshStandardMaterial color={GROUND_COLOR} />

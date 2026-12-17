@@ -8,13 +8,13 @@ change.
 - Phase 0 — Foundations: Complete (specs 01–03 in `context/feature-specs/`:
   `01-spec-monorepo-tooling.md`, `02-spec-client-server-shells.md`,
   `03-spec-connection-ci.md`). Remote CI not yet run.
-- Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2)
-  and 05 (units 1.3–1.4) implemented. Specs 06–08 remain.
+- Phase 1 — Single-player prototype: in progress. Specs 04 (units 1.1–1.2),
+  05 (units 1.3–1.4) and 06 (units 1.5–1.6) implemented. Specs 07–08 remain.
   (phases are defined in `docs/project-plan.md` §5)
 
 ## Current Goal
 
-- Phase 1, Spec 06: character controller and placeholder avatar (units 1.5–1.6).
+- Phase 1, Spec 07: camera and click-to-move (units 1.7–1.8).
 
 ## Completed
 
@@ -69,9 +69,28 @@ change.
   - Not manually checked: loading screen with throttled network, `npm run
     preview` toggle (checked by absence of the key handler in the bundle).
 
+- **Phase 1 — Spec 06 Character controller & placeholder avatar**, both units
+  implemented:
+  - 1.5 `ecctrl` 2.0.2 (+ `leva` 0.10.1, its peer dependency), `shared/movement.ts`
+    (`WALK_SPEED` 3, `RUN_SPEED` 6, `PLAYER_HEIGHT` 1.4, `PLAYER_RADIUS` 0.3 + 3
+    tests), `settings/inputBindings.ts`, `game/player/{Player,useRespawn,spawn}`.
+  - 1.6 `PLAYER_ANIMATIONS`/`AnimationName` (idle, walk, run), `deriveAnimation`
+    (+ 4 tests, epsilon 0.1 m/s), `stores/playerStore.ts`, `PlayerAvatar`
+    (capsule + red nose box, procedural bob/lean).
+  - Verified in the browser (Playwright, key holds): spawn, walk, run, passage
+    through the nave doorway, stopped at nave walls and corner while running,
+    lean visible, 0.2 m step climbed (y 0.90 to 1.10 and back), 20 degree ramp
+    climbed, respawn from x = 500 and from y = -50. Temporary ramp, step and
+    debug hook removed.
+  - `typecheck`, `lint`, `format:check`, `test` (29 tests) and `build` pass.
+    Client bundle is now 2,022 kB gzip JS (was 1,241 kB), 5.3 kB gzip CSS.
+  - Not manually checked: chapel and garden doorways, store update count while
+    walking (guarded by a ref, by construction), the idle/walk/run difference
+    by eye in motion (lean checked only in screenshots).
+
 ## In Progress
 
-- None. Spec 05 is complete.
+- None. Spec 06 is complete.
 
 ## Next Up
 
@@ -175,6 +194,27 @@ change.
     geometry and one material per color, no `<Instances>`.
   - Debug flag lives in `sceneStore` (`physicsDebug`), toggled with
     backquote in dev only.
+- **Phase 1 / Spec 06 decisions (deviations from the spec text):**
+  - `ecctrl` **2.0.2**, a rewrite of the v1 API the spec assumed. It has no
+    built-in follow camera, no keyboard reading and no stair setting. So:
+    - `Player` reads drei `useKeyboardControls().getState` each frame and
+      forwards it with `handle.setMovement` (one reused object).
+    - Action names are ecctrl's `forward/backward/leftward/rightward/run`
+      (spec said left/right). Run is hold-to-run (`enableToggleRun={false}`).
+      Jump is never sent.
+    - Temporary camera is `EcctrlCameraControls` (`ecctrl/camera`) with
+      `moveTo` on the player each frame. Spec 07 replaces it. The camera is
+      not yet fixed behind the player (it can end up high above); Spec 07.
+    - Stairs: no setting. ecctrl's floating capsule (`floatHeight` 0.2 default)
+      steps over 0.2 m. Defaults left untouched. Revisit for taller steps.
+  - Position and velocity come from `handle.currPos` / `currLinVel` (reused
+    vectors) instead of `body.translation()` / `linvel()`, which allocate.
+  - Spawn y is `SPAWN_POINT.y + PLAYER_HEIGHT / 2` (`game/player/spawn.ts`);
+    the capsule settles to y 0.9 at rest. Out-of-bounds fall limit is 10 m
+    below `SPAWN_POINT.y`.
+  - `leva` is installed only because ecctrl lists it as a peer dependency.
+  - The bundle grew by about 780 kB gzip. Check what ecctrl pulls in when
+    budgeting the download (Phase 5).
 - **Guest-first identity:** guests get a signed token so they can play in one
   click. A later upgrade to a full account keeps their data.
 

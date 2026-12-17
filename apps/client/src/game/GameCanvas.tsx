@@ -1,4 +1,6 @@
+import { KeyboardControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { KEYBOARD_MAP } from "../settings/inputBindings";
 import { useSceneStore } from "../stores/sceneStore";
 import { PhysicsWorld } from "./physics/PhysicsWorld";
 import { MAX_PIXEL_RATIO } from "./scenes/sceneConstants";
@@ -16,17 +18,19 @@ function ReadySignal() {
 
 export function GameCanvas() {
   return (
-    <div className="absolute inset-0">
-      <Canvas
-        shadows="percentage"
-        dpr={[1, MAX_PIXEL_RATIO]}
-        camera={{ position: [0, 3, 12], fov: 60 }}
-      >
-        <PhysicsWorld>
-          <World />
-          <ReadySignal />
-        </PhysicsWorld>
-      </Canvas>
-    </div>
+    <KeyboardControls map={KEYBOARD_MAP}>
+      <div className="absolute inset-0">
+        <Canvas
+          shadows="percentage"
+          dpr={[1, MAX_PIXEL_RATIO]}
+          camera={{ position: [0, 3, 12], fov: 60 }}
+        >
+          <PhysicsWorld>
+            <World />
+            <ReadySignal />
+          </PhysicsWorld>
+        </Canvas>
+      </div>
+    </KeyboardControls>
   );
 }
