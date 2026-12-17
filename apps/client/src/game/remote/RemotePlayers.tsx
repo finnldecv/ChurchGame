@@ -69,11 +69,13 @@ function visit(id: string, remote: RemoteView): void {
   if (dx * dx + dy * dy + dz * dz > state.maxDistanceSquared) return;
   // The emote clock is real time, not delayed like the position: emote changes are rare events.
   const emoteSeconds = (state.nowMs - remote.emoteSince) / 1000;
-  computeAvatarPose(remote.anim, state.time, pose, remote.emote, emoteSeconds);
+  computeAvatarPose(remote.anim, state.time, pose, remote.emote, emoteSeconds, remote.seated);
   // The pose is the feet position; the unscaled capsule is centered on the body origin. The look
   // only stretches the drawn body around the feet: the hand, the lean and the collider are unscaled.
   dummy.position.set(remote.x, remote.y + PLAYER_HEIGHT / 2 + pose.y, remote.z);
   dummy.rotation.set(pose.leanX, remote.rotY, pose.rollZ);
+  // Seated: the whole body is squashed around the feet (`pose.y` already moved the center down).
+  dummy.scale.set(1, pose.scaleY, 1);
   dummy.updateMatrix();
   const scale = scaleFor(remote.bodyPreset);
   scaleMatrix.makeScale(scale.width, scale.height, scale.width);

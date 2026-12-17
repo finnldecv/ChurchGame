@@ -29,7 +29,9 @@ export const BENCH_SEATS = 2;
 export const CANDLE_SLOT_COUNT = 12;
 
 /** Width of one seat along a pew or bench, in m. */
-const SEAT_WIDTH = 0.55;
+export const SEAT_WIDTH = 0.55;
+/** Height of the seat surface above the floor, in m. A seated avatar's feet are here (Spec 23). */
+export const SEAT_SURFACE_HEIGHT = 0.45;
 
 const FACING_NORTH = Math.PI;
 const FACING_SOUTH = 0;

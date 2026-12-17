@@ -29,8 +29,11 @@ export function MovementBroadcaster({ ecctrl }: { ecctrl: RefObject<EcctrlHandle
     localPosition.z = pose.z;
     // Yaw of the body quaternion (rotation about Y).
     pose.rotY = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qz * qz));
-    pose.anim = usePlayerStore.getState().animation;
-    sendLocalPose(delta, pose);
+    const { animation, seatId } = usePlayerStore.getState();
+    pose.anim = animation;
+    // Seated: the server holds us at the seat, so nothing is sent. (A `move` from here would be
+    // read as walking off and free the seat.)
+    if (seatId === "") sendLocalPose(delta, pose);
   });
   return null;
 }

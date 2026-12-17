@@ -110,3 +110,15 @@ export const EMOTE_CANCEL_DISTANCE = 0.3;
 /** `emote` messages allowed per second per client (sustained), and the burst. */
 export const EMOTE_RATE_LIMIT_PER_SECOND = 2;
 export const EMOTE_RATE_LIMIT_BURST = 3;
+
+// Sit (Spec 23).
+
+/** The server seats a player only when the chosen seat is within this planar distance (m) of their last accepted position. */
+export const SEAT_REACH = 2.0;
+/** A seated player's accepted `move` this far (m) from the seat, or not idle, frees the seat. */
+export const SEAT_RELEASE_DISTANCE = 0.6;
+/** Where `stand` puts the player: this far (m) in front of the seat. */
+export const SEAT_EXIT_DISTANCE = 1.0;
+/** `sit` and `stand` share one limiter per client: messages per second (sustained), and the burst. */
+export const SIT_RATE_LIMIT_PER_SECOND = 2;
+export const SIT_RATE_LIMIT_BURST = 3;

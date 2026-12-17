@@ -29,6 +29,7 @@
     "build": "prisma generate && tsup",
     "start": "node dist/index.js",
     "typecheck": "prisma generate && tsc --noEmit",
+    "stress:seats": "tsx src/scripts/seatStress.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy"

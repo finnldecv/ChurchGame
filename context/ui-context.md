@@ -135,8 +135,11 @@ and a look the server refused resets to the default.
 - **Bottom-center:** action bar (emotes, interact, sit/stand) with icon +
   label. The emote wheel opens from here.
 - **Action bar (`ui/hud/ActionBar.tsx`, Spec 19):** `pointer-events: none` container, bottom-center,
-  buttons `pointer-events: auto`, 44 px targets. Holds the Emote and Interact buttons (Sit/Stand joins in
-  Spec 23). The **Interact button** (Pointer icon + the target's verb, `bg-hud` `rounded-full`) shows
+  buttons `pointer-events: auto`, 44 px targets. Holds the Emote button and the Interact button; **while
+  seated the Interact button is replaced by a Stand button** (PersonStanding icon, "Stand", same pill look,
+  `aria-disabled` when not connected) that sends `stand`, and the Emote button is `aria-disabled` with the
+  title "Stand up to use emotes" (Spec 23; Emote + Stand span x 75 to 300 at 375 px, clear of the chat
+  button). The **Interact button** (Pointer icon + the target's verb, `bg-hud` `rounded-full`) shows
   "Interact" and uses `aria-disabled` (dimmed, not `disabled`) while nothing is in range; on a phone its
   text is cut at `max-w-32` so the bar stays clear of the chat button (checked at 375 px). Its click runs
   the same `runInteraction` as the prompt and the `E` key. From 640 to 1023 px it steps right of the open chat panel (left edge at
@@ -158,10 +161,14 @@ and a look the server refused resets to the default.
   640 to 1023 px like the bar). A `<button>` with `pointer-events: auto` inside a `pointer-events: none`
   `role="status"` wrapper, so the verb is announced when it appears and a click or tap runs the action.
   Shows a key cap "E" (`rounded-lg`, `bg-surface`, `aria-hidden`) and the verb ("Sit", "Light a candle",
-  "Open the prayer wall", "Read the verse", from `settings/interactionLabels.ts`); on touch
+  "Open the prayer wall", "Read the verse", from `settings/interactionLabels.ts`; **"Stand" while seated**,
+  when the target is the pew or bench you sit in, set by `ui/hud/sitAction.ts`); on touch
   (`(pointer: coarse)`) only the verb. Shown only while `interactionStore.targetId` is set, so never
   while typing, with a modal or the emote wheel open, or while not connected. `E` is read by
   `ui/hud/useInteractKey.ts` (repeats and typing targets ignored).
+- **Sit refusals (Spec 23):** a toast with one fixed line per reason (`SIT_REJECTED_MESSAGES` in
+  `settings/interactionLabels.ts`): "That seat row is full.", "Walk a little closer to sit.", "You cannot
+  sit there.", "You are already sitting."
 - **Modals:** centered `--bg-surface` card, `rounded-3xl`, max width
   ~420 px (avatar creator, candle intention) or ~720 px (prayer wall), with a
   `--bg-overlay` backdrop and `backdrop-blur`. Full-screen sheet on mobile.

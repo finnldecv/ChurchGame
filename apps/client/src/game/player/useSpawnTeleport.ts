@@ -9,7 +9,8 @@ const ZERO_VELOCITY = { x: 0, y: 0, z: 0 };
 // Reused: a yaw-only rotation, filled in per teleport.
 const FACING = { x: 0, y: 0, z: 0, w: 1 };
 
-function teleport(
+/** Puts the body at a feet position and facing, at rest. Also used to seat the body (Player.tsx). */
+export function teleportBody(
   handle: EcctrlHandle,
   position: { x: number; y: number; z: number },
   rotY: number,
@@ -42,11 +43,11 @@ export function useSpawnTeleport(ecctrl: RefObject<EcctrlHandle | null>) {
     const { spawn, correction } = usePlayerStore.getState();
     if (spawn !== appliedSpawn.current) {
       appliedSpawn.current = spawn;
-      if (spawn) teleport(handle, spawn, 0);
+      if (spawn) teleportBody(handle, spawn, 0);
     }
     if (correction !== appliedCorrection.current) {
       appliedCorrection.current = correction;
-      if (correction) teleport(handle, correction, correction.rotY);
+      if (correction) teleportBody(handle, correction, correction.rotY);
     }
   });
 }

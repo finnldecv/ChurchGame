@@ -5,6 +5,7 @@ import {
   FURNITURE_FOOTPRINTS,
   PEWS,
   PRAYER_WALL,
+  SEAT_SURFACE_HEIGHT,
   WELCOME_BOARD,
   candleSlotLocal,
   type FurnitureBox,
@@ -29,7 +30,7 @@ export interface FurnitureCollider {
   halfExtents: readonly [number, number, number];
 }
 
-const PEW_SEAT_HEIGHT = 0.45;
+const PEW_SEAT_HEIGHT = SEAT_SURFACE_HEIGHT;
 const PEW_BACK_HEIGHT = 0.55;
 const BENCH_BACK_HEIGHT = 0.3;
 const BACK_THICKNESS = 0.1;

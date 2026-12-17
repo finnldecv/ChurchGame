@@ -3,6 +3,7 @@ import { EMOTES, EMOTE_DURATION_SECONDS, PLAYER_ANIMATIONS, PLAYER_HEIGHT } from
 import {
   EMOTE_POSE,
   MOTION,
+  SEATED_POSE,
   activeEmote,
   computeAvatarPose,
   createAvatarPose,
@@ -128,5 +129,54 @@ describe("emote poses", () => {
     computeAvatarPose("idle", 0, out);
     expect(out.handShown).toBe(false);
     expect(out.rollZ).toBeCloseTo(0, 10);
+  });
+});
+
+describe("seated pose", () => {
+  const seated = (anim: (typeof PLAYER_ANIMATIONS)[number] = "idle", emote: "" | "pray" = "") =>
+    computeAvatarPose(anim, 3.3, fresh(), emote, 5, true);
+
+  it("has finite values", () => {
+    const pose = seated();
+    for (const value of [pose.y, pose.leanX, pose.rollZ, pose.scaleY]) {
+      expect(Number.isFinite(value)).toBe(true);
+    }
+  });
+
+  it("squashes the body to 55 percent and tilts it back 5 degrees", () => {
+    const pose = seated();
+    expect(pose.scaleY).toBeCloseTo(0.55, 10);
+    expect(pose.leanX).toBeCloseTo(-5 * DEGREES, 10);
+    expect(pose.rollZ).toBe(0);
+  });
+
+  it("keeps the feet on the floor: the squash is around the feet", () => {
+    const pose = seated();
+    // The capsule's lowest point, relative to the feet: center + offset - half the squashed height.
+    const feet = pose.y - (PLAYER_HEIGHT / 2) * pose.scaleY;
+    expect(feet).toBeCloseTo(-PLAYER_HEIGHT / 2, 10);
+    // And the standing pose has the same feet.
+    const standing = computeAvatarPose("idle", 0, fresh());
+    expect(standing.y - (PLAYER_HEIGHT / 2) * standing.scaleY).toBeCloseTo(-PLAYER_HEIGHT / 2, 10);
+  });
+
+  it("is the same whatever the animation, and ignores an emote and the bob", () => {
+    const reference = seated();
+    for (const anim of PLAYER_ANIMATIONS) expect(seated(anim)).toEqual(reference);
+    expect(seated("idle", "pray")).toEqual(reference);
+    expect(reference.handShown).toBe(false);
+  });
+
+  it("is left again when not seated, with nothing left over", () => {
+    const out = fresh();
+    computeAvatarPose("idle", 0, out, "", 0, true);
+    computeAvatarPose("idle", 0, out);
+    expect(out.scaleY).toBe(1);
+    expect(out.leanX).toBe(0);
+  });
+
+  it("exposes its tuning values", () => {
+    expect(SEATED_POSE.heightRatio).toBe(0.55);
+    expect(SEATED_POSE.tiltBackDegrees).toBe(5);
   });
 });

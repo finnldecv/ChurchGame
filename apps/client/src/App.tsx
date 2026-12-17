@@ -8,12 +8,14 @@ import { BottomLeft } from "./ui/hud/BottomLeft";
 import { InteractionPrompt } from "./ui/hud/InteractionPrompt";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
 import { useInteractKey } from "./ui/hud/useInteractKey";
+import { useSitAction } from "./ui/hud/sitAction";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { AvatarCreatorModal } from "./ui/modals/AvatarCreatorModal";
 import { ReportModal } from "./ui/modals/ReportModal";
 
 export function App() {
   useInteractKey();
+  useSitAction();
 
   useEffect(() => {
     // Joining is a deliberate step (AvatarCreatorModal). The one exception is taking back a place held

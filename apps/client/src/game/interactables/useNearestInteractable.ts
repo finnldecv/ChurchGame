@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { isTypingTarget } from "../../settings/isTypingTarget";
 import { useConnectionStore } from "../../stores/connectionStore";
 import { useInteractionStore } from "../../stores/interactionStore";
+import { usePlayerStore } from "../../stores/playerStore";
 import { isInteractionOffered, onInteractionActionsChanged } from "../../ui/hud/interactionActions";
+import { seatedFurnitureId } from "../../ui/hud/sitAction";
 import { localPosition } from "../player/localPosition";
 import { candidatesAt, pickInteractable } from "./pickInteractable";
 
@@ -13,7 +15,8 @@ export const INTERACT_SELECT_INTERVAL_MS = 100;
  * The one place that decides what the prompt offers. Every 100 ms it picks the nearest usable
  * interactable from `localPosition` and writes `interactionStore.targetId` only when it changes.
  * Nothing is offered while disconnected, while a text field has focus, or while a modal or the
- * emote wheel is open. (Spec 23 adds "seated" here: Stand replaces the prompt.)
+ * emote wheel is open. While seated nothing is picked: the target is the pew or bench we sit in,
+ * whose action is Stand (Spec 23).
  */
 export function useNearestInteractable(): void {
   useEffect(() => {
@@ -25,6 +28,11 @@ export function useNearestInteractable(): void {
         isTypingTarget(document.activeElement);
       if (gated) {
         store.setTarget(null);
+        return;
+      }
+      const seated = seatedFurnitureId();
+      if (seated) {
+        store.setTarget(seated);
         return;
       }
       const picked = pickInteractable(
@@ -45,11 +53,16 @@ export function useNearestInteractable(): void {
     const stopBlockers = useInteractionStore.subscribe((state, previous) => {
       if (state.blocked !== previous.blocked) tick();
     });
+    // Sitting down or standing up changes the target at once (Sit becomes Stand and back).
+    const stopSeat = usePlayerStore.subscribe((state, previous) => {
+      if (state.seatId !== previous.seatId) tick();
+    });
     return () => {
       window.clearInterval(timer);
       stopActions();
       stopConnection();
       stopBlockers();
+      stopSeat();
       useInteractionStore.getState().setTarget(null);
     };
   }, []);

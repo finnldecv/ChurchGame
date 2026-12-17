@@ -40,7 +40,9 @@ export function EmoteWheel() {
   const [open, setOpen] = useState(false);
   const connected = useConnectionStore((state) => state.status === "connected");
   const standing = usePlayerStore((state) => state.animation === "idle");
-  const enabled = connected && standing;
+  // Seated players do not emote (open question: a seated prayer would need its own pose).
+  const seated = usePlayerStore((state) => state.seatId !== "");
+  const enabled = connected && standing && !seated;
   const wedgeRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Walking off or losing the connection takes the wheel away.
@@ -85,7 +87,13 @@ export function EmoteWheel() {
           // find it (and learn why it does nothing).
           aria-disabled={!enabled}
           aria-label="Emotes"
-          title={enabled ? "Emotes" : "Emotes are available while you stand still"}
+          title={
+            enabled
+              ? "Emotes"
+              : seated
+                ? "Stand up to use emotes"
+                : "Emotes are available while you stand still"
+          }
           className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${
             enabled
               ? "hover:bg-accent-primary hover:text-text-primary cursor-pointer"

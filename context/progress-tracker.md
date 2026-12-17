@@ -25,8 +25,8 @@ change.
   3.5–3.6, mute and block) is implemented. Spec 18 (units 3.7–3.8, report a player and the first
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
   3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
-- Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system) is implemented**
-  (2026-12-17); Specs 23–28 are not started. Next: Spec 23 (sit). Its seven specs are written
+- Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system) and Spec 23 (units 4.3–4.4,
+  sit) are implemented** (2026-12-17); Specs 24–28 are not started. Next: Spec 24 (database tables and seed). Its seven specs are written
   (`22-spec-interaction-system.md` to `28-spec-ambient-audio-phase-verification.md`, units 4.1–4.17,
   one spec per item of the plan's Phase 4 checklist): 22 interaction system, 23 sit, 24 database
   tables and seed, 25 candle stand, 26 prayer wall, 27 daily verse, 28 ambient audio plus the phase
@@ -745,9 +745,69 @@ change.
   - **Doc updates:** `architecture.md` (Interactables entry), `ui-context.md` (prompt, Interact button).
   - **Checks:** `npm test`, `typecheck`, `lint`, `format:check` and `build` pass.
 
+- **Spec 23 — Sit (units 4.3–4.4), implemented 2026-12-17.**
+  - **Shared:** `seats.ts` (`SEATS`, `seatsOfFurniture`, `seatById`, `seatId`), the messages `sit` (strict `{ furnitureId }`),
+    `stand` (strict `{}`) and `sitRejected { furnitureId, reason }` (`full`, `too_far`, `unknown`, `already_seated`), and
+    `SEAT_REACH` 2.0, `SEAT_RELEASE_DISTANCE` 0.6, `SEAT_EXIT_DISTANCE` 1.0, `SIT_RATE_LIMIT_PER_SECOND` 2 / `_BURST` 3.
+    `furniture.ts` now exports `SEAT_WIDTH` (0.55) and `SEAT_SURFACE_HEIGHT` (0.45); `furnitureParts.ts` uses the latter, so
+    the drawn pew and the seat's feet height cannot drift apart. Seat counts follow the furniture width (6 per pew, 2 per bench).
+  - **Server:** `Player.seatId`, `ChurchState.seats`, `services/seatAssignment.ts` (pure: `assignSeat`, `shouldReleaseOnMove`),
+    `services/seatService.ts` (the only writer of `seats` and `seatId`), `ChurchRoom.handleSit` / `handleStand` / `placePlayer`,
+    release in the accepted-move path, `onLeave` and `onDispose`, `emote` ignored while seated. `handleSit` and `handleStand`
+    share one limiter. Seat pose and exit pose are both written to `Player`, made the last accepted pose and sent as
+    `positionCorrection`; `anim` is set to `idle` in both.
+  - **Decisions made while building (not in the spec text):**
+    - **A full pew answers `full` even to a far player;** `too_far` is judged against the nearest **free** seat. A player at the end of
+      a 6-seat pew whose near seats are taken can get `too_far` while the prompt (box reach 1.5 m) still says Sit. Acceptable; the toast
+      says to come closer.
+    - **`seatId` stays out of `anim`** (the plan's draft lists `sit` in the `anim` union): `anim` is written only by validated `move`s,
+      as for `emote` (Spec 19). Seated is `Player.seatId !== ""`.
+    - **How the local body is held while seated: a fixed Rapier body.** `Player.tsx` places the capsule at the seat pose (the Spec 12
+      teleport, `teleportBody`) and calls `body.setBodyType(Fixed)`; on release it goes back to `Dynamic` and the server's exit
+      `positionCorrection` moves it. Why: a fixed body ignores gravity and forces and does not collide with the pew's fixed collider, so
+      it needs no change to the Spec 22 collider (the spec says to keep it) and nothing fights. `setEnabled(false)` was not used because a
+      disabled body drops out of the simulation, which `ecctrl` and the camera read from. The enum values (0 dynamic, 1 fixed) are
+      constants in `Player.tsx` because `@dimforge/rapier3d-compat` is not a direct dependency. Input is zeroed while seated.
+    - **Walking off:** a movement key or a click on the ground while seated sends `stand` (at most every 600 ms) and the key keeps
+      walking once the exit correction arrives. A click target is cleared by that teleport, so a click while seated only stands you up.
+    - **Race found while designing, fixed:** a `move` still in flight when `sit` is granted would be read as walking off (it is at
+      least 0.6 m from the seat) and free the seat at once. So `sit` calls `pauseLocalSends` first; the seat's `positionCorrection`
+      restarts sends, a refusal calls `resumeLocalSends`, and a 1 s timeout covers a `sit` the server dropped silently (rate limit,
+      bad payload). `MovementSender` got a `resume()`.
+    - **No move while seated:** `MovementBroadcaster` skips `sendLocalPose` while `seatId` is set.
+    - **The Interact button becomes the Stand button while seated** (the spec lists "Emote, Interact and Stand" at 375 px; here they
+      are never all shown at once, so the bar is as wide as before). The prompt target while seated is the pew or bench you sit in
+      (set directly by `useNearestInteractable`, no picking), whose verb is "Stand" and whose `run` sends `stand`.
+    - **Where the Sit action is registered:** `ui/hud/sitAction.ts` (`registerSitAction`, mounted by `useSitAction` in `App`), not inside
+      `interactionActions.ts`, which stays the generic registry (same pattern the later specs will use).
+    - **Seated pose:** `avatarPose.applySeatedPose`: `scaleY` 0.55 about the feet (`y` moves the center down by half the lost height),
+      5° tilt back, no bob, no emote, no hand; `AvatarPose` gained `scaleY`. Local: `group.scale.y`; remote: `dummy.scale.y` before the
+      body matrix, so the draw-call count is unchanged (still 3 instanced meshes, the hand mesh hidden when nobody shows a hand).
+    - **A remote avatar's seated flag is not interpolated** (same as emotes), so for up to the 100 ms interpolation delay a remote
+      avatar can be drawn squashed at its old spot just before it appears at the seat. Not visible in the check below; revisit with the
+      real rig in Phase 5.
+  - **Race evidence (success criterion 6):** room test with 20 clients sending `sit` for one 6-seat pew at once leaves exactly 6 seated
+    and 14 `full`, no duplicate. `npm run stress:seats --workspace apps/server` (in-process server on port 2596) ran 20 clients x 100
+    runs and 50 clients x 100 runs: **0 duplicate seats, 0 runs with a wrong seated/refused total**. Seat service: 800 random
+    operations keep "every taken seat has one owner and every owner one seat".
+  - **Checked by hand (headless Chrome through Playwright, software GL at 7 to 14 fps, against the running dev server; temporary scripts
+    were kept outside the repo):** two tabs walked into the nave to `pew:nave-L1`. Prompt "E Sit" appeared, `E` seated A at
+    `seat:pew:nave-L1:1` (state pose x -3.72, y 0.45, z -24, facing north), B pressed `E` and got `:2` (a different seat), and the
+    observer client saw both in `state.seats`. While seated the Emote button was `aria-disabled`, the prompt and the bar said Stand.
+    Holding `S`/`W` stood A up cleanly (seat free in the same moment, A at the exit point and walking on), the Stand button stood B at the
+    exit point (x -3.72, z -25), the freed seat could be taken again, and **closing A's tab while seated freed the seat at once**. No
+    console errors in either tab. At 375 px the seated bar is Emote x 75 to 185 and Stand x 193 to 300, clear of the chat button (12 to 56).
+  - **Not checked by hand:** the "full" toast in the browser (the server answers `full` in a room test, the client maps it to the toast),
+    a bench in the garden, a third tab, a real network drop while seated (tested at room level only), a touch device, the 12 fake seated
+    avatars and the frame-rate comparison on Super light (**do with Spec 28**, together with the draw-call readings). Draw calls seen in the
+    stats overlay on the default preset: 44 calls / 2822 tris standing near the pews, 43 calls seated (no hand mesh), so no extra call.
+  - **Doc updates:** `architecture.md` (Sit entry, room state, message lists), `ui-context.md` (action bar, prompt, sit refusals).
+  - **Checks:** `npm run typecheck`, `lint`, `format:check` (only `CLAUDE.md` and two `.playwright-mcp` files, which this spec did not
+    touch, are reported), `test` (617 passed, 1 skipped) and `build` pass.
+
 ## In Progress
 
-- Phase 4: Spec 22 is done; Spec 23 (sit, units 4.3–4.4) is next.
+- Phase 4: Specs 22 and 23 are done; Spec 24 (database tables and seed data, units 4.5–4.6) is next.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
@@ -762,7 +822,7 @@ change.
 3. Phase 3 (social layer): Specs 15–20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
    verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
    listed as "Not checked by hand" in their entries.
-3b. Phase 4 (church interactions): Spec 22 is done; next Spec 23, then 24 (before 25–27). Spec 21 unit 3.14 checks are still open.
+3b. Phase 4 (church interactions): Specs 22 and 23 are done; next Spec 24 (before 25–27). Spec 21 unit 3.14 checks are still open.
    Ask the user for the real daily-verse list (`apps/server/prisma/seed-data/verses.json`, Spec 24) early:
    no scripture is written by the assistant.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
@@ -806,8 +866,8 @@ Each spec used the **default** shown; change it by editing the spec before build
   courtyard's west side, facing east, at (-13, 0) (`PRAYER_WALL` in `shared/furniture.ts`). Still open for a decision.
 - Seat counts and layout (Spec 22/23): default 6 seats per nave pew, 2-seat garden benches, 12 candle
   slots. Design values, tuned by walking.
-- Emotes while seated (Spec 23): default is that they are ignored (the Emote button is disabled).
-  Should "pray" be allowed while seated, with a seated prayer pose?
+- Emotes while seated (Spec 23): the default is built: the server ignores `emote` while seated and the Emote button is
+  disabled. Still open: should "pray" be allowed while seated, with a seated prayer pose?
 - Candles world-wide or per hall (Spec 25): default world-wide (one registry, every hall shows the same
   candles). Needs one server process; several processes need a database rule and a shared signal.
 - Candles per guest (Spec 25): the plan sets no limit. Default 3 active candles at once. What happens

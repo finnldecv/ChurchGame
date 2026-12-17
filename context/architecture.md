@@ -104,14 +104,14 @@
   count themselves through `useBlockInteraction`). Props are drawn by `game/interactables/Furniture.tsx`
   as one instanced box mesh (parts in `furnitureParts.ts`) with one cuboid collider per footprint.
 - **Room state:** `players` (map of Player, keyed by session id; fields `id`,
-  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`, `bodyPreset`, `outfitColor`), `candles` (map of active
-  Candle), `seats` (seatId → playerId). Draft schema is in
+  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`, `seatId`, `bodyPreset`, `outfitColor`), `candles` (map of
+  active Candle), `seats` (map of taken seats: seatId → session id, Spec 23). Draft schema is in
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
 - **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
-  `hiddenPlayers`, `reportResult`. Implemented client → server so far: `move`, `chat`, `emote`,
-  `blockList`, `report`. Every one is zod-validated and rate limited (invariant 1); emotes have no
+  `hiddenPlayers`, `reportResult`, `sitRejected`. Implemented client → server so far: `move`, `chat`,
+  `emote`, `blockList`, `report`, `sit`, `stand`. Every one is zod-validated and rate limited (invariant 1); emotes have no
   server → client message (see below).
 - **Emotes (Spec 19).** Client `emote` `{ emote }`, one of `EMOTES` (`wave`, `bow`, `pray`, `kneel`;
   `sit` is Phase 4) → `ChurchRoom.handleEmote`: zod → limiter (2/s, burst 3, dropped silently) → player
@@ -128,6 +128,40 @@
   `anim` is not `idle` or the position is at least `EMOTE_CANCEL_DISTANCE` (0.3 m) from where the
   emote began (`emoteOrigins`); a rejected move never cancels. The client shows an emote pose only
   while the avatar's `anim` is `idle`, so the short gap before the server cancels does not flicker.
+- **Sit (Spec 23).** `shared/src/seats.ts` derives `SEATS` from the furniture (pews 6 seats, benches 2,
+  one seat per 0.55 m of width): `{ id: "seat:<furnitureId>:<n>", furnitureId, x, y (0.45, the seat
+  surface), z, rotY (the furniture's front), exitX, exitZ (1.0 m in front, `SEAT_EXIT_DISTANCE`), area }`.
+  Client `sit` `{ furnitureId }` (a pew or bench id from the interactable, **never a seat id**: the
+  schema is strict, so a `seatId` field is refused) → `ChurchRoom.handleSit`: zod → one limiter shared
+  with `stand` (2/s, burst 3, dropped silently) → player exists → not already seated →
+  `services/seatAssignment.assignSeat` (pure: the free seat nearest the player's **last accepted**
+  position, ties by lowest index; `full`, `too_far` beyond `SEAT_REACH` 2.0 m, or `unknown`) →
+  `services/seatService.occupy`. A refusal is `sitRejected { furnitureId, reason }` with `reason` in
+  `full`, `too_far`, `unknown`, `already_seated`; **success has no reply**, the state change is the answer.
+  **One writer:** only `services/seatService.ts` (`occupy`, `release`, `seatOf`) writes `state.seats` and
+  `Player.seatId`, so they cannot disagree; the room is single threaded and the check-and-set is one
+  synchronous call, so two clients cannot take one seat (shown by a 20-client room test and by
+  `npm run stress:seats --workspace apps/server`: 20 and 50 clients, 100 runs each, no duplicate).
+  **Taking a seat** writes the seat pose into `Player`, makes it the last accepted pose (so the next
+  `move` is judged from there), ends any emote and sends that client `positionCorrection` with the seat
+  pose: the client teleports through the Spec 12 path. **`Player.seatId` is separate from `Player.anim`**
+  (the plan's draft put `sit` into `anim`), for the same reason as `emote`: `anim` stays locomotion and
+  is written only by validated `move`s. **Releasing:** (1) `stand` `{}` frees the seat and puts the
+  player at the seat's exit point (written to `Player`, made the last accepted pose, sent as
+  `positionCorrection`); standing while not seated does nothing. (2) In the accepted-move path only, a
+  `move` whose `anim` is not `idle` or that is `SEAT_RELEASE_DISTANCE` (0.6 m) or more from the seat frees
+  it, with no teleport (a rejected move never does). The client sends no `move` while seated and sends
+  `stand` before it walks. (3) `onLeave` releases it, and `onLeave` runs when the reconnect window
+  ends, so a dropped player keeps the seat for 20 s; `onDispose` clears the map. Hidden (blocked)
+  players keep their seats. `emote` is ignored while seated. The client mirrors `seatId` into
+  `playerStore.seatId` (`net/ownSeat.ts`, restarted after a reconnect) and into the remote registry
+  as `seated` (`net/remotePlayers.ts`); the seated pose is `avatarPose.applySeatedPose` (body squashed to
+  55 % around the feet, 5° tilt back), drawn while `seatId` is set whatever `anim` says. `sit` pauses the
+  movement sender at once so a `move` still in flight cannot reach the server after the seat was
+  granted (the seat's `positionCorrection`, a refusal or a 1 s timeout ends the pause). **Holding the
+  local body:** while seated, `Player.tsx` makes the Rapier body **fixed** (`setBodyType`) after placing
+  it at the seat, and dynamic again on release; a fixed body does not fall, is not moved by forces and
+  does not collide with the pew's fixed collider (see progress-tracker for why this was chosen).
 - **Report flow (Spec 18).** Client `report` `{ targetId (session id), reason }` →
   `ChurchRoom.handleReport`: zod → per-session limiter (3 per 10 min, answers `rate_limited`) → the
   server resolves the target's guest id from its own `client.auth` → `services/reportService.ts`

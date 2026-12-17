@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { interactableById } from "@church/shared";
 import { INTERACT_KEY } from "../../settings/inputBindings";
 import { useInteractionStore } from "../../stores/interactionStore";
+import { usePlayerStore } from "../../stores/playerStore";
 import { interactionVerb, runInteraction } from "./interactionActions";
 
 const COARSE_POINTER = "(pointer: coarse)";
@@ -23,6 +24,8 @@ const KEY_LABEL = INTERACT_KEY.replace(/^Key/, "");
  */
 export function InteractionPrompt() {
   const targetId = useInteractionStore((state) => state.targetId);
+  // The verb of a pew is Sit or Stand: read again when the seat changes, not only the target.
+  usePlayerStore((state) => state.seatId);
   const touch = useSyncExternalStore(subscribeToPointer, isTouch, () => false);
   const target = targetId ? interactableById(targetId) : undefined;
 

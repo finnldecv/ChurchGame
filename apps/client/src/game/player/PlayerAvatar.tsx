@@ -21,7 +21,7 @@ export function PlayerAvatar() {
   useFrame(({ clock }) => {
     const node = group.current;
     if (!node) return;
-    const { animation, emote } = usePlayerStore.getState();
+    const { animation, emote, seatId } = usePlayerStore.getState();
     if (seen.current.emote !== emote) {
       seen.current.emote = emote;
       seen.current.since = clock.elapsedTime;
@@ -32,8 +32,11 @@ export function PlayerAvatar() {
       pose,
       emote,
       clock.elapsedTime - seen.current.since,
+      // The seated pose is drawn from the seat pose the server gave us, whatever the body is doing.
+      seatId !== "",
     );
     node.position.y = pose.y;
+    node.scale.y = pose.scaleY;
     node.rotation.x = pose.leanX;
     node.rotation.z = pose.rollZ;
     const handNode = hand.current;

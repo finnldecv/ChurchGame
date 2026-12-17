@@ -19,6 +19,9 @@ interface PlayerState {
   /** Our own emote as the server has it ("" when none). Written only by `net/ownEmote.ts`. */
   emote: EmoteName | "";
   setEmote: (emote: EmoteName | "") => void;
+  /** The seat we hold as the server has it ("" when standing). Written only by `net/ownSeat.ts`. */
+  seatId: string;
+  setSeatId: (seatId: string) => void;
   /** Our own look as the server has it. Written only by `net/connection.ts` after a join. */
   avatar: Avatar;
   setAvatar: (avatar: Avatar) => void;
@@ -35,6 +38,8 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   setAnimation: (animation) => set({ animation }),
   emote: "",
   setEmote: (emote) => set({ emote }),
+  seatId: "",
+  setSeatId: (seatId) => set({ seatId }),
   avatar: DEFAULT_AVATAR,
   setAvatar: (avatar) => set({ avatar }),
   spawn: null,

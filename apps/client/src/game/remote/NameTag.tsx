@@ -16,6 +16,7 @@ const pose: RemoteView = {
   anim: "idle",
   emote: "",
   emoteSince: 0,
+  seated: false,
   bodyPreset: "",
   outfitColor: "",
 };

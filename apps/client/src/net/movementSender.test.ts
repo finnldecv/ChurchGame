@@ -135,4 +135,19 @@ describe("movement sender", () => {
       expect(sent.length).toBeGreaterThan(0);
     });
   });
+
+  describe("pause and resume", () => {
+    it("sends nothing while paused and carries on after resume", () => {
+      const { sent, sender, pose, run } = setup();
+      run(0.5);
+      sender.pause();
+      pose.x = 1;
+      run(0.5);
+      expect(sent.length).toBe(1);
+      sender.resume();
+      run(0.5);
+      expect(sent.length).toBe(2);
+      expect(sent[1]).toMatchObject({ x: 1 });
+    });
+  });
 });

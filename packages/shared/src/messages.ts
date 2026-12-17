@@ -5,8 +5,9 @@ import { PLAYER_ANIMATIONS } from "./movement";
 import { REPORT_FAILURES, reportReasonSchema } from "./report";
 
 /**
- * Message names. Client → server: `move`, `chat`, `emote`, `blockList`, `report`. Server →
- * client: `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`, `reportResult`.
+ * Message names. Client → server: `move`, `chat`, `emote`, `blockList`, `report`, `sit`, `stand`.
+ * Server → client: `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`,
+ * `reportResult`, `sitRejected`.
  */
 export const MESSAGE = {
   move: "move",
@@ -19,6 +20,9 @@ export const MESSAGE = {
   hiddenPlayers: "hiddenPlayers",
   report: "report",
   reportResult: "reportResult",
+  sit: "sit",
+  stand: "stand",
+  sitRejected: "sitRejected",
 } as const;
 
 export type MessageName = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -148,3 +152,33 @@ export const emoteMessageSchema = z.object({
 });
 
 export type EmoteMessage = z.infer<typeof emoteMessageSchema>;
+
+/**
+ * Client → server: "seat me in this pew or bench". The id is the furniture's, from the
+ * interactable the player used. Never a seat id: the server picks the seat (Spec 23).
+ */
+export const sitMessageSchema = z
+  .object({
+    furnitureId: z.string().min(1).max(64),
+  })
+  .strict();
+
+export type SitMessage = z.infer<typeof sitMessageSchema>;
+
+/** Client → server: "let me stand up". Carries nothing. */
+export const standMessageSchema = z.object({}).strict();
+
+export type StandMessage = z.infer<typeof standMessageSchema>;
+
+/** Why the server did not seat a player. A fixed vocabulary: the client has one line of text per reason. */
+export const SIT_REJECTION_REASONS = ["full", "too_far", "unknown", "already_seated"] as const;
+
+export type SitRejectionReason = (typeof SIT_REJECTION_REASONS)[number];
+
+/** Server → the sitter only. Success has no reply: `Player.seatId` in the state is the answer. */
+export const sitRejectedSchema = z.object({
+  furnitureId: z.string().max(64),
+  reason: z.enum(SIT_REJECTION_REASONS),
+});
+
+export type SitRejected = z.infer<typeof sitRejectedSchema>;

@@ -29,6 +29,8 @@ export interface MovementSender {
   expectPose(target: { x: number; y: number; z: number }, flagged: boolean): void;
   /** Stop sending, e.g. while the connection is down. `expectPose` starts it again. */
   pause(): void;
+  /** Start sending again after a `pause` that no teleport will end (a refused `sit`). */
+  resume(): void;
 }
 
 interface Options {
@@ -60,6 +62,10 @@ export function createMovementSender({ send, hz = MOVE_SEND_HZ }: Options): Move
   return {
     pause() {
       paused = true;
+    },
+
+    resume() {
+      paused = false;
     },
 
     expectPose(target, flagged) {

@@ -11,3 +11,4 @@ export * from "./report";
 export * from "./emotes";
 export * from "./furniture";
 export * from "./interactables";
+export * from "./seats";

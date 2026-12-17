@@ -14,6 +14,9 @@ import {
   NAME_NOT_ALLOWED_MESSAGE,
   RECONNECT_GRACE_SECONDS,
   ROOM_NAME,
+  SIT_RATE_LIMIT_BURST,
+  SIT_RATE_LIMIT_PER_SECOND,
+  SPAWN_POINT,
   blockListMessageSchema,
   emoteMessageSchema,
   reportMessageSchema,
@@ -23,7 +26,11 @@ import {
   chatMessageRequestSchema,
   joinOptionsSchema,
   moveMessageSchema,
+  seatById,
+  seatsOfFurniture,
+  sitMessageSchema,
   spawnPositionFor,
+  standMessageSchema,
   type Avatar,
   type ChatMessage,
   type EmoteName,
@@ -31,6 +38,8 @@ import {
   type ChatRejected,
   type PositionCorrection,
   type ReportResult,
+  type SitRejected,
+  type SitRejectionReason,
 } from "@church/shared";
 import { config } from "../config";
 import { createBlockLists } from "../services/blockLists";
@@ -46,6 +55,8 @@ import { moderation } from "../services/moderation";
 import type { ChatGuard } from "../services/moderation/chatGuard";
 import type { FilterText } from "../services/moderation/textFilter";
 import { createRateLimiter } from "../services/rateLimiter";
+import { assignSeat, shouldReleaseOnMove } from "../services/seatAssignment";
+import { createSeatService, type SeatService } from "../services/seatService";
 import { ChurchState } from "./schema/ChurchState";
 import { lowestFreeHall } from "./hallNumber";
 import { Player } from "./schema/Player";
@@ -125,6 +136,14 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   // One live timer at most per player, for a running timed emote.
   private readonly emoteTimers = new Map<string, Delayed>();
 
+  // `sit` and `stand` share one limiter per client.
+  private readonly seatLimiter = createRateLimiter({
+    limitPerSecond: SIT_RATE_LIMIT_PER_SECOND,
+    burst: SIT_RATE_LIMIT_BURST,
+  });
+  // The only writer of `state.seats` and `Player.seatId`. Made in `onCreate`, once the state exists.
+  private seatService!: SeatService;
+
   /** Live emote timers. For tests: it must be 0 once everyone has left. */
   get liveEmoteTimers(): number {
     return this.emoteTimers.size;
@@ -170,9 +189,12 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
 
   override async onCreate() {
     this.state = new ChurchState();
+    this.seatService = createSeatService(this.state);
     this.onMessage(MESSAGE.move, (client, payload: unknown) => this.handleMove(client, payload));
     this.onMessage(MESSAGE.chat, (client, payload: unknown) => this.handleChat(client, payload));
     this.onMessage(MESSAGE.emote, (client, payload: unknown) => this.handleEmote(client, payload));
+    this.onMessage(MESSAGE.sit, (client, payload: unknown) => this.handleSit(client, payload));
+    this.onMessage(MESSAGE.stand, (client, payload: unknown) => this.handleStand(client, payload));
     this.onMessage(MESSAGE.report, (client, payload: unknown) =>
       this.handleReport(client, payload),
     );
@@ -227,6 +249,12 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       // Only an accepted move can end an emote: a rejected one changes nothing.
       const origin = this.emoteOrigins.get(client.sessionId);
       if (origin && shouldCancelOnMove(origin, move, move.anim)) this.endEmote(client.sessionId);
+      // Likewise only an accepted move can stand a seated player up (no teleport: the client is
+      // already where it says it is).
+      const seat = seatById(this.seatService.seatOf(client.sessionId));
+      if (seat && shouldReleaseOnMove(seat, move, move.anim)) {
+        this.seatService.release(client.sessionId);
+      }
       return;
     }
     // Sent too soon after the previous one: ignore it, the next message carries the latest pose.
@@ -252,6 +280,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     const player = this.state.players.get(client.sessionId);
     const last = this.accepted.get(client.sessionId);
     if (!player || !last) return;
+    // Seated players do not emote (open question in progress-tracker.md).
+    if (player.seatId !== "") return;
 
     const change = nextEmote(player.emote, parsed.data.emote);
     if (!change.changed) return;
@@ -270,6 +300,78 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       this.endEmote(client.sessionId);
     }, seconds * 1000);
     this.emoteTimers.set(client.sessionId, timer);
+  }
+
+  /**
+   * validate payload → rate limit → player exists → not seated → seat service → pose. The server
+   * picks the seat: the client names a pew or bench, never a seat. A refusal gets `sitRejected`;
+   * success has no reply (the state change and the `positionCorrection` are the answer).
+   */
+  private handleSit(client: Client, payload: unknown) {
+    const parsed = sitMessageSchema.safeParse(payload);
+    if (!parsed.success) return;
+    if (!this.seatLimiter.allow(client.sessionId)) return;
+    const player = this.state.players.get(client.sessionId);
+    const last = this.accepted.get(client.sessionId);
+    if (!player || !last) return;
+
+    const { furnitureId } = parsed.data;
+    const refuse = (reason: SitRejectionReason) => {
+      const rejected: SitRejected = { furnitureId, reason };
+      client.send(MESSAGE.sitRejected, rejected);
+    };
+    if (this.seatService.seatOf(client.sessionId) !== "") return refuse("already_seated");
+
+    const choice = assignSeat(last, seatsOfFurniture(furnitureId), (id) =>
+      this.seatService.isOccupied(id),
+    );
+    if (!choice.ok) return refuse(choice.reason);
+    if (!this.seatService.occupy(choice.seat.id, client.sessionId)) return refuse("full");
+
+    this.endEmote(client.sessionId);
+    this.placePlayer(client, player, {
+      x: choice.seat.x,
+      y: choice.seat.y,
+      z: choice.seat.z,
+      rotY: choice.seat.rotY,
+    });
+  }
+
+  /**
+   * validate payload → rate limit → seated? → release → exit pose. Where the player ends up is
+   * decided here and nowhere else: `SEAT_EXIT_DISTANCE` in front of the seat, on the floor.
+   */
+  private handleStand(client: Client, payload: unknown) {
+    const parsed = standMessageSchema.safeParse(payload);
+    if (!parsed.success) return;
+    if (!this.seatLimiter.allow(client.sessionId)) return;
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+    const seat = seatById(this.seatService.seatOf(client.sessionId));
+    if (!seat) return;
+
+    this.seatService.release(client.sessionId);
+    this.placePlayer(client, player, {
+      x: seat.exitX,
+      y: SPAWN_POINT.y, // every floor is at the spawn height (grey-box world)
+      z: seat.exitZ,
+      rotY: seat.rotY,
+    });
+  }
+
+  /**
+   * Moves a player by the server's decision (a seat or its exit point): writes the state, makes
+   * it the last accepted pose so the next `move` is judged from there, and tells the client to
+   * go there through the same correction path as a rejected move.
+   */
+  private placePlayer(client: Client, player: Player, pose: PositionCorrection) {
+    player.x = pose.x;
+    player.y = pose.y;
+    player.z = pose.z;
+    player.rotY = pose.rotY;
+    player.anim = "idle";
+    this.accepted.set(client.sessionId, { ...pose, at: Date.now() });
+    client.send(MESSAGE.positionCorrection, pose);
   }
 
   /** Clears the emote and everything kept for it. Safe when no emote is running. */
@@ -448,6 +550,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   override onLeave(client: Client) {
+    // Before the player is removed. This also runs when the reconnect window ends.
+    this.seatService.release(client.sessionId);
+    this.seatLimiter.forget(client.sessionId);
     this.clearEmoteTimer(client.sessionId);
     this.emoteOrigins.delete(client.sessionId);
     this.emoteLimiter.forget(client.sessionId);
@@ -471,6 +576,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     for (const timer of this.emoteTimers.values()) timer.clear();
     this.emoteTimers.clear();
     this.emoteOrigins.clear();
+    this.seatService.clear();
     this.chatHistory.clear();
     console.info(`room disposed ${this.roomId} (hall ${this.state.hall})`);
   }

@@ -1,7 +1,10 @@
-import { Pointer } from "lucide-react";
+import { PersonStanding, Pointer } from "lucide-react";
 import { interactableById } from "@church/shared";
-import { INTERACT_IDLE_LABEL } from "../../settings/interactionLabels";
+import { sendStand } from "../../net/seatSender";
+import { INTERACT_IDLE_LABEL, STAND_LABEL } from "../../settings/interactionLabels";
+import { useConnectionStore } from "../../stores/connectionStore";
 import { useInteractionStore } from "../../stores/interactionStore";
+import { usePlayerStore } from "../../stores/playerStore";
 import { EmoteWheel } from "./EmoteWheel";
 import { interactionVerb, runInteraction } from "./interactionActions";
 
@@ -34,16 +37,43 @@ function InteractButton() {
 }
 
 /**
+ * The Stand button, shown instead of Interact while seated. The same request as `E` and the
+ * prompt: the server puts us at the exit point in front of the seat.
+ */
+function StandButton() {
+  const connected = useConnectionStore((state) => state.status === "connected");
+  return (
+    <button
+      type="button"
+      aria-disabled={!connected}
+      title="Stand up"
+      onClick={() => {
+        if (connected) sendStand();
+      }}
+      className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        connected
+          ? "hover:bg-accent-primary hover:text-text-primary cursor-pointer"
+          : "cursor-not-allowed opacity-60"
+      }`}
+    >
+      <PersonStanding className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+      {STAND_LABEL}
+    </button>
+  );
+}
+
+/**
  * The bottom-center action bar. The container ignores pointer events so the world behind it
- * stays clickable; the buttons inside turn them back on. Emote and Interact for now: Sit/Stand
- * joins them with Spec 23. Beside the chat panel (640 to 1023 px) it steps right of the
+ * stays clickable; the buttons inside turn them back on. Emote, then Interact, which becomes
+ * Stand while seated (Emote is disabled then). Beside the chat panel (640 to 1023 px) it steps right of the
  * panel instead of sitting on it; on a phone the chat is a 44 px button at the left edge.
  */
 export function ActionBar() {
+  const seated = usePlayerStore((state) => state.seatId !== "");
   return (
     <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2 sm:max-lg:left-[352px] sm:max-lg:translate-x-0">
       <EmoteWheel />
-      <InteractButton />
+      {seated ? <StandButton /> : <InteractButton />}
     </div>
   );
 }

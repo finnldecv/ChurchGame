@@ -11,6 +11,7 @@ import {
   reportResultSchema,
   displayNameSchema,
   positionCorrectionSchema,
+  sitRejectedSchema,
   type Avatar,
   type JoinOptions,
 } from "@church/shared";
@@ -20,6 +21,7 @@ import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
 import { useHiddenPlayersStore } from "../stores/hiddenPlayersStore";
 import { usePlayerStore } from "../stores/playerStore";
+import { showToast } from "../stores/toastStore";
 import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { useReportStore } from "../stores/reportStore";
 import { requestGuestToken } from "./api";
@@ -27,12 +29,15 @@ import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setChatSend } from "./chatSender";
 import { setEmoteSend } from "./emoteSender";
 import { startOwnEmote } from "./ownEmote";
+import { startOwnSeat } from "./ownSeat";
+import { SIT_REJECTED_MESSAGES } from "../settings/interactionLabels";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { clearSavedAvatar, saveAvatar } from "./avatarChoice";
 import { storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
-import { setActiveSender } from "./localPose";
+import { pauseLocalSends, resumeLocalSends, setActiveSender } from "./localPose";
+import { setSeatSend } from "./seatSender";
 import { createMovementSender, type MovementSender } from "./movementSender";
 import { readHall, readOwnAvatar, readOwnPose, type OwnPose } from "./ownSpawn";
 import { backoffFromDelays, reconnectDelaysMs } from "./reconnect";
@@ -45,6 +50,9 @@ const client = new Client(netConfig.serverUrl);
 // Give up waiting for our own entry in the room state after this long.
 const SPAWN_WAIT_MS = 5000;
 
+// A `sit` pauses pose sends for at most this long if the server never answers.
+const SIT_PAUSE_MAX_MS = 1000;
+
 // Shown when a joined connection ended and could not be restored.
 const CONNECTION_LOST_MESSAGE = "Connection lost";
 // After a reconnect, wait this long for the server to resend the state before reading it.
@@ -53,6 +61,8 @@ const RECONNECT_STATE_WAIT_MS = 1500;
 let room: Room | undefined;
 // Stops the mirror of our own `Player.emote`.
 let stopOwnEmote: (() => void) | undefined;
+// Stops the mirror of our own `Player.seatId`.
+let stopOwnSeat: (() => void) | undefined;
 let joining: Promise<void> | undefined;
 // Bumped by every join/leave call so a leave that is immediately followed by
 // a join (React StrictMode's mount/unmount/mount) cancels itself.
@@ -150,6 +160,8 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
   startRemotePlayers(active);
   stopOwnEmote?.();
   stopOwnEmote = startOwnEmote(active);
+  stopOwnSeat?.();
+  stopOwnSeat = startOwnSeat(active);
   // The server's last accepted pose is the truth: go back to it, hold sends until we arrive.
   sender.expectPose(pose, false);
   usePlayerStore.getState().setCorrection({ ...pose });
@@ -169,6 +181,29 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   setEmoteSend((emote) => active.send(MESSAGE.emote, { emote }));
   stopOwnEmote?.();
   stopOwnEmote = startOwnEmote(active);
+  stopOwnSeat?.();
+  stopOwnSeat = startOwnSeat(active);
+  // `sit` pauses our pose sends first: a `move` still in flight must not reach the server after the
+  // seat was granted (it would stand us up). The seat's `positionCorrection` ends the pause; a
+  // refusal does it in the `sitRejected` handler below. `stand` needs no pause: the exit correction
+  // holds sends until the body arrives.
+  setSeatSend({
+    sit: (furnitureId) => {
+      pauseLocalSends();
+      // The server drops a rate-limited or malformed `sit` without a reply: never stay paused.
+      window.setTimeout(() => {
+        if (room === active) resumeLocalSends();
+      }, SIT_PAUSE_MAX_MS);
+      active.send(MESSAGE.sit, { furnitureId });
+    },
+    stand: () => active.send(MESSAGE.stand, {}),
+  });
+  active.onMessage(MESSAGE.sitRejected, (payload: unknown) => {
+    const rejected = sitRejectedSchema.safeParse(payload);
+    if (!rejected.success) return;
+    resumeLocalSends();
+    showToast(SIT_REJECTED_MESSAGES[rejected.data.reason]);
+  });
   useReportStore.getState().close();
   setReportSend((targetId, reason) => active.send(MESSAGE.report, { targetId, reason }));
   active.onMessage(MESSAGE.reportResult, (payload: unknown) => {
@@ -218,8 +253,11 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     setActiveSender(undefined);
     setChatSend(undefined);
     setEmoteSend(undefined);
+    setSeatSend(undefined);
     stopOwnEmote?.();
     stopOwnEmote = undefined;
+    stopOwnSeat?.();
+    stopOwnSeat = undefined;
     setBlockListSend(undefined);
     setReportSend(undefined);
     useReportStore.getState().close();
@@ -344,8 +382,11 @@ export async function leaveChurch(): Promise<void> {
   setActiveSender(undefined);
   setChatSend(undefined);
   setEmoteSend(undefined);
+  setSeatSend(undefined);
   stopOwnEmote?.();
   stopOwnEmote = undefined;
+  stopOwnSeat?.();
+  stopOwnSeat = undefined;
   setBlockListSend(undefined);
   setReportSend(undefined);
   useReportStore.getState().close();

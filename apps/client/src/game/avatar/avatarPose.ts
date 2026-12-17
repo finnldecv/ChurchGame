@@ -29,6 +29,12 @@ export const EMOTE_POSE = {
   kneel: { pitchDegrees: 8, dropRatio: 0.4, fadeSeconds: 0.3 },
 } as const;
 
+/**
+ * Placeholder seated pose (Spec 23): the body squashed to 55 % of its height around the feet and
+ * tilted back a little. The seat is where the feet are, so the avatar sits "in" the pew.
+ */
+export const SEATED_POSE = { heightRatio: 0.55, tiltBackDegrees: 5 } as const;
+
 const DEGREES = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
 /** Edge of the hand box, in meters. */
@@ -42,6 +48,8 @@ export interface AvatarPose {
   y: number;
   leanX: number;
   rollZ: number;
+  /** Vertical scale of the body around its feet (1 standing, less when seated). */
+  scaleY: number;
   handShown: boolean;
   handX: number;
   handY: number;
@@ -50,7 +58,7 @@ export interface AvatarPose {
 
 /** A fresh pose object for a frame loop to reuse. */
 export function createAvatarPose(): AvatarPose {
-  return { y: 0, leanX: 0, rollZ: 0, handShown: false, handX: 0, handY: 0, handZ: 0 };
+  return { y: 0, leanX: 0, rollZ: 0, scaleY: 1, handShown: false, handX: 0, handY: 0, handZ: 0 };
 }
 
 /**
@@ -126,10 +134,28 @@ export function applyEmotePose(
 }
 
 /**
+ * Writes the seated pose into `out`: no bob, no emote, no hand. The body is squashed around its
+ * feet, so the center moves down by half the height that was lost and the feet stay put.
+ */
+export function applySeatedPose(out: AvatarPose): AvatarPose {
+  out.scaleY = SEATED_POSE.heightRatio;
+  out.y = -(PLAYER_HEIGHT / 2) * (1 - SEATED_POSE.heightRatio);
+  out.leanX = -SEATED_POSE.tiltBackDegrees * DEGREES;
+  out.rollZ = 0;
+  out.handShown = false;
+  out.handX = 0;
+  out.handY = 0;
+  out.handZ = 0;
+  return out;
+}
+
+/**
  * The procedural pose of the placeholder avatar for an animation at a point in time, with an
- * emote on top when one is playing and the avatar is idle (`activeEmote`). Writes into `out`
- * so a frame loop can reuse one object. Shared by the local and the remote avatars, so every
- * pose looks the same for everyone.
+ * emote on top when one is playing and the avatar is idle (`activeEmote`). `seated` (the avatar
+ * holds a seat) wins over everything: the seated pose is drawn whatever `animation` says, so the
+ * short gap before the server frees the seat of a player who walked off is not hidden.
+ * Writes into `out` so a frame loop can reuse one object. Shared by the local and the remote
+ * avatars, so every pose looks the same for everyone.
  */
 export function computeAvatarPose(
   animation: AnimationName,
@@ -137,11 +163,14 @@ export function computeAvatarPose(
   out: AvatarPose,
   emote: EmoteName | "" = "",
   emoteElapsedSeconds = 0,
+  seated = false,
 ): AvatarPose {
+  if (seated) return applySeatedPose(out);
   const motion = MOTION[animation];
   out.y = Math.sin(elapsedSeconds * motion.bobFrequency) * motion.bobAmplitude;
   out.leanX = motion.lean;
   out.rollZ = 0;
+  out.scaleY = 1;
   out.handShown = false;
   out.handX = 0;
   out.handY = 0;

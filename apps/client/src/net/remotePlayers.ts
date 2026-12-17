@@ -15,6 +15,8 @@ interface EmoteEntry {
   since: number;
 }
 const emotes = new Map<string, EmoteEntry>();
+// Whether each remote player holds a seat (`seatId` is set). Not interpolated: a rare event.
+const seated = new Map<string, boolean>();
 
 // The look (body preset and outfit color ids) each remote player chose. Fixed after joining, but
 // read from the state on every change so a late or changed value is picked up.
@@ -33,6 +35,8 @@ export interface RemoteView extends RemotePose {
   emote: EmoteName | "";
   /** `remoteClock()` time (ms) when `emote` was first seen. Meaningless when `emote` is "". */
   emoteSince: number;
+  /** True while the player holds a seat: the seated pose wins over `anim` and `emote`. */
+  seated: boolean;
 }
 let stopMirror: (() => void) | undefined;
 
@@ -46,6 +50,7 @@ interface PlayerLike {
   rotY: number;
   anim: string;
   emote?: string;
+  seatId?: string;
   bodyPreset?: string;
   outfitColor?: string;
 }
@@ -72,6 +77,7 @@ function pushSnapshot(id: string, player: PlayerLike): void {
   const pose = readPose(player);
   if (pose) buffers.get(id)?.push(performance.now(), pose);
   trackEmote(id, player);
+  seated.set(id, typeof player.seatId === "string" && player.seatId !== "");
   trackLook(id, player);
 }
 
@@ -144,6 +150,7 @@ export function startRemotePlayers(room: Room): void {
       perPlayer.delete(id);
       buffers.delete(id);
       emotes.delete(id);
+      seated.delete(id);
       looks.delete(id);
       useRemotePlayersStore.getState().remove(id);
       // Their speech bubble goes with them.
@@ -164,6 +171,7 @@ export function stopRemotePlayers(): void {
   stopMirror = undefined;
   buffers.clear();
   emotes.clear();
+  seated.clear();
   looks.clear();
   useRemotePlayersStore.getState().clear();
 }
@@ -184,6 +192,7 @@ function writeEmote(id: string, out: RemoteView): void {
   const entry = emotes.get(id);
   out.emote = entry?.emote ?? "";
   out.emoteSince = entry?.since ?? 0;
+  out.seated = seated.get(id) ?? false;
   const look = looks.get(id);
   out.bodyPreset = look?.bodyPreset ?? "";
   out.outfitColor = look?.outfitColor ?? "";
@@ -197,6 +206,7 @@ const visitPose: RemoteView = {
   anim: "idle",
   emote: "",
   emoteSince: 0,
+  seated: false,
   bodyPreset: "",
   outfitColor: "",
 };

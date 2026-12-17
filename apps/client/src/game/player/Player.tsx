@@ -8,8 +8,10 @@ import {
   PLAYER_RADIUS,
   RUN_SPEED,
   WALK_SPEED,
+  seatById,
   type AnimationName,
 } from "@church/shared";
+import { sendStand } from "../../net/seatSender";
 import { isTypingTarget } from "../../settings/isTypingTarget";
 import type { InputAction } from "../../settings/inputBindings";
 import { useConnectionStore } from "../../stores/connectionStore";
@@ -28,7 +30,7 @@ import { MovementBroadcaster } from "./MovementBroadcaster";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PLAYER_SPAWN_POSITION } from "./spawn";
 import { useRespawn } from "./useRespawn";
-import { useSpawnTeleport } from "./useSpawnTeleport";
+import { teleportBody, useSpawnTeleport } from "./useSpawnTeleport";
 
 const CAPSULE_HALF_HEIGHT = (PLAYER_HEIGHT - 2 * PLAYER_RADIUS) / 2;
 
@@ -52,9 +54,32 @@ const NO_KEYS = {
   run: false,
 };
 
+// Rapier's `RigidBodyType` values (the enum lives in a package we do not import directly).
+const BODY_DYNAMIC = 0;
+const BODY_FIXED = 1;
+// While seated, a movement key or a click asks to stand at most this often (ms): the server
+// answers `sit`/`stand` at 2 per second.
+const STAND_REQUEST_INTERVAL_MS = 600;
+
 // Reused click-to-move scratch values.
 const toTarget: DirectionResult = { x: 0, z: 0, distance: 0 };
 const cameraForward = new Vector3();
+
+/**
+ * Holds the body at a seat, or lets it go. A fixed body is not affected by forces and is not
+ * pushed by the pew's collider (fixed bodies do not collide with each other), so the avatar neither
+ * falls nor fights the pew. On release it becomes dynamic again; the server's exit-point
+ * `positionCorrection` then puts it in front of the seat.
+ */
+function holdBody(handle: EcctrlHandle, seatId: string) {
+  const seat = seatById(seatId);
+  if (seat) {
+    teleportBody(handle, seat, seat.rotY);
+    handle.body.setBodyType(BODY_FIXED, true);
+  } else {
+    handle.body.setBodyType(BODY_DYNAMIC, true);
+  }
+}
 
 export function Player() {
   const ecctrl = useRef<EcctrlHandle>(null);
@@ -62,6 +87,9 @@ export function Player() {
   const walkTarget = useRef<MoveTarget | null>(null);
   const stuckWindow = useRef({ elapsed: 0, distance: 0 });
   const lastAnimation = useRef<AnimationName>("idle");
+  // Whether the body is currently held at a seat, and when we last asked to stand (performance.now).
+  const holding = useRef(false);
+  const lastStandRequest = useRef(0);
   const [, getKeys] = useKeyboardControls<InputAction>();
 
   useRespawn(ecctrl);
@@ -82,6 +110,38 @@ export function Player() {
     if (!joined && useMoveTargetStore.getState().target)
       useMoveTargetStore.getState().clearTarget();
     const keyboardMoving = keys.forward || keys.backward || keys.leftward || keys.rightward;
+
+    // Seated: the body is held at the seat (a fixed body does not fight the pew collider or fall).
+    // The server grants and frees the seat; we only follow `playerStore.seatId`.
+    const seatId = usePlayerStore.getState().seatId;
+    const seated = seatId !== "";
+    if (seated !== holding.current) {
+      holding.current = seated;
+      holdBody(handle, seated ? seatId : "");
+    }
+    if (seated) {
+      // A movement key (or a click on the ground) is a request to stand; the walk goes on once
+      // the server has put us at the exit point.
+      const wantsToMove = keyboardMoving || useMoveTargetStore.getState().target !== null;
+      const now = performance.now();
+      if (wantsToMove && now - lastStandRequest.current >= STAND_REQUEST_INTERVAL_MS) {
+        lastStandRequest.current = now;
+        sendStand();
+      }
+      movementInput.forward = false;
+      movementInput.backward = false;
+      movementInput.leftward = false;
+      movementInput.rightward = false;
+      movementInput.run = false;
+      movementInput.joystick.x = 0;
+      movementInput.joystick.y = 0;
+      handle.setMovement(movementInput);
+      if (lastAnimation.current !== "idle") {
+        lastAnimation.current = "idle";
+        usePlayerStore.getState().setAnimation("idle");
+      }
+      return;
+    }
     const moveStore = useMoveTargetStore.getState();
     if (keyboardMoving && moveStore.target) moveStore.clearTarget();
     const target = useMoveTargetStore.getState().target;

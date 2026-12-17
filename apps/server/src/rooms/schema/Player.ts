@@ -17,6 +17,12 @@ export class Player extends Schema {
    * only by the server. Separate from `anim`, which stays locomotion (idle, walk, run).
    */
   @type("string") emote = "";
+  /**
+   * The seat this player holds ("" when none), a seat id from shared/seats.ts. Written only by
+   * `services/seatService.ts`, together with `state.seats`. Separate from `anim`, which stays
+   * locomotion (idle, walk, run).
+   */
+  @type("string") seatId = "";
   /** A body preset id from shared/avatar.ts. Written once in `onJoin` from the validated join options. */
   @type("string") bodyPreset = "";
   /** An outfit color id from shared/avatar.ts. Written once in `onJoin`. */
