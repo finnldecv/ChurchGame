@@ -135,8 +135,11 @@ and a look the server refused resets to the default.
 - **Bottom-center:** action bar (emotes, interact, sit/stand) with icon +
   label. The emote wheel opens from here.
 - **Action bar (`ui/hud/ActionBar.tsx`, Spec 19):** `pointer-events: none` container, bottom-center,
-  buttons `pointer-events: auto`, 44 px targets. Holds only the Emote button for now (Sit/Stand and
-  Interact join in Phase 4). From 640 to 1023 px it steps right of the open chat panel (left edge at
+  buttons `pointer-events: auto`, 44 px targets. Holds the Emote and Interact buttons (Sit/Stand joins in
+  Spec 23). The **Interact button** (Pointer icon + the target's verb, `bg-hud` `rounded-full`) shows
+  "Interact" and uses `aria-disabled` (dimmed, not `disabled`) while nothing is in range; on a phone its
+  text is cut at `max-w-32` so the bar stays clear of the chat button (checked at 375 px). Its click runs
+  the same `runInteraction` as the prompt and the `E` key. From 640 to 1023 px it steps right of the open chat panel (left edge at
   352 px) instead of sitting on it; under 640 px the chat is a 44 px button at the left edge and the
   bar stays centered (checked at 375 px).
 - **Emote wheel (`ui/hud/EmoteWheel.tsx`, `emoteWheelLayout.ts`, Spec 19):** the Emote button is a pill
@@ -149,8 +152,16 @@ and a look the server refused resets to the default.
   open (ignored while a text field has focus). The button uses `aria-disabled` (not `disabled`, so it
   keeps focus and its ring) while the connection is not `connected` or the avatar is walking or
   running, and an open wheel closes when that happens.
-- **Center-bottom (contextual):** interaction prompt ("Press E to light a
-  candle" / tap button on mobile).
+- **Center-bottom (contextual):** interaction prompt.
+- **Interaction prompt (`ui/hud/InteractionPrompt.tsx`, Spec 22):** a `rounded-full` `bg-hud` pill, 44 px
+  high, 68 px above the screen bottom (just over the action bar, steps right of the chat panel at
+  640 to 1023 px like the bar). A `<button>` with `pointer-events: auto` inside a `pointer-events: none`
+  `role="status"` wrapper, so the verb is announced when it appears and a click or tap runs the action.
+  Shows a key cap "E" (`rounded-lg`, `bg-surface`, `aria-hidden`) and the verb ("Sit", "Light a candle",
+  "Open the prayer wall", "Read the verse", from `settings/interactionLabels.ts`); on touch
+  (`(pointer: coarse)`) only the verb. Shown only while `interactionStore.targetId` is set, so never
+  while typing, with a modal or the emote wheel open, or while not connected. `E` is read by
+  `ui/hud/useInteractKey.ts` (repeats and typing targets ignored).
 - **Modals:** centered `--bg-surface` card, `rounded-3xl`, max width
   ~420 px (avatar creator, candle intention) or ~720 px (prayer wall), with a
   `--bg-overlay` backdrop and `backdrop-blur`. Full-screen sheet on mobile.

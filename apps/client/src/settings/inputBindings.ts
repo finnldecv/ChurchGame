@@ -10,3 +10,6 @@ export const KEYBOARD_MAP: { name: InputAction; keys: string[] }[] = [
   { name: "rightward", keys: ["KeyD", "ArrowRight"] },
   { name: "run", keys: ["ShiftLeft", "ShiftRight"] },
 ];
+
+/** `KeyboardEvent.code` of the interact key (Spec 22). Not part of ecctrl's movement map. */
+export const INTERACT_KEY = "KeyE";

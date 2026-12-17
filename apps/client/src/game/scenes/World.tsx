@@ -3,7 +3,9 @@ import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { FOG_NEAR_RATIO } from "../../settings/graphicsPresets";
 import { MoveTargetMarker } from "../effects/MoveTargetMarker";
+import { Furniture } from "../interactables/Furniture";
 import { GroundClickTarget } from "../interactables/GroundClickTarget";
+import { useNearestInteractable } from "../interactables/useNearestInteractable";
 import { Player } from "../player/Player";
 import { RemoteNameTags } from "../remote/RemoteNameTags";
 import { SpeechBubbles } from "../remote/SpeechBubbles";
@@ -30,6 +32,7 @@ const SUN_POSITION = [...SUN_DIRECTION] as [number, number, number];
 export function World() {
   const { shadowMapSize, drawDistance } = useGraphicsSettings();
   const getState = useThree((state) => state.get);
+  useNearestInteractable();
 
   // The canvas camera prop only applies at creation, so follow later changes.
   useEffect(() => {
@@ -61,6 +64,7 @@ export function World() {
       />
       <Sky sunPosition={SUN_POSITION} />
       <Church />
+      <Furniture />
       <Player />
       <RemotePlayers />
       <RemoteNameTags />

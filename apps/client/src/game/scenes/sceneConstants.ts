@@ -35,6 +35,17 @@ export const AREA_TINTS = {
 export const WALL_COLOR = "#e6e1d8";
 export const LOW_WALL_COLOR = "#b9b3a7";
 
+// Furniture grey-box colors (Spec 22). The front face of a board differs from its back.
+export const FURNITURE_COLORS = {
+  wood: "#a5815c",
+  woodDark: "#7d6248",
+  stand: "#8c8c96",
+  slotHolder: "#d6c27a",
+  boardBack: "#6e6e6e",
+  prayerFront: "#e3b8d0",
+  welcomeFront: "#8fc1e8",
+} as const;
+
 // Physics
 export const GRAVITY = [0, -9.81, 0] as const;
 export const GROUND_COLLIDER_THICKNESS = 1;

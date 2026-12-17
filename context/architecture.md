@@ -85,6 +85,24 @@
 - **Interactions are server-authoritative.** Sitting, lighting candles, chat,
   emotes and reports are validated by the server, then applied to state or
   broadcast.
+- **Interactables (Spec 22).** The furniture layout is data in `packages/shared/src/furniture.ts`
+  (pews `pew:nave-L1..R8`, benches, the candle stand with 12 slots `slot:chapel-1-01..12`, the prayer
+  wall `wall:prayer`, the welcome board `board:welcome`; ids are stable and never reused, the server
+  stores slot ids). `shared/src/interactables.ts` derives `INTERACTABLES` (`{ id, kind, x, z, rotY,
+  halfWidth, halfDepth, reach, area }`, kinds `seatGroup`, `candleSlot`, `prayerWall`,
+  `welcomeBoard`) and `distanceToInteractable` (feet to the nearest point of the rotated box, 0
+  inside). Client and server read the same list (invariant 4). **The client range check only decides
+  what to offer; the server re-checks distance with `reach + INTERACT_SERVER_SLACK` (1.0 m) from the
+  player's last accepted position** (Specs 23 and 25; this spec adds no message). **Flow:**
+  `game/interactables/useNearestInteractable` (a 100 ms timer, not `useFrame`; reads `localPosition`)
+  → `pickInteractable` (nearest within reach, hysteresis 0.3 m to switch and 0.2 m to release, checks
+  only the area's own entries plus its neighbours) → `stores/interactionStore.targetId` (written only on
+  change) → `ui/hud/InteractionPrompt`, the Interact button and the `E` key → `ui/hud/interactionActions`
+  (`registerInteractionAction(kind, { run, isAvailable?, verb? })`, `runInteraction(id)`). A kind with
+  no registered action offers no prompt. No target is offered while the connection is not `connected`,
+  a text field has focus, or `interactionStore.blocked > 0` (the shared `Modal` and the emote wheel
+  count themselves through `useBlockInteraction`). Props are drawn by `game/interactables/Furniture.tsx`
+  as one instanced box mesh (parts in `furnitureParts.ts`) with one cuboid collider per footprint.
 - **Room state:** `players` (map of Player, keyed by session id; fields `id`,
   `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`, `bodyPreset`, `outfitColor`), `candles` (map of active
   Candle), `seats` (seatId → playerId). Draft schema is in

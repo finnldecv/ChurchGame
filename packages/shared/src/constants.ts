@@ -94,6 +94,15 @@ export const REPORT_LIMIT_WINDOW_SECONDS = 600;
 /** The same reporter reporting the same player again inside this window is a duplicate. */
 export const REPORT_DUPLICATE_WINDOW_SECONDS = 600;
 
+// Interactions (Spec 22).
+
+/**
+ * Extra range, in m, the server adds to an interactable's `reach` when it re-checks distance from
+ * the player's last accepted position. Client positions lag by up to about 80 ms at 9 m/s, and the
+ * client check only decides what to offer.
+ */
+export const INTERACT_SERVER_SLACK = 1.0;
+
 // Emotes (Spec 19).
 
 /** A held emote ends when an accepted move is at least this far (m) from where it started. */

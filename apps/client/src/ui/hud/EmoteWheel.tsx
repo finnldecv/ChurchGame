@@ -6,6 +6,7 @@ import { sendEmote } from "../../net/emoteSender";
 import { isTypingTarget } from "../../settings/isTypingTarget";
 import { useConnectionStore } from "../../stores/connectionStore";
 import { usePlayerStore } from "../../stores/playerStore";
+import { useBlockInteraction } from "./useBlockInteraction";
 import { emoteForNumberKey, isRingKey, nextFocusIndex, wedgePositions } from "./emoteWheelLayout";
 
 interface WedgeLook {
@@ -44,6 +45,8 @@ export function EmoteWheel() {
 
   // Walking off or losing the connection takes the wheel away.
   if (open && !enabled) setOpen(false);
+  // No interaction prompt behind the open wheel.
+  useBlockInteraction(open);
 
   function choose(emote: EmoteName) {
     setOpen(false);

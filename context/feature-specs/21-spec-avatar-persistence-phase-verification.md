@@ -7,7 +7,7 @@
 | **Estimate** | ≈ 2 days |
 | **Status** | Not started |
 | **Depends on** | Spec 20 — Avatar creator |
-| **Blocks** | Phase 4 — Church interactions (specs not yet written) |
+| **Blocks** | Phase 4 — Church interactions (Specs 22–28, starting with Spec 22) |
 
 Phase 3 is split into seven specs:
 

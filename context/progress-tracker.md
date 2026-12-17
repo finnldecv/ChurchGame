@@ -25,6 +25,12 @@ change.
   3.5–3.6, mute and block) is implemented. Spec 18 (units 3.7–3.8, report a player and the first
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
   3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
+- Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system) is implemented**
+  (2026-12-17); Specs 23–28 are not started. Next: Spec 23 (sit). Its seven specs are written
+  (`22-spec-interaction-system.md` to `28-spec-ambient-audio-phase-verification.md`, units 4.1–4.17,
+  one spec per item of the plan's Phase 4 checklist): 22 interaction system, 23 sit, 24 database
+  tables and seed, 25 candle stand, 26 prayer wall, 27 daily verse, 28 ambient audio plus the phase
+  verification. Build in that order (24 must precede 25–27). Phase 3 unit 3.14 checks are still open.
 - Phase 2 "done when" (still open in part): the two-device walk-through (a second computer or a
   phone) of Spec 14 task 7.
 - Phase 1 "done when" (still open): run the manual performance checks of Spec 08 on a
@@ -697,9 +703,51 @@ change.
     (3) move **sit** out of the Phase 3 emote list into Phase 4 (it needs seats); (4) rename `outfitPreset` to
     `bodyPreset` in the §4.3 `Player` draft and add `outfitColor`, `userKey` and `emote`; (5) §4.4: note that
     `Report` ids are plain guest id strings with no foreign key until Phase 6.
+- **Spec 22 — Interaction system (units 4.1–4.2), implemented 2026-12-17.**
+  - **Shared:** `shared/src/furniture.ts` (layout, reach constants, `candleSlotLocal`), `shared/src/interactables.ts`
+    (`INTERACTABLE_KINDS`, `Interactable`, `INTERACTABLES`, `interactableById`, `distanceToInteractable`) and
+    `INTERACT_SERVER_SLACK = 1.0` in `constants.ts`. No new server message.
+  - **Final layout numbers (design values, tuned by reading the geometry plus a short walk; re-tune by walking):**
+    16 nave pews (`pew:nave-L1..L8`, `R1..R8`), 6 seats each (3.3 x 0.6 m), centers at x = ±4, rows from z = -24 every
+    2.2 m (8 rows), facing north; the aisle between pews is 4.7 m wide (rule: at least 3 m). 7 benches of 2 seats
+    (1.1 x 0.5 m): `bench:courtyard-1` at (-9, 9) and `bench:garden-1..6`. One candle stand `stand:chapel-1` at
+    (19.5, -34) facing the nave door, 3.0 x 0.8 m, with 12 slots `slot:chapel-1-01..12` (two rows of six, 0.5 m apart).
+    `wall:prayer` at (-13, 0), 5 m wide, facing east. `board:welcome` at (5, -12.5), 2 m wide, facing south, beside the
+    church doorway. Reach: pews, benches, boards 1.5 m; slots 1.2 m. Every box is at least 1 m inside its area and at
+    least 1 m from every doorway opening (tests in `furniture.test.ts`).
+  - **Prayer wall position decision (open question, default used):** the courtyard's west side, facing east into the
+    courtyard. The plan gives no place. One object in `furniture.ts` (`PRAYER_WALL`) to move.
+  - **Client:** `pickInteractable` (hysteresis 0.3 m to switch, 0.2 m past reach to release; per-area candidate lists with
+    neighbours), `useNearestInteractable` (100 ms timer, mounted in `World`), `stores/interactionStore`, `ui/hud/`
+    `InteractionPrompt`, `interactionActions` (registry), `useInteractKey` (`E`, mounted in `App`), `useBlockInteraction`
+    (used by `Modal` and the emote wheel), the Interact button in `ActionBar`, `settings/interactionLabels.ts` and
+    `INTERACT_KEY`. `game/interactables/Furniture.tsx` draws every part as **one instanced box mesh** (per-instance
+    color, matrices written once, nothing per frame; raw `instancedMesh` instead of drei `<Instances>` to avoid its
+    per-frame matrix loop) plus one cuboid collider per footprint in one fixed body.
+  - **Registry additions beyond the spec:** `registerInteractionAction` returns an unregister function;
+    `notifyInteractionActionsChanged()` lets a kind tell the timer that availability changed (the timer also re-runs on
+    connection and blocker changes, so the prompt does not linger for up to 100 ms).
+  - **Not done here on purpose:** the "seated" gate (Spec 23 adds it, there is no sit state yet); no action is registered
+    (Specs 23, 25, 26, 27 register theirs), so **no prompt shows in the real app yet**.
+  - **Checked by hand (dev server, Playwright, temporary dev handlers registered from the console, none left in code):** the
+    welcome-board prompt shows at about 1.4 m ("E Read the verse") and the pew prompt ("E Sit") when walking up; `E`, a
+    click on the prompt and a click on the Interact button each logged the id once; held `E` did not repeat; `E` typed into
+    the chat box inserted the letter and triggered nothing; the settings modal and the emote wheel hid the prompt
+    (`blocked` went to 1 and back to 0); a simulated `reconnecting` status hid it; furniture blocks the player (board
+    and pew colliders stopped the avatar at the expected distance); at 375 px the prompt (y 555–599) sits above the bar
+    (y 611–655) and the bar (x 86–289) is clear of the chat button (x 12–56 collapsed). No console errors.
+  - **Not checked by hand:** the doorways and the chapel by walking (the layout tests prove 1 m clearance), a real server
+    stop, the 12-avatar and 5-tab cases, a swaying walk on a range edge (covered by a unit test), touch devices.
+  - **Draw calls:** the furniture is one instanced mesh, so by construction **+1 draw call and +1 in the shadow pass (+2 on
+    Balanced and Beautiful, +1 on Super light where shadows are off)**, inside the +8 and +4 budgets. Observed in the dev
+    stats overlay on the default preset: 43 calls / 2402 tris at the spawn, 39 calls / 2354 tris in the nave. **No
+    before/after comparison and no Super light or Beautiful reading were taken: do this with Spec 28.**
+  - **Doc updates:** `architecture.md` (Interactables entry), `ui-context.md` (prompt, Interact button).
+  - **Checks:** `npm test`, `typecheck`, `lint`, `format:check` and `build` pass.
 
 ## In Progress
 
+- Phase 4: Spec 22 is done; Spec 23 (sit, units 4.3–4.4) is next.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
@@ -714,6 +762,9 @@ change.
 3. Phase 3 (social layer): Specs 15–20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
    verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
    listed as "Not checked by hand" in their entries.
+3b. Phase 4 (church interactions): Spec 22 is done; next Spec 23, then 24 (before 25–27). Spec 21 unit 3.14 checks are still open.
+   Ask the user for the real daily-verse list (`apps/server/prisma/seed-data/verses.json`, Spec 24) early:
+   no scripture is written by the assistant.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in
    `docs/project-plan.md` (protected file, so not edited). Phase 1 only
    after step 1 passes. Phase 2 can be ticked after step 2 passes.
@@ -746,6 +797,44 @@ change.
 - Can players change their avatar while in the hall (Spec 21 says rejoin to change it)?
 - Phase 3 pulled "Prisma + PostgreSQL set up" forward from Phase 4 (Spec 18, `Report` table only). The
   plan change is proposed in the Spec 18 entry above and needs the user's approval.
+
+### Open questions from the Phase 4 specs (22–28)
+
+Each spec used the **default** shown; change it by editing the spec before building that part.
+
+- Prayer wall position (Spec 22): the plan lists it as a space but gives no place. Default used: the
+  courtyard's west side, facing east, at (-13, 0) (`PRAYER_WALL` in `shared/furniture.ts`). Still open for a decision.
+- Seat counts and layout (Spec 22/23): default 6 seats per nave pew, 2-seat garden benches, 12 candle
+  slots. Design values, tuned by walking.
+- Emotes while seated (Spec 23): default is that they are ignored (the Emote button is disabled).
+  Should "pray" be allowed while seated, with a seated prayer pose?
+- Candles world-wide or per hall (Spec 25): default world-wide (one registry, every hall shows the same
+  candles). Needs one server process; several processes need a database rule and a shared signal.
+- Candles per guest (Spec 25): the plan sets no limit. Default 3 active candles at once. What happens
+  when all 12 slots stay full for a long time (more stands, or fewer hours)?
+- Can the owner read their own private candle intention back, or list their candles (Spec 25)? Default:
+  no, it is stored but never sent to anyone.
+- Prayer request author name (Spec 26): default none is stored or shown. Show the display name, or let
+  the author pick anonymous?
+- Prayer wall notification to the author (Spec 26): the plan's MVP list says "counter + notification".
+  Default: the author sees the count when the wall is opened or refreshed. Live notification later?
+- Prayer request retention (Spec 26): default none is ever removed except by the author. Archive or
+  expire old ones?
+- Held prayer requests (Spec 26): a flagged request stays `pending` until the Phase 7 moderator queue.
+  Acceptable, or should flagged text be refused?
+- Posting limits (Spec 26): default 3 prayer requests per guest per 24 h and a per-IP limit. Guests are
+  cheap to create, so are guests allowed to post at all (see the age and free-text question above)?
+- Verse source (Spec 24/27): which Bible translation, which licence, which language(s), and how many
+  verses are needed before launch? **The user provides `verses.json`.** Until then only dev placeholders.
+- Verse day boundary (Spec 27): default UTC, so players in Vietnam see the change at 07:00. Use a local
+  day instead?
+- Music, hymns and sound effects (Spec 28): source and licence (plan §7: original or properly licensed).
+  Phase 4 uses synthesized placeholder sounds only. Real files go through the Phase 5 asset pipeline
+  (`public/assets/**` is protected).
+- Plan changes to propose when Phase 4 is verified (protected file, not edited): tick Phase 4; §4.3
+  `Candle` has `expiresAt`, `ownerKey` and the public intention only, and `seatId` stays apart from
+  `anim`; §4.4 `DailyVerse` uses `position` instead of `date`; candles, requests and acks have no
+  foreign key to `User` until Phase 6; the Prisma item was done in Specs 18 and 24.
 
 ## Architecture Decisions
 

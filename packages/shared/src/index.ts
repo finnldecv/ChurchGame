@@ -9,3 +9,5 @@ export * from "./joinOptions";
 export * from "./blockList";
 export * from "./report";
 export * from "./emotes";
+export * from "./furniture";
+export * from "./interactables";

@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import { useBlockInteraction } from "../hud/useBlockInteraction";
 
 interface ModalProps {
   open: boolean;
@@ -27,6 +28,8 @@ export function Modal({
   dismissible = true,
   children,
 }: ModalProps) {
+  // No interaction prompt behind an open modal.
+  useBlockInteraction(open);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>

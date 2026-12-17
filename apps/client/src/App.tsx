@@ -5,12 +5,16 @@ import { Toast } from "./ui/components/Toast";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
 import { ActionBar } from "./ui/hud/ActionBar";
 import { BottomLeft } from "./ui/hud/BottomLeft";
+import { InteractionPrompt } from "./ui/hud/InteractionPrompt";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
+import { useInteractKey } from "./ui/hud/useInteractKey";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { AvatarCreatorModal } from "./ui/modals/AvatarCreatorModal";
 import { ReportModal } from "./ui/modals/ReportModal";
 
 export function App() {
+  useInteractKey();
+
   useEffect(() => {
     // Joining is a deliberate step (AvatarCreatorModal). The one exception is taking back a place held
     // for this tab a moment ago (reload within the server's grace window).
@@ -25,6 +29,7 @@ export function App() {
       <GameCanvas />
       <ConnectionStatus />
       <TopRightButtons />
+      <InteractionPrompt />
       <ActionBar />
       <BottomLeft />
       <AvatarCreatorModal />
