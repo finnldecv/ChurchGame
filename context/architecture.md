@@ -1,0 +1,127 @@
+# Architecture Context
+
+## Stack
+
+| Layer              | Technology                                         | Role                                                                     |
+| ------------------ | -------------------------------------------------- | ------------------------------------------------------------------------ |
+| Language           | TypeScript 6 (strict), Node 24 LTS                 | One language across client, server and shared packages                  |
+| Monorepo           | npm workspaces                                     | `apps/client`, `apps/server`, `packages/shared`                          |
+| Client build       | Vite (`@church/shared` consumed as TS source)      | Dev server, bundling, static asset handling                              |
+| UI                 | React + Tailwind CSS (+ Radix primitives)          | All 2D UI: HUD, chat, menus, modals, avatar creator                      |
+| 3D rendering       | Three.js via React Three Fiber + drei              | Scene, camera, models, lighting, name tags                               |
+| Physics / movement | @react-three/rapier + ecctrl                       | Colliders, character controller, walking/running                         |
+| Client state       | Zustand                                            | Local UI/game state: settings, chat log, avatar draft, connection status |
+| Multiplayer        | Colyseus 0.18 (server) + @colyseus/sdk (client)    | Rooms, real-time state sync, chat and interaction messages              |
+| HTTP API           | Express (same Node process as Colyseus at first); server dev with tsx, build with tsup | Auth, prayer wall, reports, admin endpoints                              |
+| Validation         | zod (in `packages/shared`)                         | Schemas for every client → server message and REST payload               |
+| Database           | PostgreSQL + Prisma                                | Users, avatars, candles, prayer requests, reports, verses, events        |
+| Auth               | Guest tokens first; Clerk or Supabase Auth later   | Optional accounts. Guest → account upgrade.                              |
+| Cache / scaling    | Redis (later)                                      | Colyseus presence/driver when running multiple server processes          |
+| 3D assets          | Blender → glTF/GLB, Draco + KTX2 via gltf-transform | Church, props, avatars                                                  |
+| Audio              | Howler.js or Three.js PositionalAudio              | Ambient music, bells, footsteps                                          |
+| Testing            | Vitest, @colyseus/testing, Playwright, @colyseus/loadtest | Unit, room, end-to-end and load tests                             |
+| Hosting            | Vercel/Netlify (client), Fly.io/Railway (server), managed Postgres | Deployment                                               |
+
+## System Boundaries
+
+- `apps/client/src/game/` — Everything inside the R3F `<Canvas>`: scenes,
+  local player controller, remote player rendering, interactables, effects,
+  camera. Reads network state but never opens connections itself.
+- `apps/client/src/ui/` — All 2D React UI rendered over the canvas: HUD,
+  chat, modals, avatar creator, settings, loading screen. No Three.js
+  objects.
+- `apps/client/src/net/` — The only code that talks to the server: Colyseus
+  client, room join/reconnect, message send helpers, state → store mapping,
+  remote-player interpolation buffers, REST client.
+- `apps/client/src/stores/` — Zustand stores shared by `game/`, `ui/` and
+  `net/`.
+- `apps/client/src/settings/` — Graphics quality presets, input bindings,
+  audio volume. Persisted in localStorage.
+- `apps/server/src/rooms/` — Colyseus rooms (`ChurchRoom`) and their state
+  schemas. Owns real-time state: players, seats, active candles.
+- `apps/server/src/api/` — Express REST routes: auth, prayer wall, reports,
+  admin.
+- `apps/server/src/services/` — Domain logic shared by rooms and API:
+  moderation (filter, rate limit), candles, prayer wall, verses, users.
+- `apps/server/prisma/` — Prisma schema, migrations and seed data.
+- `packages/shared/` — Message names, payload types, zod schemas, constants
+  (room capacity, speeds, limits) and enums such as animation names. Used by
+  both client and server.
+- `assets-src/` — Blender source files and raw textures/audio. Never shipped
+  to the client.
+- `docs/` — Project plan and long-form documentation.
+- `context/` — Spec files for AI-assisted development.
+
+## Networking Model
+
+- **Room = one copy of the church.** `ChurchRoom` holds up to 50 players.
+  When it's full, the matchmaker opens a new instance, shown to players as
+  "Hall 1, Hall 2…".
+- **Movement is client-authoritative with server sanity checks.** The client
+  sends position, rotation and animation at 10–15 Hz. The server rejects
+  impossible speeds and out-of-bounds positions.
+- **Remote players are interpolated**, rendered ~100 ms in the past.
+- **Interactions are server-authoritative.** Sitting, lighting candles, chat,
+  emotes and reports are validated by the server, then applied to state or
+  broadcast.
+- **Room state:** `players` (map of Player), `candles` (map of active
+  Candle), `seats` (seatId → playerId). Draft schema is in
+  `docs/project-plan.md` §4.3.
+- **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
+  `lightCandle`, `report`. They are defined once in `packages/shared`.
+
+## Storage Model
+
+- **PostgreSQL (via Prisma)**: Long-lived data. `User` (guest or account,
+  role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
+  (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
+  request), `Report`, `DailyVerse`. Post-MVP: `Event`, `Visit`.
+- **Colyseus room state (in memory)**: Live data only. Player positions,
+  animations, seat occupancy and the currently lit candles of that instance.
+  Lost when the room closes, except candles, which are loaded from Postgres
+  when a room is created.
+- **Static assets (client `public/assets/` → CDN)**: Compressed `.glb`
+  models, KTX2 textures and audio files. Large binary content never goes in
+  the database.
+- **Browser localStorage**: Guest token, avatar draft, graphics/audio
+  settings, muted/blocked list for guests.
+- **Redis (later)**: Colyseus presence and matchmaking across multiple server
+  processes.
+
+## Auth and Access Model
+
+- On first visit, the server issues a **guest token** (signed) that is stored
+  in localStorage. It identifies a guest `User` row.
+- (Phase 6) Users can sign up with Clerk or Supabase Auth. The guest `User` is
+  upgraded in place, so candles, avatar and progress are kept.
+- Joining a room requires a valid guest or account token, which is verified
+  in `ChurchRoom.onAuth`.
+- Users can only modify their own data: their avatar, delete their own
+  candles and prayer requests.
+- Roles: `user`, `moderator`, `admin`. Moderator/admin REST routes check the
+  role on the server for every request. Moderators can mute, ban and
+  approve/reject prayer requests. Admins can also manage verses, events and
+  roles.
+- Banned users (`bannedUntil` in the future) are rejected in `onAuth` and on
+  every REST route that writes data.
+
+## Invariants
+
+1. Every client → server message and REST payload is validated with the zod
+   schemas from `packages/shared` and rate limited before any logic runs.
+2. All user-written text (chat, prayer requests, candle intentions, display
+   names) goes through the moderation service before it is broadcast or
+   stored.
+3. User-written text is never rendered as HTML. No `dangerouslySetInnerHTML`
+   with user content.
+4. Message names, payload types and shared constants are defined only in
+   `packages/shared`, never duplicated in the client or server.
+5. Only `apps/client/src/net/` opens network connections. `game/` and `ui/`
+   read from stores and call `net/` helpers.
+6. The server is the authority for seats, candles, chat delivery, roles and
+   bans. Clients never decide these outcomes.
+7. Candle intentions are private by default and private intentions are never
+   sent to other clients.
+8. Assets shipped to the client are compressed (Draco/KTX2) and fit the
+   performance budget in `docs/project-plan.md` §6.
+9. No secrets (DB URL, auth secret keys) are ever bundled into the client.

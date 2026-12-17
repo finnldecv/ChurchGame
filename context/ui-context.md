@@ -1,0 +1,106 @@
+# UI Context
+
+## Theme
+
+Warm, gentle and welcoming, in our own original style. The 3D world is
+always visible behind the interface, so UI is laid over the canvas instead of
+filling the page. Panels are warm cream surfaces with soft shadows, rounded
+corners and gold accents that suggest candlelight. Stained-glass blue is the
+secondary accent. Text is warm dark brown, never pure black. Light theme
+only. The 3D world provides the mood (bright daytime courtyard, candlelit
+interior). Modals blur and dim the world behind them. Motion is soft and slow
+(150–250 ms ease-out). Nothing flashes or bounces aggressively.
+
+## Colors
+
+All components must use these tokens, exposed as Tailwind theme colors. No
+hardcoded hex values.
+
+| Role                      | CSS Variable              | Value                     |
+| ------------------------- | ------------------------- | ------------------------- |
+| Page background (loading) | `--bg-base`               | `#1F1A16`                 |
+| Surface (panels, modals)  | `--bg-surface`            | `#FBF6EC`                 |
+| Surface muted (inputs)    | `--bg-surface-muted`      | `#F1E8D8`                 |
+| HUD translucent surface   | `--bg-hud`                | `rgba(43, 33, 24, 0.55)`  |
+| Modal backdrop            | `--bg-overlay`            | `rgba(31, 26, 22, 0.45)`  |
+| Primary text              | `--text-primary`          | `#3A2E22`                 |
+| Muted text                | `--text-muted`            | `#7A6A58`                 |
+| Text on dark / HUD        | `--text-inverse`          | `#FBF6EC`                 |
+| Primary accent (gold)     | `--accent-primary`        | `#D9A441`                 |
+| Primary accent hover      | `--accent-primary-hover`  | `#C48F2E`                 |
+| Secondary accent (glass)  | `--accent-secondary`      | `#5B84B1`                 |
+| Candle glow               | `--accent-candle`         | `#FFC86B`                 |
+| Border                    | `--border-default`        | `#E3D6C1`                 |
+| Focus ring                | `--border-focus`          | `#D9A441`                 |
+| Error                     | `--state-error`           | `#C0483D`                 |
+| Success                   | `--state-success`         | `#4E8F5A`                 |
+| Warning                   | `--state-warning`         | `#D98E2B`                 |
+
+Avatar outfit colors are game data defined in `packages/shared`, not UI
+tokens.
+
+## Typography
+
+| Role                          | Font            | Variable         |
+| ----------------------------- | --------------- | ---------------- |
+| UI text                       | Nunito          | `--font-sans`    |
+| Headings, verses, scripture   | Lora            | `--font-serif`   |
+| Code/mono (dev overlays only) | JetBrains Mono  | `--font-mono`    |
+
+- Base UI size 15px desktop, 16px mobile (prevents iOS zoom on inputs).
+- Name tags above avatars: `--font-sans`, semibold, with a subtle dark
+  outline or backdrop so they read on any background.
+- Daily verse and prayer wall cards use `--font-serif`.
+- Fonts must support Vietnamese diacritics. Nunito and Lora both do.
+
+## Border Radius
+
+| Context                         | Class          |
+| ------------------------------- | -------------- |
+| Inline / small UI (chips, tags) | `rounded-lg`   |
+| Inputs, secondary buttons       | `rounded-xl`   |
+| Primary buttons                 | `rounded-full` |
+| Cards / panels / HUD groups     | `rounded-2xl`  |
+| Modals / overlays               | `rounded-3xl`  |
+| Color swatches, avatar badges   | `rounded-full` |
+
+## Component Library
+
+Custom components built with Tailwind on top of **Radix UI primitives**
+(Dialog, Popover, Tabs, Slider, Tooltip) for accessibility. Reusable
+primitives live in `apps/client/src/ui/components/` (`Button`, `IconButton`,
+`Panel`, `Modal`, `Input`, `Tabs`, `Swatch`, `Toast`). Build features from
+these primitives instead of styling one-off elements. In-world UI (name tags,
+speech bubbles, interaction prompts) uses drei `<Html>` or `<Text>` and the
+same tokens.
+
+## Layout Patterns
+
+- **Game screen:** full-viewport R3F canvas. All UI is laid over it with
+  absolute positioning and `pointer-events: none` containers.
+- **Top-left:** player card (avatar badge, display name, hall name) and
+  current area name.
+- **Top-right:** icon buttons for settings, notice board/events, friends and
+  help.
+- **Bottom-left:** chat panel (collapsible, translucent `--bg-hud`) with an
+  input. On mobile it collapses into a chat button, and the joystick takes
+  this corner.
+- **Bottom-center:** action bar (emotes, interact, sit/stand) with icon +
+  label. The emote wheel opens from here.
+- **Center-bottom (contextual):** interaction prompt ("Press E to light a
+  candle" / tap button on mobile).
+- **Modals:** centered `--bg-surface` card, `rounded-3xl`, max width
+  ~420 px (avatar creator, candle intention) or ~720 px (prayer wall), with a
+  `--bg-overlay` backdrop and `backdrop-blur`. Full-screen sheet on mobile.
+- **Toasts / announcements:** top-center, auto-dismiss after 4 s.
+  Announcement banner is pinned until dismissed.
+- **Loading screen:** `--bg-base` background, game title in `--font-serif`,
+  gold progress bar, a rotating verse or tip.
+- **Settings:** modal with tabs: Graphics (preset + advanced), Audio, Controls,
+  Safety (blocked players).
+
+## Icons
+
+Lucide React. Stroke-based icons only, stroke width 2. Sizes: `h-4 w-4`
+inline, `h-5 w-5` in buttons, `h-6 w-6` in the action bar and top-right HUD.
+Icon-only buttons always have an `aria-label` and a tooltip.

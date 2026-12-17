@@ -1,0 +1,6 @@
+dist
+coverage
+package-lock.json
+# Prose docs: docs/project-plan.md is protected, context/ is hand-formatted markdown
+docs
+context
