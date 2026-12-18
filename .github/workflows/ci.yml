@@ -33,8 +33,14 @@ jobs:
       - run: npm ci
       - run: npm run db:generate -w @church/server
       - run: npm run db:deploy -w @church/server
+      # Seeds a fixture (fake rows), never the real verses.json. Run twice: it must be idempotent.
+      - run: npm run db:seed -w @church/server && npm run db:seed -w @church/server
+        env:
+          SEED_VERSES_FILE: prisma/seed-fixtures/verses.ci.json
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+        env:
+          SEED_VERSES_FILE: prisma/seed-fixtures/verses.ci.json
       - run: npm run build

@@ -1,0 +1,10 @@
+[
+  {
+    "language": "tst",
+    "verses": [
+      { "reference": "TEST 0:1", "text": "CI fixture. Not scripture." },
+      { "reference": "TEST 0:2", "text": "CI fixture. Not scripture." },
+      { "reference": "TEST 0:3", "text": "CI fixture. Not scripture." }
+    ]
+  }
+]

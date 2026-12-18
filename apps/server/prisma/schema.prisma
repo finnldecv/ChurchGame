@@ -1,4 +1,5 @@
-// Phase 3 (Spec 18): only the Report table. Phase 4 and Phase 6 add the rest of plan §4.4.
+// Phase 3 (Spec 18): Report. Phase 4 (Spec 24): Candle, PrayerRequest, PrayerAck, DailyVerse.
+// Phase 6 and Phase 7 add the rest of plan §4.4 (User, Avatar, Event, Visit).
 // Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
 
 generator client {
@@ -31,4 +32,69 @@ model Report {
 
   @@index([targetGuestId])
   @@index([status, createdAt])
+}
+
+/// A candle lit at a stand slot. Guests have no User row yet, so the owner is a plain guest id
+/// string with no foreign key (Phase 6 links it). Expired rows are kept: the active set is
+/// `expiresAt > now`. No unique slot: a slot is reused after expiry, and the candle service keeps
+/// one active candle per slot (single process, Spec 25).
+model Candle {
+  id           String   @id @default(uuid())
+  ownerGuestId String
+  /// The owner's display name when the candle was lit.
+  ownerName    String
+  /// Slot id from packages/shared furniture.ts.
+  slotId       String
+  /// The FILTERED intention text (invariant 2), or null.
+  intention    String?
+  /// Private by default (invariant 7): the intention is only shown when this is true.
+  isPublic     Boolean  @default(false)
+  litAt        DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt    DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@index([slotId, expiresAt])
+  @@index([ownerGuestId, expiresAt])
+}
+
+/// A prayer wall request. Guest id string with no foreign key to User (see Candle).
+/// No author name is stored: requests are shown without one (open question, Spec 26).
+model PrayerRequest {
+  id            String      @id @default(uuid())
+  authorGuestId String
+  /// The FILTERED text (invariant 2).
+  text          String
+  /// pending | approved | rejected. A plain string so a new value needs no migration.
+  status        String      @default("pending")
+  prayedCount   Int         @default(0)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  acks          PrayerAck[]
+
+  @@index([status, createdAt])
+  @@index([authorGuestId, createdAt])
+}
+
+/// "I prayed for this": one per guest and request. Deleting a request removes its acks.
+model PrayerAck {
+  requestId String
+  /// Guest id string, no foreign key to User (see Candle).
+  guestId   String
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  request   PrayerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, guestId])
+  @@index([guestId])
+}
+
+/// One verse of the rotating daily list. Content comes from the user (prisma/seed-data/verses.json),
+/// never written by the assistant. `position` counts from 0 within a language.
+model DailyVerse {
+  id        String @id @default(uuid())
+  language  String
+  position  Int
+  reference String
+  text      String
+
+  @@unique([language, position])
 }

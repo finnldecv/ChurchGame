@@ -199,7 +199,7 @@
   role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
   (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
   request), `Report`, `DailyVerse`. Post-MVP: `Event`, `Visit`.
-  **Only `Report` exists so far (Spec 18).** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
+  **`Report` (Spec 18) and the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
   the `@prisma/adapter-pg` driver adapter and a generated client in `src/generated/prisma`
   (git-ignored; `npm run db:generate -w @church/server`). **Deviation from plan §4.4:** `reporterGuestId`
   and `targetGuestId` are plain guest id strings with **no foreign key**, because guests have no
@@ -207,6 +207,16 @@
   `hall`, `chatExcerpt` (JSON). `reason` is a plain string (list in `shared/report.ts`), `status` is
   `open | reviewed | dismissed`. `DATABASE_URL` is server env only: optional in development, required
   in production; the server logs one warning at startup if it is missing or unreachable.
+  **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `Candle.ownerGuestId`,
+  `PrayerRequest.authorGuestId` and `PrayerAck.guestId` are guest id strings with **no foreign key** to `User` (Phase 6 links
+  them). (2) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
+  override would be a Phase 7 migration. (3) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
+  enum, so a new value needs no migration. (4) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle
+  per slot is kept by the candle service** (single process, Spec 25); several processes would need a database rule. Expired candles
+  stay in the table (active = `expiresAt > now`). `PrayerAck` is unique per `(requestId, guestId)` and cascades on delete. `isPublic`
+  defaults to `false`. These columns hold already filtered text only. Seed: `prisma/seed.ts` (`npm run db:seed -w @church/server`)
+  upserts verses from the user-provided `prisma/seed-data/verses.json` (validated by `services/seedVerses.ts`); dev placeholders only
+  outside production.
 - **Colyseus room state (in memory)**: Live data only. Player positions,
   animations, seat occupancy and the currently lit candles of that instance.
   Lost when the room closes, except candles, which are loaded from Postgres
