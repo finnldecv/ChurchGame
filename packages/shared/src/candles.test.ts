@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   CANDLE_FAILURES,
   CANDLE_INTENTION_MAX_LENGTH,
+  CANDLE_LIFETIME_HOURS,
+  CANDLE_LIFETIME_MS,
   CANDLE_SLOT_IDS,
   candleSlotNumber,
   isCandleSlotId,
@@ -90,5 +92,12 @@ describe("candle messages", () => {
       expect(candleResultSchema.safeParse({ ok: false, reason }).success).toBe(true);
     }
     expect(candleResultSchema.safeParse({ ok: false, reason: "nope" }).success).toBe(false);
+  });
+});
+
+describe("candle lifetime", () => {
+  it("is really 24 hours (Spec 28 task 3)", () => {
+    expect(CANDLE_LIFETIME_HOURS).toBe(24);
+    expect(CANDLE_LIFETIME_MS).toBe(86_400_000);
   });
 });

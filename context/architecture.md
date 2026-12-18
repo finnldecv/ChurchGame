@@ -146,6 +146,14 @@
   pray/delete 1/s burst 5 per guest. **Paging:** newest first, opaque cursor of `(createdAt, id)`, page size 20. Logs hold ids
   and status only. Tests: `prayerService.test.ts`, `api/prayerWall.test.ts`, `api/requireGuest.test.ts`, `app.test.ts` (CORS
   preflight), `prayerStore.prisma.test.ts` (runs with `DATABASE_URL`).
+- **Ambient audio (Spec 28).** Client only, no connection. `game/audio/`: `audioEngine.ts` wraps Howler (final gain = master x group
+  (music or effects) x cue base gain, 0 when muted; `finalGain` in `settings/audioSettings.ts`), `synth.ts` generates placeholder
+  pads, footsteps and a candle crackle as WAV blob URLs (technical placeholders, not music), `audioManifest.ts` lists the cues (a
+  `file` source can replace a `synth` one later, from `public/assets/audio/`). `AudioDirector` (mounted in `World`) runs only while
+  `connected`: it creates the engine after the join and disposes it when the connection drops or ends. It reads `getState()` on three
+  timers (500 ms area music with a 1 m hysteresis and a 1.5 s cross-fade, 20 Hz footsteps from `playerStore.animation`, 100 ms candle
+  crackle from `candleStore` and `CANDLE_SLOTS`, radius `CANDLE_CRACKLE_RADIUS` 8 m) and writes no store. A hidden tab mutes Howler.
+  Music is built per area on first entry. At most 4 footstep voices. The Audio tab plays a sample after a slider is released.
 - **Daily verse (Spec 27).** `GET /api/verse/today?language=` (path, `DEFAULT_VERSE_LANGUAGE` `"en"` and the rotation in
   `shared/verse.ts`). Public and read-only (no token), 60 requests/min per IP. Response `{ data: { date, language, reference,
   text } }`; errors `400 VALIDATION_ERROR` (language must match `^[a-z]{2}(-[A-Z]{2})?$`, no other parameter), `404 NOT_FOUND`
@@ -280,7 +288,8 @@
 - **Browser localStorage**: Guest token, avatar draft, graphics/audio
   settings, muted/blocked list for guests. Keys in use: `church.guestToken`, `church.displayName`,
   `church.blockList` (`{ v: 1, entries }`, Spec 17) and `church.avatar` (`{ v: 1, bodyPreset,
-  outfitColor }`, Spec 21; key constant `AVATAR_STORAGE_KEY` in `shared`). Every value is
+  outfitColor }`, Spec 21; key constant `AVATAR_STORAGE_KEY` in `shared`), `church.audio` (`{ v: 1, master, music, effects,
+  muted }`, Spec 28; `AUDIO_STORAGE_KEY` in `shared`, saved 300 ms after the last change). Every value is
   zod-checked on read and a broken or blocked storage never stops play. The avatar record is read
   field by field (a stale color keeps a valid body) and falls back to `DEFAULT_AVATAR`; it is
   written by `net/avatarChoice.ts` only after a join the server accepted, never on every click.

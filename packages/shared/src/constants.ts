@@ -122,3 +122,10 @@ export const SEAT_EXIT_DISTANCE = 1.0;
 /** `sit` and `stand` share one limiter per client: messages per second (sustained), and the burst. */
 export const SIT_RATE_LIMIT_PER_SECOND = 2;
 export const SIT_RATE_LIMIT_BURST = 3;
+
+// Audio (Spec 28).
+
+/** localStorage key that holds the volume settings. */
+export const AUDIO_STORAGE_KEY = "church.audio";
+/** Distance in m beyond which a lit candle is silent. The crackle fades from 1 to 0 over it. */
+export const CANDLE_CRACKLE_RADIUS = 8;

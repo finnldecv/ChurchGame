@@ -45,6 +45,9 @@
 - Zustand: one store per concern (settings, chat, player, connection). Use
   selectors to avoid re-renders.
 - Dispose of anything created manually (textures, render targets) on unmount.
+- Code that must react over time but is not a render concern (audio, periodic checks) runs on a timer
+  in a `useEffect` and reads stores with `getState()`; it writes no store and is cleared on unmount.
+  Sound lives in `game/audio/` behind one engine object that never throws into React (Spec 28).
 
 ## Colyseus (server rooms)
 
@@ -98,7 +101,8 @@
 - Anything read from localStorage is untrusted: parse it with zod at the boundary, check each
   field on its own when a stale value should not discard the rest, never throw, and treat a
   failed write as non-fatal (warn once and carry on).
-- Seed data (verses, test users) lives in `prisma/seed.ts`.
+- Seed data (verses, test users) lives in `prisma/seed.ts`. `npm run db:seed` generates the Prisma client first, so it
+  works in a fresh clone after `db:deploy`.
 
 ## 3D Assets
 

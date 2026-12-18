@@ -206,7 +206,8 @@ and a look the server refused resets to the default.
   Announcement banner is pinned until dismissed.
 - **Loading screen:** `--bg-base` background, game title in `--font-serif`,
   gold progress bar, a rotating verse or tip.
-- **Settings:** modal with tabs: Graphics (preset + advanced), Audio, Controls,
+- **Settings:** modal with tabs: Graphics (preset + advanced), Audio (built, Spec 28: "Mute all" checkbox, Master, Music and Effects
+  Radix sliders 0 to 100 in steps of 5, 44 px high, percent shown, a sample plays after release), Controls,
   Safety (blocked players: saved name, mode, Unblock/Unmute, works when they are not in the hall).
 
 ## Icons

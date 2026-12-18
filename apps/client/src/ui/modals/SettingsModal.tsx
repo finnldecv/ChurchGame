@@ -7,6 +7,7 @@ import {
 import { useSettingsStore } from "../../stores/settingsStore";
 import { Modal } from "../components/Modal";
 import { Tabs } from "../components/Tabs";
+import { AudioTab } from "./AudioTab";
 import { SafetyTab } from "./SafetyTab";
 
 function GraphicsTab() {
@@ -68,11 +69,12 @@ export function SettingsModal({ open, onOpenChange, returnFocusRef }: SettingsMo
       onOpenChange={onOpenChange}
       returnFocusRef={returnFocusRef}
       title="Settings"
-      description="Change how the game looks and performs on your device, and manage players you muted or blocked."
+      description="Change how the game looks, sounds and performs on your device, and manage players you muted or blocked."
     >
       <Tabs
         items={[
           { id: "graphics", label: "Graphics", content: <GraphicsTab /> },
+          { id: "audio", label: "Audio", content: <AudioTab /> },
           { id: "safety", label: "Safety", content: <SafetyTab /> },
         ]}
       />

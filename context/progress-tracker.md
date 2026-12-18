@@ -26,7 +26,7 @@ change.
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
   3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
 - Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system), Spec 23 (units 4.3–4.4,
-  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Specs 27–28 are not started. Next: Spec 27 (daily verse). Its seven specs are written
+  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Spec 27 (units 4.13–4.14, daily verse) and Spec 28 (units 4.15–4.17, ambient audio and the Phase 4 verification) is implemented and the scripted verification has run. Phase 4 is complete in code; the remaining hand checks are listed in the Spec 28 entry. Next: the user decides the Phase 4 open questions, then Phase 5. Its seven specs are written
   (`22-spec-interaction-system.md` to `28-spec-ambient-audio-phase-verification.md`, units 4.1–4.17,
   one spec per item of the plan's Phase 4 checklist): 22 interaction system, 23 sit, 24 database
   tables and seed, 25 candle stand, 26 prayer wall, 27 daily verse, 28 ambient audio plus the phase
@@ -903,9 +903,80 @@ change.
   - **Open questions:** translation and licence, languages at launch, UTC versus local day, how many verses before launch (all in
     the Phase 4 list above).
 
+- **Spec 28 — Ambient audio and Phase 4 verification (units 4.15–4.17), implemented and run 2026-12-18.**
+  - **Shared:** `AUDIO_STORAGE_KEY`, `CANDLE_CRACKLE_RADIUS` (8 m).
+  - **Client:** `settings/audioSettings.ts` (defaults 0.8/0.5/0.8, field-by-field zod read, never throws, `finalGain`), `stores/audioStore.ts`
+    (saved 300 ms after the last change), `game/audio/` (`synth.ts`, `audioManifest.ts`, `audioEngine.ts` on Howler, `footstepSchedule.ts`,
+    `crackleGain.ts`, `areaHysteresis.ts`, `directorRules.ts`, `activeEngine.ts`, `AudioDirector.tsx` mounted in `World`),
+    `ui/modals/AudioTab.tsx` and the Audio tab in `SettingsModal`. Packages (exact): `howler` 2.2.4, `@types/howler` 2.2.13,
+    `@radix-ui/react-slider` 1.7.1.
+  - **Sounds:** all synthesized placeholders (pad per area, 2 footsteps per surface, crackle). No audio file was added and
+    `public/assets/**` is untouched. They are not music: no tune or hymn was written.
+  - **Bundle:** Howler is about 36 kB minified, 9.7 kB gzip; the slider about 5 kB gzip. Main JS is 2,105 kB gzip in total.
+  - **Deviations:** the spec says `playerStore.anim`; the real field is `animation`. Music cues are `music:<area>`. A hidden tab uses Howler's
+    global mute while "Mute all" is gain 0, so the two cannot undo each other. A music sample after a slider release only plays when no area
+    music is on (the live music already shows the level).
+  - **Audio checked in a real Chromium (not listened to):** after the join click 6 Howler sounds exist, the context is `running`; with the
+    defaults the chapel pad plays at 0.28 in the courtyard (0.8 x 0.5 x 0.7); at 0.7 m from the lit candles the crackle loop played at 0.162
+    (= 0.4 x 0.8 x 0.6 x (1 - 0.7/8)^2 for that run's settings) and was off far away; "Mute all" set the music to 0 and wrote
+    `church.audio`. Not checked: hearing it, the doorway cross-fade by ear, a background tab, garbage in `church.audio`, stopping the server
+    with the page open. One oddity, not reproduced: during the long browser session `church.audio` once held master 0.4 and music 0 that I
+    never set on purpose; pressing game keys with the settings modal open did not change it afterwards.
+
+- **Phase 4 verification (Spec 28 unit 4.17), run 2026-12-18.** Server on port 2610 against a throwaway Postgres database, script
+  clients over the real Colyseus SDK (tokens minted with the dev secret), one real Chromium for the UI. The two-browser variant of task 1
+  was **not** done: the two players of the "done when" run were script clients, because both browser tabs would share one guest token.
+  1. **Phase "done when" (script A, B + 4 fillers + a late client), with a restart:** A and B got different seats (`...nave-L1:2` and `:3`);
+     the pew's 6 seats were all different; the late client got `sitRejected: full`; B saw A seated. A lit a public candle and B a private
+     one; B saw A's text and A saw B's candle with no text. The server process was **killed and started again**: two new clients saw both
+     candles with the same ids, text and `expiresAt`. A posted a prayer request; B saw it and prayed (`added: true`, count 1); praying again
+     did not count twice (`added: false`); A read count 1 with `mine: true` after the restart too. **All passed.**
+  2. **Races:** 20 and 50 clients sat at once on 4 pews: no duplicate seats (20 of 20 seated; 24 of 50 seated, 26 told full, equal to the free
+     seats). Two clients lighting one slot at once: `{ok:true}` and `{ok:false, reason:"slot_taken"}`. 50 simultaneous prayers over HTTP:
+     29 acks, 21 got `429` from the per-IP limit of 30 writes a minute, counter 29 = acks. (The 50-at-the-database case is the Prisma test.)
+  3. **Expiry:** the live candle's `expiresAt` was 24.000 h ahead; a shared test now fixes `CANDLE_LIFETIME_HOURS` at 24. The going-out
+     itself is covered by the service and room tests with a fake clock (including a second hall). **A dev run with a short lifetime was not
+     done** (there is no such switch and none was added).
+  4. **Privacy and text:** a private intention was searched in the raw bytes of two clients' whole sessions (17,754 bytes): not found. `<img
+     src=x onerror=alert(1)>` as a candle intention (stored, public) and as a prayer request showed as literal text in the wall modal: 0
+     `<img>` elements, no `alert` dialog. As a **name** it cannot be entered at all (names allow letters, digits, space and `- _ ' .`), so
+     "literal" does not apply. The server logs of the whole run (about 900 lines) hold none of the names, intentions or request texts.
+     Muted and blocked owners' candle text is covered by `candleStore.test.ts`, **not tried live**.
+  5. **Numbers** (Chromium, vsync-capped at 100 fps, `Emulation.setCPUThrottlingRate` 6x, a PC and not a phone; the dev pill's draw calls and
+     triangles):
+     | spot | Super light | Balanced | Beautiful |
+     |---|---|---|---|
+     | courtyard (at the prayer wall, welcome board in view) | 26 calls, 1,526 tris, 60 fps at 6x | 50, 2,962, 55 fps | 67, 2,979, 42 fps |
+     | nave, 44 avatars seated | 23, 11,438, 59 fps | 47, 22,690, 44 fps | 64, 22,707, 35 fps |
+     | chapel, 10 candles lit, standing at the stand | 18, 11,378, 80 fps | 42, 22,630, 59 fps | 59, 22,647, 51 fps |
+     Only 10 of 12 candle slots were lit. All idle numbers were 100 fps. **This does not replace a real phone.**
+     Network, per client: 0 B/s idle (a seated crowd of 50 changes nothing), 638 B/s while 5 clients walk together (the other four walking
+     plus the room). Server working set: 119 MB at start, 130 MB before and 91 MB after 150 join/sit/stand/leave cycles (no growth). **Timers
+     were not inspected directly**; the flat memory is the only evidence.
+  6. **Accessibility, by keyboard in the browser:** the prayer wall, candle modal and verse card opened with `E`, kept focus inside while
+     Tab cycled, closed with `Esc`, and were full-width sheets at 375 px with no horizontal scroll; the candle modal's buttons and field are
+     44 px. **Finding:** after `Esc` focus falls to the page body, not back to a control, so "focus returns after every modal" is **not met**
+     (known: the modals unmount the Interact button). Not done: sit by keyboard, the action bar at 375 px, the Audio tab by keyboard, screen reader.
+  7. **Clean install** (the working tree copied without `node_modules` into a new folder): `npm ci`, `db:deploy`, `typecheck`, `lint`,
+     `format:check` (only `CLAUDE.md`), `build` pass; `npm test` 880 passed, 17 skipped without a database and 896 passed, 1 skipped with one.
+     **Finding, fixed:** `db:seed` failed in a clean clone (the Prisma client was not generated yet); `db:seed` now runs `prisma generate` first.
+     Remote CI not yet run.
+  8. **Leftovers:** `TODO(phase-4)` appears nowhere in code (two `TODO(phase-6)` remain, on purpose). The only dev hooks are the earlier
+     `DevStats` and physics debug, both `import.meta.env.DEV`. The verification scripts were deleted.
+  9. **Docs:** `architecture.md`, `ui-context.md`, `code-standards.md` updated; `project-overview.md` already lists the Phase 4 features.
+  10. **Success criteria 4, 5, 6 of `project-overview.md`:** 4 shown (visible to others, survives a restart; the 24 h is by value and tests, not by
+      waiting); 5 shown (post, pray, author sees the count); 6 shown (20 and 50 clients, no duplicate seat).
+  - **Not checked by hand (all of Phase 4):** a second real device or phone; two real browser profiles playing the "done when"; hearing the
+    audio; the doorway cross-fade; a background tab going silent; walking by touch; sit through the UI; candle glow look; a real expiry;
+    the Prisma-less message in the UI; the server stopped with the UI open; the action bar at 375 px.
+  - **Plan proposals** (`docs/project-plan.md` is protected and untouched): tick the Phase 4 checkboxes (see the list above and the open
+    questions); §4.3 `Candle` (`expiresAt`, `ownerKey`, the public intention only) and `seatId` kept apart from `anim`; §4.4 `DailyVerse` with
+    `position` and no foreign keys to `User` for candles, requests and acks until Phase 6; the Prisma item as done in Specs 18 and 24.
+  - **Open questions:** all Phase 4 ones are in the list above, with the default each spec used, ready for the user before Phase 5.
+
 ## In Progress
 
-- Phase 4: Specs 22 to 26 are done; Spec 27 (daily verse, units 4.13–4.14) is next.
+- Phase 4: Specs 22 to 28 are done. The hand checks listed under "Not checked by hand (all of Phase 4)" are open.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
@@ -920,7 +991,7 @@ change.
 3. Phase 3 (social layer): Specs 15–20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
    verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
    listed as "Not checked by hand" in their entries.
-3b. Phase 4 (church interactions): Specs 22 to 27 are done; next Spec 28. Spec 21 unit 3.14 checks are still open.
+3b. Phase 4 (church interactions): Specs 22 to 28 are done; the real phone, two-profile and listening checks remain. Spec 21 unit 3.14 checks are still open.
    Ask the user for the real daily-verse list (`apps/server/prisma/seed-data/verses.json`, Spec 24) early:
    no scripture is written by the assistant.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in

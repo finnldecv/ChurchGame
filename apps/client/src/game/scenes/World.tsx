@@ -3,6 +3,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { FOG_NEAR_RATIO } from "../../settings/graphicsPresets";
 import { MoveTargetMarker } from "../effects/MoveTargetMarker";
+import { AudioDirector } from "../audio/AudioDirector";
 import { Candles } from "../interactables/Candles";
 import { Furniture } from "../interactables/Furniture";
 import { GroundClickTarget } from "../interactables/GroundClickTarget";
@@ -67,6 +68,7 @@ export function World() {
       <Church />
       <Furniture />
       <Candles />
+      <AudioDirector />
       <Player />
       <RemotePlayers />
       <RemoteNameTags />
