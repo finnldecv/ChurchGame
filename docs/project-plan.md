@@ -312,13 +312,13 @@ filtered, and a report shows up in the database.
 
 **Goal:** the things that make this a *church*, not just a chat room.
 
-- [ ] Interaction system: "press E / tap to interact" prompt when close to an interactable
-- [ ] **Sit:** pews and benches with seat slots. The server assigns seats so two people can't sit in one.
-- [ ] **Candle stand:** light a candle in a free slot, add an optional intention, flame + glow effect, expires after 24h, persisted in the DB
-- [ ] **Prayer wall:** post a request (moderation queue or auto-filter), browse requests, "I prayed for this" button with counter, author sees how many people prayed
-- [ ] **Daily verse** on the welcome board (seeded list in the DB, rotating by date)
-- [ ] Ambient audio: background music per area, footsteps, candle crackle, volume settings
-- [ ] Prisma + PostgreSQL set up, with migrations and seed data
+- [x] Interaction system: "press E / tap to interact" prompt when close to an interactable
+- [x] **Sit:** pews and benches with seat slots. The server assigns seats so two people can't sit in one.
+- [x] **Candle stand:** light a candle in a free slot, add an optional intention, flame + glow effect, expires after 24h, persisted in the DB
+- [x] **Prayer wall:** post a request (moderation queue or auto-filter), browse requests, "I prayed for this" button with counter, author sees how many people prayed
+- [x] **Daily verse** on the welcome board (seeded list in the DB, rotating by date)
+- [x] Ambient audio: background music per area, footsteps, candle crackle, volume settings
+- [x] Prisma + PostgreSQL set up, with migrations and seed data
 
 **Done when:** a player can sit with others, light a candle that others see
 (and that is still there after a server restart), and post a prayer request
