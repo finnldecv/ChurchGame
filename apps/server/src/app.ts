@@ -3,8 +3,10 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { API_ERROR_CODE, HEALTH_PATH } from "@church/shared";
 import { createGuestRouter } from "./api/guest";
 import { createPrayerWallRouter } from "./api/prayerWall";
+import { createVerseRouter } from "./api/verse";
 import { config } from "./config";
 import { prayerWall } from "./services/prayerWall";
+import { verses } from "./services/verses";
 
 export function createApp() {
   const app = express();
@@ -17,6 +19,7 @@ export function createApp() {
 
   app.use(createGuestRouter({ secret: config.GUEST_TOKEN_SECRET }));
   app.use(createPrayerWallRouter({ secret: config.GUEST_TOKEN_SECRET, service: prayerWall }));
+  app.use(createVerseRouter({ service: verses }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });

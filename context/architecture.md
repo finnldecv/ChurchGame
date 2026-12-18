@@ -146,6 +146,18 @@
   pray/delete 1/s burst 5 per guest. **Paging:** newest first, opaque cursor of `(createdAt, id)`, page size 20. Logs hold ids
   and status only. Tests: `prayerService.test.ts`, `api/prayerWall.test.ts`, `api/requireGuest.test.ts`, `app.test.ts` (CORS
   preflight), `prayerStore.prisma.test.ts` (runs with `DATABASE_URL`).
+- **Daily verse (Spec 27).** `GET /api/verse/today?language=` (path, `DEFAULT_VERSE_LANGUAGE` `"en"` and the rotation in
+  `shared/verse.ts`). Public and read-only (no token), 60 requests/min per IP. Response `{ data: { date, language, reference,
+  text } }`; errors `400 VALIDATION_ERROR` (language must match `^[a-z]{2}(-[A-Z]{2})?$`, no other parameter), `404 NOT_FOUND`
+  (no verses at all), `429 RATE_LIMITED`, `503 UNAVAILABLE` (no database, nothing cached). **Rotation:** `verseIndexFor(dayNumber,
+  count) = dayNumber mod count` with `dayNumber` = whole **UTC** days since 1970-01-01, rows of `DailyVerse` ordered by
+  `position`, so everyone sees the same verse on the same day and it changes at 00:00 UTC (07:00 in Vietnam). A language with no
+  rows falls back to the default language. **Cache:** `services/verseService.ts` keeps each language's list in memory (one
+  in-flight read per language), re-reads it at most every 10 minutes and keeps serving the last good copy when a read fails (next
+  try after 30 s); the chosen verse is remembered per UTC date. All time comes from an injected `now`. Logs hold the language and
+  an error name, never verse text. Client: `net/verseApi.ts` (`ensureTodaysVerse`, once per page load per UTC day, also run after
+  a join), `stores/verseStore.ts`. Tests: `shared/verse.test.ts`, `verseService.test.ts`, `api/verse.test.ts`,
+  `verseStore.prisma.test.ts` (runs with `DATABASE_URL`).
 - **Candles (Spec 25).** Client `lightCandle` `{ slotId, intention?, isPublic? }` (strict schema in
   `shared/candles.ts`: intention trimmed, whitespace collapsed, at most 4 x 140 characters accepted;
   `isPublic` defaults to false and is false when there is no text) → `ChurchRoom.handleLightCandle`: zod →

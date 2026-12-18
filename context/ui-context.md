@@ -183,6 +183,11 @@ and a look the server refused resets to the default.
   Submit (disabled until a choice, "Sending..." while waiting, a 10 s timeout shows "unavailable"). Success
   closes it with the toast "Thanks. Your report was sent."; "already reported" closes with a kind toast;
   other failures show one fixed message in the modal. Focus returns to the row's Report button.
+- **Verse card (Spec 27):** `ui/modals/VerseCard.tsx` (shared `Modal`, `rounded-3xl`, max ~420 px, full-screen sheet under
+  640 px). The modal title "Today's verse" is the small label; the verse is `--font-serif` `text-2xl` in a `blockquote`, the
+  reference below it in muted sans, then a Close button (the corner X also closes; Esc closes). Loading shows three pulsing
+  skeleton lines; failure shows the one fixed line "Today's verse isn't available right now." (`verseText.ts`). Plain text only.
+  Opened by the welcome board action ("Read the verse", `ui/hud/verseAction.ts`).
 - **Prayer wall modal (Spec 26):** `ui/modals/PrayerWallModal.tsx` (shared `Modal` with `size="wide"`, max ~720 px,
   `rounded-3xl`, full-screen sheet under 640 px). Compose box on top (16 px serif textarea, "N left" counter from 250
   characters, note "Your request is shown without your name.", "Post request" disabled when empty or too short, "Posting…"), then

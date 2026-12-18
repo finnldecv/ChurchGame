@@ -880,6 +880,29 @@ change.
   - **Open questions:** all seven are in the Phase 4 list above (author name, live notification, retention, held requests, guest posting,
     moderator queue location).
 
+- **Spec 27 — Daily verse (units 4.13–4.14), implemented 2026-12-18.**
+  - **Shared:** `verse.ts` (`VERSE_PATH`, `DEFAULT_VERSE_LANGUAGE`, `verseIndexFor`, `utcDayNumber`, `utcDateString`, query and
+    response schemas, 60/min/IP limit) + tests (wrap, one verse, never negative, changes exactly at UTC midnight).
+  - **Server:** `services/verseStore.ts` (interface, Prisma read ordered by `position`, in-memory), `verseService.ts` (list cache,
+    10-minute refresh, last good copy kept on a failed read with a 30 s retry, language fallback, injected clock, no text in logs),
+    `verses.ts` (app-wide instance), `api/verse.ts` (public route, per-IP limiter), mounted in `app.ts`.
+  - **Client:** `net/verseApi.ts` (`ensureTodaysVerse`, also called after a join), `stores/verseStore.ts`, `ui/hud/verseAction.ts`
+    (registers `welcomeBoard`), `ui/modals/VerseCard.tsx` + `verseText.ts`, mounted in `App.tsx`.
+  - **Deviations:** the action lives in `ui/hud/verseAction.ts` (same pattern as the candle and prayer wall actions). The card's
+    "Today's verse" label is the shared `Modal` title (serif, like every modal) rather than a separate small sans label; focus
+    lands on the Modal's corner Close button (first focusable), and the bottom Close button is also there. Focus is not returned to
+    the Interact button (same as the other modals). A failed read keeps the old list and retries after 30 s, not on every request.
+  - **Checked:** `npm test` 834 passed, 17 skipped (Prisma tests need `DATABASE_URL`, which was not set in this run, so
+    `verseStore.prisma.test.ts` was **not run**); `typecheck`, `lint`, `build` pass; `format:check` reports only `CLAUDE.md` and
+    `.playwright-mcp` files (not touched).
+  - **Not checked by hand:** `curl` against a seeded database, the Prisma store test, walking to the board in a browser (prompt,
+    `E`, `Esc`), two tabs, a day change in a dev setup, the database stopped, a verse containing `<` and `&` in the UI, the 375 px
+    layout, keyboard-only use. **The real `verses.json` has not arrived**: it still has to be requested from the user (no scripture
+    is written by the assistant), and three consecutive days should be read for sense when it does. Remote CI not yet run.
+  - **Doc updates:** `architecture.md` (Daily verse entry), `ui-context.md` (verse card).
+  - **Open questions:** translation and licence, languages at launch, UTC versus local day, how many verses before launch (all in
+    the Phase 4 list above).
+
 ## In Progress
 
 - Phase 4: Specs 22 to 26 are done; Spec 27 (daily verse, units 4.13â€“4.14) is next.
@@ -897,7 +920,7 @@ change.
 3. Phase 3 (social layer): Specs 15â€“20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
    verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
    listed as "Not checked by hand" in their entries.
-3b. Phase 4 (church interactions): Specs 22 to 26 are done; next Spec 27, then 28. Spec 21 unit 3.14 checks are still open.
+3b. Phase 4 (church interactions): Specs 22 to 27 are done; next Spec 28. Spec 21 unit 3.14 checks are still open.
    Ask the user for the real daily-verse list (`apps/server/prisma/seed-data/verses.json`, Spec 24) early:
    no scripture is written by the assistant.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in

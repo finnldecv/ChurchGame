@@ -30,6 +30,7 @@ import { requestGuestToken } from "./api";
 import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setCandleSend } from "./candleSender";
 import { startCandleMirror, stopCandleMirror } from "./candles";
+import { ensureTodaysVerse } from "./verseApi";
 import { setChatSend } from "./chatSender";
 import { setEmoteSend } from "./emoteSender";
 import { startOwnEmote } from "./ownEmote";
@@ -163,6 +164,8 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
   // The mirror restarts from the fresh state; buffers from before the drop are discarded.
   startRemotePlayers(active);
   startCandleMirror(active);
+  // So the welcome board opens at once. A failure is silent: the card tries again when opened.
+  void ensureTodaysVerse();
   stopOwnEmote?.();
   stopOwnEmote = startOwnEmote(active);
   stopOwnSeat?.();

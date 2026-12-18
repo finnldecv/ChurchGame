@@ -11,18 +11,21 @@ import { useInteractKey } from "./ui/hud/useInteractKey";
 import { useCandleAction } from "./ui/hud/candleAction";
 import { usePrayerWallAction } from "./ui/hud/prayerWallAction";
 import { useSitAction } from "./ui/hud/sitAction";
+import { useVerseAction } from "./ui/hud/verseAction";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { AvatarCreatorModal } from "./ui/modals/AvatarCreatorModal";
 import { CandleModal } from "./ui/modals/CandleModal";
 import { CandleReadCard } from "./ui/modals/CandleReadCard";
 import { PrayerWallModal } from "./ui/modals/PrayerWallModal";
 import { ReportModal } from "./ui/modals/ReportModal";
+import { VerseCard } from "./ui/modals/VerseCard";
 
 export function App() {
   useInteractKey();
   useSitAction();
   useCandleAction();
   usePrayerWallAction();
+  useVerseAction();
 
   useEffect(() => {
     // Joining is a deliberate step (AvatarCreatorModal). The one exception is taking back a place held
@@ -46,6 +49,7 @@ export function App() {
       <CandleModal />
       <CandleReadCard />
       <PrayerWallModal />
+      <VerseCard />
       <Toast />
       <LoadingScreen />
     </main>
