@@ -3,6 +3,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { FOG_NEAR_RATIO } from "../../settings/graphicsPresets";
 import { MoveTargetMarker } from "../effects/MoveTargetMarker";
+import { Candles } from "../interactables/Candles";
 import { Furniture } from "../interactables/Furniture";
 import { GroundClickTarget } from "../interactables/GroundClickTarget";
 import { useNearestInteractable } from "../interactables/useNearestInteractable";
@@ -65,6 +66,7 @@ export function World() {
       <Sky sunPosition={SUN_POSITION} />
       <Church />
       <Furniture />
+      <Candles />
       <Player />
       <RemotePlayers />
       <RemoteNameTags />

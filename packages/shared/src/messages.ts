@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { BLOCK_LIST_MAX, CHAT_MAX_LENGTH, MAX_PLAYERS_PER_ROOM } from "./constants";
+import { CANDLE_FAILURES } from "./candles";
 import { emoteNameSchema } from "./emotes";
 import { PLAYER_ANIMATIONS } from "./movement";
 import { REPORT_FAILURES, reportReasonSchema } from "./report";
 
 /**
- * Message names. Client → server: `move`, `chat`, `emote`, `blockList`, `report`, `sit`, `stand`.
- * Server → client: `positionCorrection`, `chatMessage`, `chatRejected`, `hiddenPlayers`,
- * `reportResult`, `sitRejected`.
+ * Message names. Client → server: `move`, `chat`, `emote`, `blockList`, `report`, `sit`, `stand`,
+ * `lightCandle`. Server → client: `positionCorrection`, `chatMessage`, `chatRejected`,
+ * `hiddenPlayers`, `reportResult`, `sitRejected`, `candleResult`.
  */
 export const MESSAGE = {
   move: "move",
@@ -23,6 +24,8 @@ export const MESSAGE = {
   sit: "sit",
   stand: "stand",
   sitRejected: "sitRejected",
+  lightCandle: "lightCandle",
+  candleResult: "candleResult",
 } as const;
 
 export type MessageName = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -182,3 +185,11 @@ export const sitRejectedSchema = z.object({
 });
 
 export type SitRejected = z.infer<typeof sitRejectedSchema>;
+
+/** Server → the player who tried to light a candle. Success is also visible in `state.candles`. */
+export const candleResultSchema = z.object({
+  ok: z.boolean(),
+  reason: z.enum(CANDLE_FAILURES).optional(),
+});
+
+export type CandleResult = z.infer<typeof candleResultSchema>;

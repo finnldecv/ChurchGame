@@ -110,8 +110,8 @@
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
   `lightCandle`, `report`. They are defined once in `packages/shared`.
 - **Server → client messages:** `positionCorrection`, `chatMessage`, `chatRejected`,
-  `hiddenPlayers`, `reportResult`, `sitRejected`. Implemented client → server so far: `move`, `chat`,
-  `emote`, `blockList`, `report`, `sit`, `stand`. Every one is zod-validated and rate limited (invariant 1); emotes have no
+  `hiddenPlayers`, `reportResult`, `sitRejected`, `candleResult`. Implemented client → server so far: `move`, `chat`,
+  `emote`, `blockList`, `report`, `sit`, `stand`, `lightCandle`. Every one is zod-validated and rate limited (invariant 1); emotes have no
   server → client message (see below).
 - **Emotes (Spec 19).** Client `emote` `{ emote }`, one of `EMOTES` (`wave`, `bow`, `pray`, `kneel`;
   `sit` is Phase 4) → `ChurchRoom.handleEmote`: zod → limiter (2/s, burst 3, dropped silently) → player
@@ -128,6 +128,29 @@
   `anim` is not `idle` or the position is at least `EMOTE_CANCEL_DISTANCE` (0.3 m) from where the
   emote began (`emoteOrigins`); a rejected move never cancels. The client shows an emote pose only
   while the avatar's `anim` is `idle`, so the short gap before the server cancels does not flicker.
+- **Candles (Spec 25).** Client `lightCandle` `{ slotId, intention?, isPublic? }` (strict schema in
+  `shared/candles.ts`: intention trimmed, whitespace collapsed, at most 4 x 140 characters accepted;
+  `isPublic` defaults to false and is false when there is no text) → `ChurchRoom.handleLightCandle`: zod →
+  limiter (0.2/s, burst 2, answers `rate_limited`) → player exists → known `candleSlot` and within
+  `reach + INTERACT_SERVER_SLACK` of the last accepted position (`too_far`) → `services/candleService.light`
+  → `candleResult { ok, reason? }` to the sender only, `reason` in `slot_taken`, `limit_reached`, `too_far`,
+  `unknown_slot`, `rate_limited`, `unavailable`. **World-wide registry:** one app-wide `candleService`
+  (`services/candles.ts`), in memory with PostgreSQL as the record, so it **assumes one server process**
+  (several processes need a database rule "one active candle per slot" and a shared signal). Every room
+  mirrors it into `state.candles` (`Candle { id, slotId, ownerName, ownerKey, intention, expiresAt }`, keyed by
+  slot id): a room subscribes (immediate publish after a successful write) and a `this.clock.setInterval`
+  (30 s) prunes and **reconciles** `state.candles` with `active()`; both are cleared in `onDispose`.
+  **Differs from the plan draft** (`litAt`, no `intention`/`ownerKey`): the client does not need `litAt`; `ownerKey`
+  lets it hide a muted or blocked owner's text. **Privacy (invariant 7):** `Candle.intention` holds the
+  *public* intention only, `""` otherwise; a private one is stored in the `Candle` table and never put in state
+  or any message (a room test scans the state and every message a second client receives). The text is
+  masked by `filterText` before it is stored or sent. **Claiming:** `light` checks slot free and the per-guest
+  limit (3 active, counted over the whole registry by guest id), claims the slot synchronously, then writes, and
+  releases the claim if the write fails; the database is written before rooms are told. **Expiry:**
+  `expiresAt` = lit + 24 h (server clock, UTC); a candle is out at `expiresAt <= now`; rows are never deleted.
+  **Startup:** a room awaits `ready` (3 s at most); with the database down it opens with no candles and the tick
+  retries the load (not sooner than 30 s apart); `light` refuses (`unavailable`) until the saved candles are loaded.
+  Without `DATABASE_URL` lighting answers `unavailable`.
 - **Sit (Spec 23).** `shared/src/seats.ts` derives `SEATS` from the furniture (pews 6 seats, benches 2,
   one seat per 0.55 m of width): `{ id: "seat:<furnitureId>:<n>", furnitureId, x, y (0.45, the seat
   surface), z, rotY (the furniture's front), exitX, exitZ (1.0 m in front, `SEAT_EXIT_DISTANCE`), area }`.

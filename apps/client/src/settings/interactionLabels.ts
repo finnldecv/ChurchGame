@@ -8,6 +8,9 @@ export const INTERACTION_VERBS: Record<InteractableKind, string> = {
   welcomeBoard: "Read the verse",
 };
 
+/** The verb of a taken candle slot whose public intention can be read. */
+export const CANDLE_READ_VERB = "Read the intention";
+
 /** Button text while nothing is in range. */
 export const INTERACT_IDLE_LABEL = "Interact";
 

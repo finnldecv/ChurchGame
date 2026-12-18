@@ -46,6 +46,16 @@ export const FURNITURE_COLORS = {
   welcomeFront: "#8fc1e8",
 } as const;
 
+// Candle visuals (Spec 25). The flame color is the `--accent-candle` token (ui-context.md); three.js
+// materials cannot read CSS variables, so the value is repeated here.
+export const CANDLE_COLORS = {
+  body: "#f2ead8",
+  flame: "#ffc86b",
+  glow: "#ffb347",
+} as const;
+/** The flame color is pushed above 1 and drawn untoned, so the bloom pass (Beautiful) picks it up. */
+export const CANDLE_FLAME_BRIGHTNESS = 1.8;
+
 // Physics
 export const GRAVITY = [0, -9.81, 0] as const;
 export const GROUND_COLLIDER_THICKNESS = 1;

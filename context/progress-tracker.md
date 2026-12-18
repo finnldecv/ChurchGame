@@ -825,10 +825,40 @@ change.
     Remote CI not yet run. Not run: the seed with a real `verses.json` (does not exist yet).
   - **Proposal for `docs/project-plan.md` (protected, not edited):** §4.4 `DailyVerse` has `position` instead of `date`.
   - **Doc updates:** `architecture.md` Storage Model.
+- **Spec 25 — Candle stand (units 4.7–4.9), implemented 2026-12-18.**
+  - **Shared:** `candles.ts` (constants: 24 h, 140 chars, 3 per guest, 0.2/s burst 2, 30 s tick; `CANDLE_FAILURES`;
+    `lightCandleSchema`, strict, private by default), `MESSAGE.lightCandle` and `candleResult`.
+  - **Server:** `candleStore.ts` (interface, Prisma, in-memory), `candleService.ts` (claim before write, write before
+    publish, per-guest limit over the registry, prune, subscribe, `ready` with a 30 s retry), `candles.ts` (app-wide
+    instance), `schema/Candle.ts`, `ChurchState.candles`, `ChurchRoom.handleLightCandle`, `attachCandles` (load with
+    3 s timeout, subscribe, `this.clock` tick, reconcile, detach in `onDispose`). The `Candle` table has no `ownerKey`
+    column: the service derives it from `ownerGuestId` with `deriveUserKey`.
+  - **Client:** `stores/candleStore.ts`, `net/candleSender.ts`, `net/candles.ts` (add/remove events, zod-checked, started in
+    `attach` and after a reconnect), `game/interactables/Candles.tsx` (+ `candleLayout.ts`: 3 instanced meshes, Super light
+    no glow/flicker, Balanced glow + flicker, Beautiful one point light scaled by count), `ui/hud/candleAction.ts`,
+    `CandleModal`, `CandleReadCard`, `candleText.ts`.
+  - **Deviation:** the action is registered in `ui/hud/candleAction.ts` (same pattern as `sitAction.ts`), not inside
+    `interactionActions.ts`. The modal does not return focus to the Interact button (it unmounts while a modal is open);
+    focus goes back to the page.
+  - **Tests:** shared (schema, slots, messages), service (27: limits, simultaneous claim, failed write, expiry boundary,
+    restart, load retry), Prisma store test, room tests (15: other hall, private text in no state/message, masking,
+    limits, range, flood, no database, expiry in every room, restart, dispose leaves nothing), client store/net/text/layout.
+    `npm test` (with `DATABASE_URL`) 706 passed, 1 skipped; `typecheck`, `lint`, `build` pass; `format:check` reports only
+    `CLAUDE.md` and two `.playwright-mcp` files (not touched).
+  - **Checked by hand:** a throwaway script lit a candle on the real Postgres, started a second service ("restart") and got the
+    same candle back; the row had the masked text, `timestamptz` times 24 h apart. The client loads with no console errors.
+  - **Not checked by hand (do with Spec 28 verification):** two browser tabs at the stand (walking, the prompt, the modal at
+    375 px, keyboard-only use, `<b>x</b>` as literal text, mute hiding the text), draw calls and frame rate on the three
+    presets with 12 candles (the design is +3 calls and no per-candle lights, **not measured**), a real server restart with
+    clients attached, the glow look. Remote CI not yet run.
+  - **Doc updates:** `architecture.md` (Candles entry, message lists), `ui-context.md` (candle modal and card).
+  - **Open questions:** candle limit per guest (3 is a guess), world-wide vs per hall (world-wide built), can the owner read
+    their private intention back (no), and what happens when all 12 slots stay full for long. Housekeeping: expired rows are
+    never deleted. One process only (see architecture).
 
 ## In Progress
 
-- Phase 4: Specs 22, 23 and 24 are done; Spec 25 (candle stand, units 4.7–4.9) is next.
+- Phase 4: Specs 22, 23, 24 and 25 are done; Spec 26 (prayer wall, units 4.10–4.12) is next.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
@@ -843,7 +873,7 @@ change.
 3. Phase 3 (social layer): Specs 15–20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
    verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
    listed as "Not checked by hand" in their entries.
-3b. Phase 4 (church interactions): Specs 22, 23 and 24 are done; next Spec 25. Spec 21 unit 3.14 checks are still open.
+3b. Phase 4 (church interactions): Specs 22 to 25 are done; next Spec 26. Spec 21 unit 3.14 checks are still open.
    Ask the user for the real daily-verse list (`apps/server/prisma/seed-data/verses.json`, Spec 24) early:
    no scripture is written by the assistant.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in

@@ -1,6 +1,11 @@
 import { Room, ServerError, matchMaker, type Client, type Delayed } from "@colyseus/core";
 import {
   BLOCK_LIST_MESSAGES_BURST,
+  CANDLE_EXPIRY_CHECK_SECONDS,
+  CANDLE_LOAD_TIMEOUT_MS,
+  CANDLE_RATE_LIMIT_BURST,
+  CANDLE_RATE_LIMIT_PER_SECOND,
+  INTERACT_SERVER_SLACK,
   BLOCK_LIST_MESSAGES_PER_SECOND,
   CHAT_REJECTION_REPLY_INTERVAL_MS,
   EMOTE_DURATION_SECONDS,
@@ -18,6 +23,9 @@ import {
   SIT_RATE_LIMIT_PER_SECOND,
   SPAWN_POINT,
   blockListMessageSchema,
+  distanceToInteractable,
+  interactableById,
+  lightCandleSchema,
   emoteMessageSchema,
   reportMessageSchema,
   CHAT_HISTORY_SIZE,
@@ -32,6 +40,8 @@ import {
   spawnPositionFor,
   standMessageSchema,
   type Avatar,
+  type CandleFailure,
+  type CandleResult,
   type ChatMessage,
   type EmoteName,
   type HiddenPlayers,
@@ -48,6 +58,8 @@ import { verifyGuestToken } from "../services/guestToken";
 import { deliverChat } from "../services/chatDelivery";
 import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
 import { createChatHistory } from "../services/chatHistory";
+import { candles } from "../services/candles";
+import type { CandleService } from "../services/candleService";
 import { reports } from "../services/reports";
 import type { ReportService } from "../services/reportService";
 import { validateMove } from "../services/movementValidator";
@@ -57,6 +69,7 @@ import type { FilterText } from "../services/moderation/textFilter";
 import { createRateLimiter } from "../services/rateLimiter";
 import { assignSeat, shouldReleaseOnMove } from "../services/seatAssignment";
 import { createSeatService, type SeatService } from "../services/seatService";
+import { Candle } from "./schema/Candle";
 import { ChurchState } from "./schema/ChurchState";
 import { lowestFreeHall } from "./hallNumber";
 import { Player } from "./schema/Player";
@@ -87,6 +100,17 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
 
   /** Stores reports. A field so tests can use an in-memory store instead of the database. */
   reportService: ReportService = reports;
+
+  /** The app-wide candle registry. Swap it with `attachCandles` (tests give a room their own). */
+  candleService: CandleService = candles;
+  /** Seconds between expiry checks. A field so tests can use a short tick on `this.clock`. */
+  candleExpiryCheckSeconds = CANDLE_EXPIRY_CHECK_SECONDS;
+  private unsubscribeCandles: (() => void) | undefined;
+  private candleTick: Delayed | undefined;
+  private readonly candleLimiter = createRateLimiter({
+    limitPerSecond: CANDLE_RATE_LIMIT_PER_SECOND,
+    burst: CANDLE_RATE_LIMIT_BURST,
+  });
 
   /** The last delivered chat messages (filtered text), for report excerpts. Memory only. */
   private readonly chatHistory = createChatHistory(CHAT_HISTORY_SIZE);
@@ -144,6 +168,11 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   // The only writer of `state.seats` and `Player.seatId`. Made in `onCreate`, once the state exists.
   private seatService!: SeatService;
 
+  /** True while this room holds a candle subscription or tick. For tests: it must be false once disposed. */
+  get candlesAttached(): boolean {
+    return this.unsubscribeCandles !== undefined || this.candleTick !== undefined;
+  }
+
   /** Live emote timers. For tests: it must be 0 once everyone has left. */
   get liveEmoteTimers(): number {
     return this.emoteTimers.size;
@@ -195,6 +224,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.onMessage(MESSAGE.emote, (client, payload: unknown) => this.handleEmote(client, payload));
     this.onMessage(MESSAGE.sit, (client, payload: unknown) => this.handleSit(client, payload));
     this.onMessage(MESSAGE.stand, (client, payload: unknown) => this.handleStand(client, payload));
+    this.onMessage(MESSAGE.lightCandle, (client, payload: unknown) =>
+      this.handleLightCandle(client, payload),
+    );
     this.onMessage(MESSAGE.report, (client, payload: unknown) =>
       this.handleReport(client, payload),
     );
@@ -204,7 +236,98 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     const hall = await this.pickHall();
     this.state.hall = hall;
     await this.setMetadata({ hall });
+    await this.attachCandles(this.candleService);
     console.info(`room created ${this.roomId} (hall ${hall})`);
+  }
+
+  /**
+   * Starts mirroring a candle service into `state.candles`: waits (at most 3 s) for its saved
+   * candles, subscribes, and checks expiry on `this.clock`. A database that is down does not stop
+   * the room opening: it starts with no candles and the tick keeps asking the service to retry.
+   * Calling it again replaces the service (tests, "restart").
+   */
+  async attachCandles(service: CandleService): Promise<void> {
+    this.detachCandles();
+    this.candleService = service;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      service.ready(),
+      new Promise<void>((resolve) => {
+        timeout = setTimeout(resolve, CANDLE_LOAD_TIMEOUT_MS);
+      }),
+    ]);
+    clearTimeout(timeout);
+    this.reconcileCandles();
+    this.unsubscribeCandles = service.subscribe(() => this.reconcileCandles());
+    this.candleTick = this.clock.setInterval(() => {
+      // Retries a failed load too (the service throttles it); never rejects.
+      void service.ready();
+      service.pruneExpired();
+      this.reconcileCandles();
+    }, this.candleExpiryCheckSeconds * 1000);
+  }
+
+  private detachCandles() {
+    this.unsubscribeCandles?.();
+    this.unsubscribeCandles = undefined;
+    this.candleTick?.clear();
+    this.candleTick = undefined;
+  }
+
+  /** Makes `state.candles` match the registry: adds the missing, removes the gone or replaced. */
+  private reconcileCandles() {
+    const active = this.candleService.active();
+    const wanted = new Map(active.map((candle) => [candle.slotId, candle]));
+    for (const slotId of [...this.state.candles.keys()]) {
+      if (wanted.get(slotId)?.id !== this.state.candles.get(slotId)?.id) {
+        this.state.candles.delete(slotId);
+      }
+    }
+    for (const candle of active) {
+      if (this.state.candles.has(candle.slotId)) continue;
+      const entry = new Candle();
+      entry.id = candle.id;
+      entry.slotId = candle.slotId;
+      entry.ownerName = candle.ownerName;
+      entry.ownerKey = candle.ownerKey;
+      entry.intention = candle.publicIntention;
+      entry.expiresAt = candle.expiresAt;
+      this.state.candles.set(candle.slotId, entry);
+    }
+  }
+
+  /**
+   * validate payload → rate limit → player exists → slot known and in range → candle service →
+   * reply to the sender. The owner, name and time are the server's. The state change reaches every
+   * room through the service's subscription. Never logs the text.
+   */
+  private async handleLightCandle(client: Client, payload: unknown) {
+    const parsed = lightCandleSchema.safeParse(payload);
+    if (!parsed.success) return;
+    const reply = (reason?: CandleFailure) => {
+      const result: CandleResult = reason ? { ok: false, reason } : { ok: true };
+      client.send(MESSAGE.candleResult, result);
+    };
+    if (!this.candleLimiter.allow(client.sessionId)) return reply("rate_limited");
+    const player = this.state.players.get(client.sessionId);
+    const last = this.accepted.get(client.sessionId);
+    const auth = client.auth as { guestId: string } | undefined;
+    if (!player || !last || !auth) return;
+
+    const slot = interactableById(parsed.data.slotId);
+    if (!slot || slot.kind !== "candleSlot") return reply("unknown_slot");
+    if (distanceToInteractable(last.x, last.z, slot) > slot.reach + INTERACT_SERVER_SLACK) {
+      return reply("too_far");
+    }
+
+    const outcome = await this.candleService.light({
+      guestId: auth.guestId,
+      ownerName: player.name,
+      slotId: slot.id,
+      intention: parsed.data.intention,
+      isPublic: parsed.data.isPublic,
+    });
+    reply(outcome.ok ? undefined : outcome.reason);
   }
 
   /**
@@ -566,6 +689,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.blockLists.forget(client.sessionId);
     this.blockListLimiter.forget(client.sessionId);
     this.reportLimiter.forget(client.sessionId);
+    this.candleLimiter.forget(client.sessionId);
     this.sentHidden.delete(client.sessionId);
     this.listed.delete(client.sessionId);
     this.syncHiddenPlayers();
@@ -573,6 +697,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   override onDispose() {
+    this.detachCandles();
     for (const timer of this.emoteTimers.values()) timer.clear();
     this.emoteTimers.clear();
     this.emoteOrigins.clear();

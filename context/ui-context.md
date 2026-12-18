@@ -183,6 +183,14 @@ and a look the server refused resets to the default.
   Submit (disabled until a choice, "Sending..." while waiting, a 10 s timeout shows "unavailable"). Success
   closes it with the toast "Thanks. Your report was sent."; "already reported" closes with a kind toast;
   other failures show one fixed message in the modal. Focus returns to the row's Report button.
+- **Candle modal and read card (Spec 25):** `ui/modals/CandleModal.tsx` (shared `Modal`, full-screen sheet
+  under 640 px, `rounded-3xl` card up to 420 px): "Light a candle", the slot's number, an optional 16 px
+  multi-line intention (counter from 100 of 140 characters), the checkbox "Let other players read it"
+  (unchecked), the line "Private: other players can't see it.", Cancel and "Light the candle"
+  ("Lighting..."; 10 s timeout shows "unavailable"). One fixed friendly line per failure
+  (`ui/modals/candleText.ts`). Focus goes to the field. `CandleReadCard.tsx` shows the owner name and the
+  public text as plain text; a free slot's prompt reads "Light a candle", a taken slot with readable text
+  "Read the intention", otherwise no prompt. A muted or blocked owner's text is never shown.
   Announcement banner is pinned until dismissed.
 - **Loading screen:** `--bg-base` background, game title in `--font-serif`,
   gold progress bar, a rotating verse or tip.

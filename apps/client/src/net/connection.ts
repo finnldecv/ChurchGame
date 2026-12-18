@@ -6,6 +6,7 @@ import {
   MESSAGE,
   ROOM_NAME,
   chatMessageSchema,
+  candleResultSchema,
   chatRejectedSchema,
   hiddenPlayersSchema,
   reportResultSchema,
@@ -17,6 +18,7 @@ import {
 } from "@church/shared";
 import { useAvatarDraftStore } from "../stores/avatarDraftStore";
 import { useBlockListStore } from "../stores/blockListStore";
+import { useCandleStore } from "../stores/candleStore";
 import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
 import { useHiddenPlayersStore } from "../stores/hiddenPlayersStore";
@@ -26,6 +28,8 @@ import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { useReportStore } from "../stores/reportStore";
 import { requestGuestToken } from "./api";
 import { sendBlockList, setBlockListSend } from "./blockListSender";
+import { setCandleSend } from "./candleSender";
+import { startCandleMirror, stopCandleMirror } from "./candles";
 import { setChatSend } from "./chatSender";
 import { setEmoteSend } from "./emoteSender";
 import { startOwnEmote } from "./ownEmote";
@@ -158,6 +162,7 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
   sendBlockList(savedList());
   // The mirror restarts from the fresh state; buffers from before the drop are discarded.
   startRemotePlayers(active);
+  startCandleMirror(active);
   stopOwnEmote?.();
   stopOwnEmote = startOwnEmote(active);
   stopOwnSeat?.();
@@ -205,6 +210,12 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     showToast(SIT_REJECTED_MESSAGES[rejected.data.reason]);
   });
   useReportStore.getState().close();
+  useCandleStore.getState().close();
+  setCandleSend((message) => active.send(MESSAGE.lightCandle, message));
+  active.onMessage(MESSAGE.candleResult, (payload: unknown) => {
+    const result = candleResultSchema.safeParse(payload);
+    if (result.success) useCandleStore.getState().receive(result.data);
+  });
   setReportSend((targetId, reason) => active.send(MESSAGE.report, { targetId, reason }));
   active.onMessage(MESSAGE.reportResult, (payload: unknown) => {
     const result = reportResultSchema.safeParse(payload);
@@ -260,8 +271,10 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     stopOwnSeat = undefined;
     setBlockListSend(undefined);
     setReportSend(undefined);
+    setCandleSend(undefined);
     useReportStore.getState().close();
     stopRemotePlayers();
+    stopCandleMirror();
     useHiddenPlayersStore.getState().clear();
     usePlayerStore.getState().setSpawn(null);
     usePlayerStore.getState().setCorrection(null);
@@ -284,6 +297,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   sender.expectPose(spawn, teleport);
   setActiveSender(sender);
   startRemotePlayers(active);
+  startCandleMirror(active);
   // Always sent, even when empty: the reply tells us who has blocked us.
   sendBlockList(savedList());
   useConnectionStore
@@ -389,8 +403,10 @@ export async function leaveChurch(): Promise<void> {
   stopOwnSeat = undefined;
   setBlockListSend(undefined);
   setReportSend(undefined);
+  setCandleSend(undefined);
   useReportStore.getState().close();
   stopRemotePlayers();
+  stopCandleMirror();
   useHiddenPlayersStore.getState().clear();
   clearReconnectToken();
   if (current) await current.leave();
