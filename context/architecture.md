@@ -128,6 +128,24 @@
   `anim` is not `idle` or the position is at least `EMOTE_CANCEL_DISTANCE` (0.3 m) from where the
   emote began (`emoteOrigins`); a rejected move never cancels. The client shows an emote pose only
   while the avatar's `anim` is `idle`, so the short gap before the server cancels does not flicker.
+- **Prayer wall (Spec 26).** REST, not a room message. Routes (paths in `shared/prayerWall.ts`):
+  `GET /api/prayer-requests?cursor&limit`, `POST /api/prayer-requests` `{ text }`, `POST /api/prayer-requests/:id/pray`,
+  `DELETE /api/prayer-requests/:id`. **Auth:** `Authorization: Bearer <guest token>`, checked by `api/requireGuest.ts`
+  with the Spec 10 verifier (sets `req.guestId`; `401 UNAUTHORIZED`; `TODO(phase-6)` ban check). Responses are
+  `{ data }` or `{ error: { code, message } }` with fixed friendly messages; codes `UNAUTHORIZED` 401, `VALIDATION_ERROR` 400,
+  `RATE_LIMITED` 429, `NOT_FOUND` 404, `OWN_REQUEST` 409, `UNAVAILABLE` 503 (no database). `app.ts` also turns a malformed
+  JSON body into a 400 in that shape. **Order in each write route:** per-IP limiter (30 writes/min over all write routes) →
+  auth → zod → `services/prayerService`. **Moderation (invariant 2):** text is trimmed, whitespace collapsed, 3–300 code points,
+  then `filterText`; the *stored* text is the filtered one; flagged → status `pending`, else `approved`. Nothing is refused for a
+  flagged word. `rejected` exists but nothing sets it until Phase 7. **Who sees what:** everyone sees `approved`; the author also
+  sees their own `pending` (item carries `status` only for the author); `rejected` is seen by nobody. Items have **no author
+  name or id**; `mine`/`prayedByMe` are computed per viewer. **Pray:** others' `approved` requests only; own is `OWN_REQUEST`;
+  held, rejected or unknown are `NOT_FOUND`; one transaction inserts the `PrayerAck` (`createMany skipDuplicates`) and
+  increments `prayedCount` in SQL; a repeat returns `added: false` with the same count. **Delete:** author only, others get
+  `NOT_FOUND`; the cascade removes acks. **Limits:** 3 posts per guest per 24 h (counted in the database) and 1 per 10 s per guest,
+  pray/delete 1/s burst 5 per guest. **Paging:** newest first, opaque cursor of `(createdAt, id)`, page size 20. Logs hold ids
+  and status only. Tests: `prayerService.test.ts`, `api/prayerWall.test.ts`, `api/requireGuest.test.ts`, `app.test.ts` (CORS
+  preflight), `prayerStore.prisma.test.ts` (runs with `DATABASE_URL`).
 - **Candles (Spec 25).** Client `lightCandle` `{ slotId, intention?, isPublic? }` (strict schema in
   `shared/candles.ts`: intention trimmed, whitespace collapsed, at most 4 x 140 characters accepted;
   `isPublic` defaults to false and is false when there is no text) → `ChurchRoom.handleLightCandle`: zod →

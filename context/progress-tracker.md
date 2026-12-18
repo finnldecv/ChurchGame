@@ -26,7 +26,7 @@ change.
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
   3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
 - Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system), Spec 23 (units 4.3–4.4,
-  sit) and Spec 24 (units 4.5–4.6, database tables and seed) are implemented** (2026-12-17/18); Specs 25–28 are not started. Next: Spec 25 (candle stand). Its seven specs are written
+  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Specs 27–28 are not started. Next: Spec 27 (daily verse). Its seven specs are written
   (`22-spec-interaction-system.md` to `28-spec-ambient-audio-phase-verification.md`, units 4.1–4.17,
   one spec per item of the plan's Phase 4 checklist): 22 interaction system, 23 sit, 24 database
   tables and seed, 25 candle stand, 26 prayer wall, 27 daily verse, 28 ambient audio plus the phase
@@ -856,9 +856,33 @@ change.
     their private intention back (no), and what happens when all 12 slots stay full for long. Housekeeping: expired rows are
     never deleted. One process only (see architecture).
 
+- **Spec 26 — Prayer wall (units 4.10–4.12), implemented 2026-12-18.**
+  - **Shared:** `prayerWall.ts` (paths, limits, statuses, `postPrayerRequestSchema` strict, list query, item and response schemas),
+    `API_ERROR_CODE` gained `UNAUTHORIZED`, `VALIDATION_ERROR`, `OWN_REQUEST`, `UNAVAILABLE`.
+  - **Server:** `api/requireGuest.ts`, `api/prayerWall.ts` (4 routes, per-IP limiter), `services/prayerStore.ts` (interface, Prisma,
+    in-memory), `prayerService.ts`, `prayerWall.ts` (app-wide instance), `app.ts` mounts the router and now has a JSON error handler.
+    Pray is one transaction (`createMany skipDuplicates` + SQL increment).
+  - **Client:** `net/prayerApi.ts` (`request` exported from `net/api.ts`), `stores/prayerWallStore.ts` (ticketed loads, no duplicates
+    when a refresh overlaps a post), `PrayerWallModal`, `PrayerRequestCard`, `prayerText.ts`, `ui/hud/prayerWallAction.ts`. The shared
+    `Modal` got a `size="wide"` option.
+  - **Deviations:** the action is registered in `ui/hud/prayerWallAction.ts` (same pattern as `candleAction.ts`), not inside
+    `interactionActions.ts`. Whitespace is collapsed (also line breaks) as the spec says, so a request is one paragraph; `pre-wrap` is still set.
+  - **Checked:** `npm test` (with `DATABASE_URL`) 807 passed, 1 skipped; `typecheck`, `lint`, `build` pass; `format:check` reports only
+    `CLAUDE.md` and `.playwright-mcp` files (not touched). Prisma test (8) passes on the local Postgres, including 50 guests praying at
+    once = 50 acks and counter 50, one guest 20 times = 1, cascade on delete. `curl` with three guests followed the 4.10/4.11 script
+    (mask and hold, 409, 404, 429 interval, counts 1 then 2, delete); logs hold no request text. In a real browser (5173 to 2599) the
+    CORS preflight with `Authorization` passed with no change to `cors()`, a post appeared as "Yours", `<b>x</b>` showed literally, and at
+    375 px the modal was a full sheet with a 16 px field, 44 px buttons and no horizontal scroll. No console errors.
+  - **Not checked by hand:** two real profiles walking to the wall (the modal was opened through the store), the fourth post in a day
+    through the UI (covered by tests), keyboard-only pass and Esc, no-database message in the UI, server restart with the UI open.
+    The check left two test requests in the local dev database. Remote CI not yet run.
+  - **Doc updates:** `architecture.md` (Prayer wall entry), `ui-context.md` (prayer wall modal).
+  - **Open questions:** all seven are in the Phase 4 list above (author name, live notification, retention, held requests, guest posting,
+    moderator queue location).
+
 ## In Progress
 
-- Phase 4: Specs 22, 23, 24 and 25 are done; Spec 26 (prayer wall, units 4.10–4.12) is next.
+- Phase 4: Specs 22 to 26 are done; Spec 27 (daily verse, units 4.13–4.14) is next.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
@@ -873,7 +897,7 @@ change.
 3. Phase 3 (social layer): Specs 15–20 and Spec 21 unit 3.13 are done. Do Spec 21 unit 3.14 (phase
    verification, doc updates, proposals for `docs/project-plan.md`). Also run the Spec 20 and 21 hand checks
    listed as "Not checked by hand" in their entries.
-3b. Phase 4 (church interactions): Specs 22 to 25 are done; next Spec 26. Spec 21 unit 3.14 checks are still open.
+3b. Phase 4 (church interactions): Specs 22 to 26 are done; next Spec 27, then 28. Spec 21 unit 3.14 checks are still open.
    Ask the user for the real daily-verse list (`apps/server/prisma/seed-data/verses.json`, Spec 24) early:
    no scripture is written by the assistant.
 4. Housekeeping: propose ticking the Phase 0 and Phase 1 checkboxes in

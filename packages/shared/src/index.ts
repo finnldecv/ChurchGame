@@ -13,3 +13,4 @@ export * from "./furniture";
 export * from "./interactables";
 export * from "./seats";
 export * from "./candles";
+export * from "./prayerWall";

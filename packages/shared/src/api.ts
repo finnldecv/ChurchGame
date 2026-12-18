@@ -7,7 +7,15 @@ export const GUEST_PATH = "/api/guest";
 export const API_ERROR_CODE = {
   rateLimited: "RATE_LIMITED",
   notFound: "NOT_FOUND",
+  unauthorized: "UNAUTHORIZED",
+  validationError: "VALIDATION_ERROR",
+  /** The caller tried to pray for their own prayer request. */
+  ownRequest: "OWN_REQUEST",
+  /** There is no database to answer with. */
+  unavailable: "UNAVAILABLE",
 } as const;
+
+export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 
 /** Reason sent by the room when it refuses a join because of the token. */
 export const INVALID_TOKEN_MESSAGE = "invalid_token";

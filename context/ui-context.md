@@ -183,6 +183,13 @@ and a look the server refused resets to the default.
   Submit (disabled until a choice, "Sending..." while waiting, a 10 s timeout shows "unavailable"). Success
   closes it with the toast "Thanks. Your report was sent."; "already reported" closes with a kind toast;
   other failures show one fixed message in the modal. Focus returns to the row's Report button.
+- **Prayer wall modal (Spec 26):** `ui/modals/PrayerWallModal.tsx` (shared `Modal` with `size="wide"`, max ~720 px,
+  `rounded-3xl`, full-screen sheet under 640 px). Compose box on top (16 px serif textarea, "N left" counter from 250
+  characters, note "Your request is shown without your name.", "Post request" disabled when empty or too short, "Posting…"), then
+  Refresh and the list of `PrayerRequestCard`s (`rounded-2xl`, `--font-serif` text, `pre-wrap`, "N prayed", 44 px "I prayed for
+  this" button that becomes a pressed, disabled "You prayed" with `aria-pressed`). Your own cards say "Yours", show a
+  "Waiting for review" badge when held, and have Delete with an inline "Delete this request?" confirm. "Load more" pages. Loading,
+  empty and error states use fixed lines from `prayerText.ts`. Fetched on open and on Refresh, no timer.
 - **Candle modal and read card (Spec 25):** `ui/modals/CandleModal.tsx` (shared `Modal`, full-screen sheet
   under 640 px, `rounded-3xl` card up to 420 px): "Light a candle", the slot's number, an optional 16 px
   multi-line intention (counter from 100 of 140 characters), the checkbox "Let other players read it"

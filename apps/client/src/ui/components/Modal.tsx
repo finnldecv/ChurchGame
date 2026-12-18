@@ -16,6 +16,8 @@ interface ModalProps {
    * nothing: only the owner can close it by changing `open`.
    */
   dismissible?: boolean;
+  /** "wide" is for content such as the prayer wall: up to ~720px from 640px up, scrolling inside. Default "default". */
+  size?: "default" | "wide";
   children: ReactNode;
 }
 
@@ -26,6 +28,7 @@ export function Modal({
   description,
   returnFocusRef,
   dismissible = true,
+  size = "default",
   children,
 }: ModalProps) {
   // No interaction prompt behind an open modal.
@@ -45,7 +48,7 @@ export function Modal({
             event.preventDefault();
             returnFocusRef.current.focus();
           }}
-          className="bg-bg-surface text-text-primary fixed inset-0 z-30 flex flex-col overflow-y-auto p-6 shadow-xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-105 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
+          className={`bg-bg-surface text-text-primary fixed inset-0 z-30 flex flex-col overflow-y-auto p-6 shadow-xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl ${size === "wide" ? "sm:max-h-[90dvh] sm:max-w-180" : "sm:max-w-105"}`}
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>

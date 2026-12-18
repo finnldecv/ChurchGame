@@ -1,8 +1,10 @@
 import cors from "cors";
-import express from "express";
-import { HEALTH_PATH } from "@church/shared";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { API_ERROR_CODE, HEALTH_PATH } from "@church/shared";
 import { createGuestRouter } from "./api/guest";
+import { createPrayerWallRouter } from "./api/prayerWall";
 import { config } from "./config";
+import { prayerWall } from "./services/prayerWall";
 
 export function createApp() {
   const app = express();
@@ -14,9 +16,25 @@ export function createApp() {
   });
 
   app.use(createGuestRouter({ secret: config.GUEST_TOKEN_SECRET }));
+  app.use(createPrayerWallRouter({ secret: config.GUEST_TOKEN_SECRET, service: prayerWall }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });
+  });
+
+  // Keeps every failure in the `{ error }` shape: a malformed or oversized JSON body, or a bug.
+  // Express recognises an error handler by its four parameters, so `_next` must stay.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status = (error as { status?: unknown } | null)?.status;
+    if (status === 400 || status === 413) {
+      res.status(400).json({
+        error: { code: API_ERROR_CODE.validationError, message: "That request wasn't understood." },
+      });
+      return;
+    }
+    console.error(`request failed (${error instanceof Error ? error.name : "error"})`);
+    res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong." } });
   });
 
   return app;
