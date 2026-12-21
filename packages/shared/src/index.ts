@@ -15,3 +15,5 @@ export * from "./seats";
 export * from "./candles";
 export * from "./prayerWall";
 export * from "./verse";
+export * from "./assetManifest";
+export * from "./decor";

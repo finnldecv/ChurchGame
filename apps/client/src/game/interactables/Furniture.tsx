@@ -1,50 +1,51 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { useLayoutEffect, useRef } from "react";
-import { Color, Euler, Matrix4, Quaternion, Vector3, type InstancedMesh } from "three";
-import { BOX_GEOMETRY, greyboxMaterial } from "../scenes/greyboxShared";
-import { FURNITURE_COLORS } from "../scenes/palette";
-import { FURNITURE_COLLIDERS, FURNITURE_PARTS } from "./furnitureParts";
-
-// White, so each instance's own color is shown unchanged.
-const material = greyboxMaterial(FURNITURE_COLORS.instanceBase);
+import { useMemo } from "react";
+import { PROP_TYPES, propAssetName } from "../assets/assetNames";
+import { InstancedModel } from "../assets/InstancedModel";
+import { ModelSlot } from "../assets/ModelSlot";
+import { useAssetStore } from "../../stores/assetStore";
+import { GreyInstances } from "./GreyInstances";
+import {
+  FURNITURE_COLLIDERS,
+  FURNITURE_PARTS,
+  partsOfProp,
+  propPlacements,
+} from "./furnitureParts";
 
 /**
- * The shared furniture layout as grey boxes. Every part (pews, benches, the candle stand and its
- * holders, the boards) is one instance of one unit box with its own color: one draw call, plus
- * one in the shadow pass. The matrices are written once, so nothing runs per frame. No lights.
+ * The shared furniture layout. A prop type that has a model in the manifest is drawn from it,
+ * one instanced mesh per model mesh (Spec 30); the grey-box shows while it loads and stays if it
+ * fails. Every other type is part of one instanced grey-box mesh (Spec 22): one draw call, plus one
+ * in the shadow pass. Colliders always come from the shared footprints, never from a model. No lights.
  */
 export function Furniture() {
-  const meshRef = useRef<InstancedMesh>(null);
+  const manifest = useAssetStore((state) => state.manifest);
+  const modelKey = PROP_TYPES.filter((type) => manifest?.assets[propAssetName(type)]).join(",");
 
-  useLayoutEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    const matrix = new Matrix4();
-    const position = new Vector3();
-    const rotation = new Quaternion();
-    const euler = new Euler();
-    const scale = new Vector3();
-    const color = new Color();
-    FURNITURE_PARTS.forEach((part, index) => {
-      position.set(...part.position);
-      rotation.setFromEuler(euler.set(0, part.rotY, 0));
-      scale.set(...part.size);
-      mesh.setMatrixAt(index, matrix.compose(position, rotation, scale));
-      mesh.setColorAt(index, color.set(part.color));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, []);
+  const modelTypes = useMemo(
+    () => PROP_TYPES.filter((type) => modelKey.split(",").includes(type)),
+    [modelKey],
+  );
+  const greyParts = useMemo(
+    () =>
+      modelTypes.length === 0
+        ? FURNITURE_PARTS
+        : FURNITURE_PARTS.filter((part) => !modelTypes.includes(part.prop)),
+    [modelTypes],
+  );
 
   return (
     <>
-      <instancedMesh
-        ref={meshRef}
-        args={[BOX_GEOMETRY, material, FURNITURE_PARTS.length]}
-        castShadow
-        receiveShadow
-      />
+      <GreyInstances parts={greyParts} />
+      {modelTypes.map((type) => (
+        <ModelSlot
+          key={type}
+          name={propAssetName(type)}
+          fallback={<GreyInstances parts={partsOfProp(type)} />}
+        >
+          {({ scene }) => <InstancedModel scene={scene} placements={propPlacements(type)} />}
+        </ModelSlot>
+      ))}
       <RigidBody type="fixed" colliders={false}>
         {FURNITURE_COLLIDERS.map((collider) => (
           <CuboidCollider

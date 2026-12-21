@@ -182,3 +182,15 @@ blended over the backdrop shown.
 
 The test pins the failing set, so applying a fix (and emptying `PROPOSED_FIXES`) or any new failure
 shows up in `npm test`.
+
+## 12. Model contract (Spec 30)
+
+- Areas: `area-courtyard|nave|chapel|garden.glb`, origin at the area center, floor at y = 0. Name the floor
+  mesh `floor`: its edges must match the area rectangle in `world.ts` within 5 cm. Walls may reach 25 cm past it.
+- Props: `prop-pew|bench|candle-stand|welcome-board|prop-prayer-wall.glb`, pivot at the footprint center on the floor,
+  facing +Z, half width and half depth within 10 cm of `furniture.ts`. Pews and benches contain an empty node named
+  `seat_surface` at the height `SEAT_SURFACE_HEIGHT` (0.45 m, within 3 cm).
+- Decor: `decor-fountain|tree|lantern|planter|flower-bed|altar.glb`, pivot centered on the floor. Cuboid kinds
+  (planter, flower bed, altar) also match their footprint in `decor.ts`.
+- Interior areas (nave, chapel) carry a second UV set (`TEXCOORD_1`) and one 1024 lightmap (KTX2) listed in the manifest.
+- `*_collider` meshes are ignored (hidden); colliders come from `shared`.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useProgress } from "@react-three/drei";
+import { isInitialAssetPending, useAssetStore } from "../stores/assetStore";
 import { useSceneStore } from "../stores/sceneStore";
 import { LOADING_TIPS } from "./loadingTips";
 import { isLoadingVisible } from "./loadingState";
@@ -9,7 +10,11 @@ const TIP_INTERVAL_MS = 4000;
 export function LoadingScreen() {
   const ready = useSceneStore((state) => state.ready);
   const { active, progress } = useProgress();
-  const visible = isLoadingVisible(ready, active, progress);
+  // Only the courtyard (the initial asset group) counts: later areas stream in after the join.
+  const assetsPending = useAssetStore((state) =>
+    isInitialAssetPending(state.manifest, state.settled),
+  );
+  const visible = isLoadingVisible(ready, active, progress, assetsPending);
 
   const [mounted, setMounted] = useState(true);
   const [tipIndex, setTipIndex] = useState(0);
@@ -25,7 +30,7 @@ export function LoadingScreen() {
   if (!mounted) return null;
 
   // With no assets, progress stays 0 until ready, so show a full bar once ready.
-  const shown = Math.round(ready && !active ? 100 : progress);
+  const shown = Math.round(ready && !active && !assetsPending ? 100 : progress);
 
   return (
     <div

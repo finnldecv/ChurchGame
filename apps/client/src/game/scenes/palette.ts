@@ -73,6 +73,16 @@ export const FURNITURE_COLORS = {
   instanceBase: "#FFFFFF",
 } as const;
 
+/** Grey-box stand-ins for the decor (Spec 30), drawn when a decor model is not there. */
+export const DECOR_COLORS = {
+  fountain: PALETTE.stoneLow,
+  tree: PALETTE.leafGreen,
+  lantern: PALETTE.goldPale,
+  planter: PALETTE.woodDark,
+  "flower-bed": PALETTE.roseDust,
+  altar: PALETTE.stoneAltar,
+} as const;
+
 /** Candle visuals (Spec 25). The flame is the `--accent-candle` token. */
 export const CANDLE_COLORS = {
   body: PALETTE.candleBody,

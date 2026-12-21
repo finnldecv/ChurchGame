@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "assets:fit": "tsx tools/asset-pipeline/fit-check.ts",
     "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w @church/server\" \"npm run dev -w @church/client\"",
     "build": "npm run build --workspaces --if-present"
   },

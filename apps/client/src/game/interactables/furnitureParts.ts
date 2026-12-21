@@ -10,6 +10,7 @@ import {
   candleSlotLocal,
   type FurnitureBox,
 } from "@church/shared";
+import type { PropType } from "../assets/assetNames";
 import { FURNITURE_COLORS } from "../scenes/palette";
 
 // Grey-box shapes for the shared furniture layout (Spec 22). Pure data: `Furniture.tsx` turns it
@@ -17,6 +18,8 @@ import { FURNITURE_COLORS } from "../scenes/palette";
 
 export interface FurniturePart {
   key: string;
+  /** The prop type this part belongs to: when its model is drawn, the part is not. */
+  prop: PropType;
   position: readonly [number, number, number];
   rotY: number;
   size: readonly [number, number, number];
@@ -46,6 +49,15 @@ export const BENCH_COLLIDER_HEIGHT = PEW_SEAT_HEIGHT + BENCH_BACK_HEIGHT;
 export const STAND_COLLIDER_HEIGHT = STAND_HEIGHT;
 export const BOARD_COLLIDER_HEIGHT = BOARD_HEIGHT;
 
+/** The prop type of a footprint, from the stable id prefix (`pew:`, `bench:`, ...). */
+export function propTypeOf(furnitureId: string): PropType {
+  if (furnitureId.startsWith("pew:")) return "pew";
+  if (furnitureId.startsWith("bench:")) return "bench";
+  if (furnitureId.startsWith("stand:")) return "candle-stand";
+  if (furnitureId.startsWith("wall:")) return "prayer-wall";
+  return "welcome-board";
+}
+
 /** A part placed by its local offset (u along the footprint's width, v along its depth). */
 function place(
   box: FurnitureBox,
@@ -60,6 +72,7 @@ function place(
   const sin = Math.sin(box.rotY);
   return {
     key: `${box.id}#${name}`,
+    prop: propTypeOf(box.id),
     // The rotation three.js applies to a mesh with `rotation.y = rotY`.
     position: [box.x + u * cos + v * sin, y, box.z - u * sin + v * cos],
     rotY: box.rotY,
@@ -174,3 +187,28 @@ export const FURNITURE_COLLIDERS: readonly FurnitureCollider[] = FURNITURE_FOOTP
     halfExtents: [box.halfWidth, height / 2, box.halfDepth],
   };
 });
+
+const PLACEMENTS: Record<PropType, readonly FurnitureBox[]> = {
+  pew: PEWS,
+  bench: BENCHES,
+  "candle-stand": [CANDLE_STAND],
+  "welcome-board": [WELCOME_BOARD],
+  "prayer-wall": [PRAYER_WALL],
+};
+
+/** Where each copy of a prop's model stands: the shared footprints (invariant 4). */
+export function propPlacements(type: PropType): readonly FurnitureBox[] {
+  return PLACEMENTS[type];
+}
+
+const PARTS_BY_PROP = new Map<PropType, FurniturePart[]>();
+for (const part of FURNITURE_PARTS) {
+  const list = PARTS_BY_PROP.get(part.prop);
+  if (list) list.push(part);
+  else PARTS_BY_PROP.set(part.prop, [part]);
+}
+
+/** The grey-box parts of one prop type. */
+export function partsOfProp(type: PropType): readonly FurniturePart[] {
+  return PARTS_BY_PROP.get(type) ?? [];
+}

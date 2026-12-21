@@ -256,6 +256,30 @@
   those avatars, tags and bubbles. The saved list lives in localStorage `church.blockList`
   (`{ v: 1, entries: { key, name, mode, at }[] }`) and is re-sent after every join and reconnect.
 
+## Models, loading and baked lighting (Spec 30)
+
+- **Layout stays in `shared`.** Models are visual only. Colliders for walls, furniture and decor are
+  always built from `shared/world.ts`, `furniture.ts` and `decor.ts`, never from a model mesh. A
+  `*_collider` mesh inside a model is hidden. Decor (fountain, trees, lanterns, planters, flower beds,
+  the altar table) lives in `shared/src/decor.ts`; its tests check doorway, aisle, spawn and overlap clearance.
+- **Manifest.** `public/assets/manifest.json` (schema and never-throwing reader in `shared/src/assetManifest.ts`,
+  fetched by `game/assets/assetManifest.ts` into `stores/assetStore.ts`). URLs must be same-origin paths.
+  A missing, broken or partial manifest means the grey-box church, with one `console.warn`.
+- **Loading.** `game/assets/loaders.ts` uses three's `GLTFLoader` through R3F `useLoader`, with self-hosted
+  Draco and KTX2 decoders (`/assets/decoders/...`, from the manifest). drei's `useGLTF` is not used: it
+  points at gstatic by default and that string would land in the bundle. The built JS has no CDN URL.
+- **Fallback.** `ModelSlot` (Suspense + `ModelBoundary` error boundary) draws the grey-box while a model
+  loads, when its manifest entry is missing, or when it fails. `AreaModel` (origin at the area center, floor y = 0)
+  wraps it for areas; `Furniture` and `Decor` use it per prop type or decor kind, instanced (`InstancedModel`).
+  The unchanged grey-box stays as the permanent fallback.
+- **Streaming.** Assets with `group: "initial"` (the courtyard) load with the first screen; the loading screen
+  waits for them only (`isInitialAssetPending`, with a 20 s cap). `group: "stream"` assets are released one at a time
+  (`assetScheduler.ts`, order nave, garden, chapel, props, decor) after the first frame, the join and the courtyard.
+- **Baked lighting.** `applyLightmap` sets `material.lightMap`, `texture.channel = 1` and the manifest intensity on
+  meshes with `uv1`; a mesh without `uv1` is skipped with one warning; lit meshes stop receiving the sun's shadow.
+- **Fit check.** `npm run assets:fit` (`tools/asset-pipeline/fit-check.ts`, logic in `game/assets/fitCheck.ts`)
+  compares shipped GLBs with the layout: area floors within 5 cm, props within 10 cm, pew/bench seat height.
+
 ## Storage Model
 
 - **PostgreSQL (via Prisma)**: Long-lived data. `User` (guest or account,

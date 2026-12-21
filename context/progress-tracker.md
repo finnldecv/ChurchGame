@@ -26,7 +26,7 @@ change.
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
   3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
 - Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system), Spec 23 (units 4.3–4.4,
-  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Spec 27 (units 4.13–4.14, daily verse) and Spec 28 (units 4.15–4.17, ambient audio and the Phase 4 verification) is implemented and the scripted verification has run. Phase 4 is complete in code; the remaining hand checks are listed in the Spec 28 entry. Next: the user decides the Phase 4 open questions, then Phase 5 (Spec 29, art direction and scene palette, is implemented 2026-12-21). Its seven specs are written
+  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Spec 27 (units 4.13–4.14, daily verse) and Spec 28 (units 4.15–4.17, ambient audio and the Phase 4 verification) is implemented and the scripted verification has run. Phase 4 is complete in code; the remaining hand checks are listed in the Spec 28 entry. Next: the user decides the Phase 4 open questions, then Phase 5 (Spec 29, art direction and scene palette, is implemented 2026-12-21; Spec 30, church and props models, code side 2026-12-21). Its seven specs are written
   (`22-spec-interaction-system.md` to `28-spec-ambient-audio-phase-verification.md`, units 4.1–4.17,
   one spec per item of the plan's Phase 4 checklist): 22 interaction system, 23 sit, 24 database
   tables and seed, 25 candle stand, 26 prayer wall, 27 daily verse, 28 ambient audio plus the phase
@@ -982,9 +982,16 @@ change.
   - **Not checked by hand:** walking the four areas on Super light, Balanced and Beautiful (warm and consistent, doorways readable, candle glow visible on the chapel colors) and the frame rate/draw call comparison. Recoloring changes only material colors, no geometry or material count, so draw calls and triangles should be unchanged. Please run the visual check; tune swatches in `palette.ts` and the guide table together.
   - **Plan changes to propose** (protected): none yet.
 
+- **Spec 30 - Church and props models (units 5.3-5.5), implemented 2026-12-21.** Phase 5 part 2 of 9. Built against test fixtures: no real model exists yet and Spec 33 (pipeline, decoders, manifest writer) is not built, so the church still draws as the grey-box.
+  - **Unit 5.3:** `shared/src/assetManifest.ts` (schema from Spec 33, lenient never-throwing reader, same-origin paths only; + tests), `stores/assetStore.ts`, `game/assets/` (`assetManifest.ts`, `loaders.ts`, `ModelSlot.tsx`, `ModelBoundary.tsx`, `AreaModel.tsx`, `assetScheduler.ts`, `useAssetStreaming.ts`, `prepareModel.ts`, `slotMode.ts`, `glbFixture.ts` (a hand-built GLB for tests, no new dependency)). **Deviation:** the loader uses R3F `useLoader` with three's `GLTFLoader` instead of drei `useGLTF`, because drei's default Draco path is a gstatic URL that ends up in the bundle; the built JS now has none (checked). Streaming releases an asset to load (one at a time) instead of calling `useGLTF.preload`, so the scheduler can wait for each to finish.
+  - **Unit 5.4:** each area renders `AreaModel` with the old floor and walls as fallback; wall colliders are built separately (`GreyboxWall part="collider"`) and unchanged. The loading screen waits only for the `initial` group (courtyard, 20 s cap). Fit check for areas (`game/assets/fitCheck.ts`, `npm run assets:fit`, `tools/asset-pipeline/fit-check.ts`).
+  - **Unit 5.5:** `Furniture` draws a prop type from its model when the manifest has one (instanced per model mesh), else the single instanced grey-box mesh as before (still 1 draw call by default). New `shared/src/decor.ts` (fountain, 8 trees, 4 lanterns, 2 planters, 2 flower beds, altar table; tests for doorway, aisle, wall, spawn and overlap clearance), `Decor.tsx` with grey-box stand-ins and cuboid/cylinder colliders. `applyLightmap.ts` (channel 1, intensity, skip without `uv1` with a warning, no sun shadow on lit meshes). Model contract added as section 12 of `art-style-guide.md`. `architecture.md` updated.
+  - **Checked:** typecheck, lint, build pass; `npm test` passes except the 13 database-dependent `prayerWall` tests that already failed; `format:check` only lists the 8 files that were already unformatted. In the browser: no manifest gives one warning and the grey-box; a served fixture courtyard replaces the grey-box in the right place, a corrupt nave file falls back with one warning naming it, no crash.
+  - **Not checked (needs real models and the pipeline):** draw calls and triangles per preset, a real Draco/KTX2 file and the decoders, a real lightmap look, sitting in a pew model, candle flames on a holder model, doorway walk-through with models, throttled-network streaming, Super light frame rate. Decor positions are design values to tune by walking. The decoder files and manifest writer come from Spec 33.
+
 ## In Progress
 
-- Phase 5: Spec 29 is implemented (units 5.1-5.2); the visual walk-through and the user's answers on the guide are open. Next in build order: Spec 33.
+- Phase 5: Specs 29 and 30 are implemented (code side of 30 done against fixtures; real models, the pipeline and the visual checks are open). Next in build order: Spec 33.
 - Phase 4: Specs 22 to 28 are done. The hand checks listed under "Not checked by hand (all of Phase 4)" are open.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
@@ -1078,7 +1085,7 @@ Each spec used the **default** shown; change it by editing the spec before build
 
 ### Open questions from the Phase 5 specs (29-37)
 
-Written with the specs (2026-12-21); Spec 29 is built, the rest is not. Each spec used the **default** shown; change it by editing the spec before building that part. Build order: 29, 33, 35, 34, 30, 31, 32, 36 (optional), 37.
+Written with the specs (2026-12-21); Specs 29 and 30 are built (30 against fixtures), the rest is not. Each spec used the **default** shown; change it by editing the spec before building that part. Build order: 29, 33, 35, 34, 30, 31, 32, 36 (optional), 37.
 
 - Spec 29 decisions still needed from the user: palette values and mood (the guide swatches are defaults), the four proposed contrast fixes (muted text, HUD alpha, focus ring), and a first read of the guide.
 - Name and denomination (Spec 29): final name and branding, and the church style (the altar, the glass, any symbol). Default: working title, neutral plain forms, **no symbol, figure, inscription or scripture on any model** until the user supplies them.

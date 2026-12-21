@@ -35,21 +35,33 @@ function buildBoxes(line: WallLine, height: number): WallBox[] {
   });
 }
 
+/** Which half of a wall to build: the solid collider, the grey-box mesh, or both. */
+export type WallPart = "both" | "collider" | "visual";
+
 interface GreyboxWallProps {
   line: WallLine;
   color: string;
   height?: number;
+  part?: WallPart;
 }
 
-export function GreyboxWall({ line, color, height = WALL_HEIGHT }: GreyboxWallProps) {
+/**
+ * A wall line from the shared layout. The collider is always built from the shared data. When an
+ * area is drawn from its model (Spec 30), only the collider stays and the mesh is the fallback.
+ */
+export function GreyboxWall({
+  line,
+  color,
+  height = WALL_HEIGHT,
+  part = "both",
+}: GreyboxWallProps) {
   const boxes = useMemo(() => buildBoxes(line, height), [line, height]);
   const material = greyboxMaterial(color);
 
   return (
     <>
-      {boxes.map((box) => (
-        <RigidBody key={box.key} type="fixed" position={box.position} colliders={false}>
-          <CuboidCollider args={box.halfExtents} />
+      {boxes.map((box) => {
+        const mesh = (
           <mesh
             geometry={BOX_GEOMETRY}
             material={material}
@@ -57,8 +69,21 @@ export function GreyboxWall({ line, color, height = WALL_HEIGHT }: GreyboxWallPr
             castShadow
             receiveShadow
           />
-        </RigidBody>
-      ))}
+        );
+        if (part === "visual") {
+          return (
+            <group key={box.key} position={box.position}>
+              {mesh}
+            </group>
+          );
+        }
+        return (
+          <RigidBody key={box.key} type="fixed" position={box.position} colliders={false}>
+            <CuboidCollider args={box.halfExtents} />
+            {part === "both" && mesh}
+          </RigidBody>
+        );
+      })}
     </>
   );
 }

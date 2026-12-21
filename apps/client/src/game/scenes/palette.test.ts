@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AREA_TINTS,
   CANDLE_COLORS,
+  DECOR_COLORS,
   FURNITURE_COLORS,
   LIGHT_COLORS,
   MOVE_MARKER_COLOR,
@@ -32,6 +33,7 @@ describe("PALETTE", () => {
       AREA_TINTS,
       WALL_COLORS,
       FURNITURE_COLORS,
+      DECOR_COLORS,
       CANDLE_COLORS,
       { marker: MOVE_MARKER_COLOR },
     ];

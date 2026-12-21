@@ -18,4 +18,13 @@ describe("isLoadingVisible", () => {
   it("hides when ready and active loading has finished", () => {
     expect(isLoadingVisible(true, true, 100)).toBe(false);
   });
+
+  it("stays visible while the courtyard model is still loading", () => {
+    expect(isLoadingVisible(true, false, 0, true)).toBe(true);
+    expect(isLoadingVisible(true, true, 100, true)).toBe(true);
+  });
+
+  it("hides once the courtyard has settled, even if a streamed area is downloading", () => {
+    expect(isLoadingVisible(true, false, 0, false)).toBe(false);
+  });
 });
