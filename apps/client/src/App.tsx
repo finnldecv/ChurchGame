@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { GameCanvas } from "./game/GameCanvas";
+import { useAreaTracker } from "./game/player/useAreaTracker";
 import { leaveChurch, resumeChurch } from "./net/connection";
 import { Toast } from "./ui/components/Toast";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
 import { ActionBar } from "./ui/hud/ActionBar";
+import { PlayerCard } from "./ui/hud/PlayerCard";
 import { BottomLeft } from "./ui/hud/BottomLeft";
 import { InteractionPrompt } from "./ui/hud/InteractionPrompt";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
@@ -22,6 +24,7 @@ import { VerseCard } from "./ui/modals/VerseCard";
 
 export function App() {
   useInteractKey();
+  useAreaTracker();
   useSitAction();
   useCandleAction();
   usePrayerWallAction();
@@ -40,6 +43,7 @@ export function App() {
     <main className="relative h-full w-full overflow-hidden">
       <GameCanvas />
       <ConnectionStatus />
+      <PlayerCard />
       <TopRightButtons />
       <InteractionPrompt />
       <ActionBar />

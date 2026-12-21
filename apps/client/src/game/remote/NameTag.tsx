@@ -6,7 +6,7 @@ import { INTERPOLATION_DELAY_MS } from "@church/shared";
 import { remoteClock, sampleRemotePlayer, type RemoteView } from "../../net/remotePlayers";
 import { tagAnchorHeightFor } from "../avatar/avatarHeights";
 
-// Below the HUD (z-10) and the loading screen and modals (z-20 and up).
+// `--z-tags` (5) in theme.css: below the HUD (10), the prompt, modals and the loading screen.
 const Z_INDEX_RANGE: [number, number] = [5, 0];
 const pose: RemoteView = {
   x: 0,

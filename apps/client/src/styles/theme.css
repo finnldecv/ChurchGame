@@ -22,9 +22,28 @@
   --font-sans: "Nunito", system-ui, sans-serif;
   --font-serif: "Lora", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Motion (ui-context.md): 150 to 250 ms, one easing, nothing bounces. */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --ease-ui: cubic-bezier(0, 0, 0.2, 1);
+
+  /* Stacking scale. Components use `z-(--z-hud)` and so on, never a literal number. */
+  --z-tags: 5; /* world-space name tags and speech bubbles (drei Html zIndexRange) */
+  --z-hud: 10; /* status pill, player card, top-right buttons, chat, action bar */
+  --z-prompt: 20; /* the interaction prompt */
+  --z-popover: 30; /* people panel, emote wheel */
+  --z-modal: 40; /* modal overlay and content */
+  --z-toast: 50;
+  --z-loading: 60;
 }
 
 @theme {
+  /* Every `transition-*` utility uses these unless a component says otherwise. */
+  --default-transition-duration: var(--motion-base);
+  --default-transition-timing-function: var(--ease-ui);
+
   --color-bg-base: var(--bg-base);
   --color-bg-surface: var(--bg-surface);
   --color-bg-surface-muted: var(--bg-surface-muted);
@@ -63,5 +82,34 @@ body {
 @media (max-width: 640px) {
   body {
     font-size: 16px;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-in {
+  animation: toast-in var(--motion-base) var(--ease-ui) both;
+}
+
+/* Reduced motion: no transitions, no slides, no pulsing skeletons. The avatar preview checks the
+   same media query in code. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }

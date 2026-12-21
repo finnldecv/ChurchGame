@@ -53,7 +53,7 @@ export function RadioCard({ value, label, icon }: RadioCardProps) {
   return (
     <Radix.Item
       value={value}
-      className="bg-bg-surface-muted border-border-default text-text-primary focus-visible:outline-border-focus data-[state=checked]:border-text-primary relative flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-end gap-1 rounded-xl border px-2 py-2 transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 data-[state=checked]:border-2"
+      className="bg-bg-surface-muted border-border-default text-text-primary focus-visible:outline-border-focus data-[state=checked]:border-text-primary relative flex min-h-11 flex-1 cursor-pointer flex-col items-center justify-end gap-1 rounded-xl border px-2 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 data-[state=checked]:border-2"
     >
       {icon}
       <span className="text-sm font-semibold">{label}</span>

@@ -9,7 +9,7 @@ import { usePlayerStore } from "../../stores/playerStore";
 import { tagAnchorHeightFor } from "../avatar/avatarHeights";
 import { localPosition } from "../player/localPosition";
 
-// Below the HUD (z-10) and the loading screen and modals (z-20 and up), like the name tags.
+// `--z-tags` (5) in theme.css, like the name tags.
 const Z_INDEX_RANGE: [number, number] = [5, 0];
 const pose: RemoteView = {
   x: 0,

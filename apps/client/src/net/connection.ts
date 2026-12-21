@@ -39,7 +39,7 @@ import { SIT_REJECTED_MESSAGES } from "../settings/interactionLabels";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { clearSavedAvatar, saveAvatar } from "./avatarChoice";
-import { storeName } from "./displayName";
+import { getStoredName, storeName } from "./displayName";
 import { clearToken, getStoredToken, storeToken } from "./guestToken";
 import { pauseLocalSends, resumeLocalSends, setActiveSender } from "./localPose";
 import { setSeatSend } from "./seatSender";
@@ -289,6 +289,10 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   });
   room = active;
   storeReconnectToken(active.reconnectionToken);
+  // A resumed tab has no name in the store yet: take the remembered one.
+  if (usePlayerStore.getState().displayName === "") {
+    usePlayerStore.getState().setDisplayName(getStoredName() ?? "");
+  }
   // Our look is what the server holds, the same path remote players take.
   usePlayerStore
     .getState()
@@ -329,6 +333,7 @@ async function join(rawName: string, avatar: Avatar): Promise<void> {
     joined = await joinWithToken(name.data, avatar);
     const spawn = await waitForOwnPose(joined);
     storeName(name.data);
+    usePlayerStore.getState().setDisplayName(name.data);
     attach(joined, spawn, true);
     // Only a look the server accepted is remembered, so an abandoned edit is never stored.
     saveAvatar(avatar);

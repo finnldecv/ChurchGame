@@ -18,7 +18,7 @@ export function DevStats() {
   useEffect(() => {
     const node = document.createElement("div");
     node.className =
-      "bg-bg-hud text-text-inverse pointer-events-none absolute right-3 bottom-3 z-10 rounded-lg px-3 py-2 font-mono text-xs whitespace-pre";
+      "bg-bg-hud text-text-inverse pointer-events-none absolute right-3 bottom-3 z-(--z-hud) rounded-lg px-3 py-2 font-mono text-xs whitespace-pre";
     node.setAttribute("aria-hidden", "true");
     gl.domElement.parentElement?.parentElement?.appendChild(node);
     el.current = node;

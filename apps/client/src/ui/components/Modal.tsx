@@ -1,7 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import { useBlockInteraction } from "../hud/useBlockInteraction";
+import { rememberFocus, restoreFocus } from "./focusReturn";
 
 interface ModalProps {
   open: boolean;
@@ -9,7 +10,10 @@ interface ModalProps {
   title: string;
   /** Short text for screen readers. Hidden visually. */
   description: string;
-  /** Element that gets focus back on close (the button that opened it). */
+  /**
+   * Element that gets focus back on close (the button that opened it). Optional: the modal
+   * remembers who had focus when it opened and falls back to the Interact button (`focusReturn.ts`).
+   */
   returnFocusRef?: RefObject<HTMLElement | null>;
   /**
    * Default true. When false there is no close button, and Esc and clicks on the overlay do
@@ -33,10 +37,14 @@ export function Modal({
 }: ModalProps) {
   // No interaction prompt behind an open modal.
   useBlockInteraction(open);
+  // Before Radix moves focus into the dialog: remember where it was.
+  useLayoutEffect(() => {
+    if (open) rememberFocus();
+  }, [open]);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="bg-bg-overlay fixed inset-0 z-20 backdrop-blur-sm" />
+        <Dialog.Overlay className="bg-bg-overlay fixed inset-0 z-(--z-modal) backdrop-blur-sm" />
         {/* Full-screen sheet on mobile, centered card from 640px up. */}
         <Dialog.Content
           onEscapeKeyDown={dismissible ? undefined : (event) => event.preventDefault()}
@@ -44,18 +52,17 @@ export function Modal({
           onInteractOutside={dismissible ? undefined : (event) => event.preventDefault()}
           onCloseAutoFocus={(event) => {
             // Radix restores focus only to a Dialog.Trigger, which we do not use.
-            if (!returnFocusRef?.current) return;
             event.preventDefault();
-            returnFocusRef.current.focus();
+            restoreFocus(returnFocusRef?.current);
           }}
-          className={`bg-bg-surface text-text-primary fixed inset-0 z-30 flex flex-col overflow-y-auto p-6 shadow-xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl ${size === "wide" ? "sm:max-h-[90dvh] sm:max-w-180" : "sm:max-w-105"}`}
+          className={`bg-bg-surface text-text-primary fixed inset-0 z-(--z-modal) flex flex-col overflow-y-auto p-6 shadow-xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl ${size === "wide" ? "sm:max-h-[90dvh] sm:max-w-180" : "sm:max-w-105"}`}
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>
             {dismissible && (
               <Dialog.Close
                 aria-label="Close"
-                className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2"
+                className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2"
               >
                 <X className="h-5 w-5" strokeWidth={2} />
               </Dialog.Close>

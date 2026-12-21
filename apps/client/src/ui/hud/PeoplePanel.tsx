@@ -68,7 +68,7 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
   return (
     <section
       aria-label="People in this hall"
-      className="bg-bg-surface text-text-primary pointer-events-auto absolute top-16 right-3 z-15 flex max-h-[60dvh] w-80 flex-col rounded-2xl p-3 shadow-xl max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:max-h-[70dvh] max-sm:w-auto max-sm:rounded-b-none"
+      className="bg-bg-surface text-text-primary pointer-events-auto absolute top-16 right-3 z-(--z-popover) flex max-h-[60dvh] w-80 flex-col rounded-2xl p-3 shadow-xl max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:max-h-[70dvh] max-sm:w-auto max-sm:rounded-b-none"
     >
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-serif text-lg font-semibold">People</h2>
@@ -76,7 +76,7 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
           type="button"
           onClick={onClose}
           aria-label="Close people"
-          className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2"
+          className="text-text-muted hover:bg-bg-surface-muted focus-visible:outline-border-focus -mr-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2"
         >
           <X className="h-5 w-5" strokeWidth={2} />
         </button>

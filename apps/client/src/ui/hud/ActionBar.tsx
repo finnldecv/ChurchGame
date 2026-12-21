@@ -17,13 +17,14 @@ function InteractButton() {
   return (
     <button
       type="button"
+      data-focus-fallback="interact"
       // Not `disabled`, like the Emote button: keyboard users should still find it.
       aria-disabled={!target}
       title={target ? label : "Walk up to something to use it"}
       onClick={() => {
         if (target) runInteraction(target.id);
       }}
-      className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
         target
           ? "hover:bg-accent-primary hover:text-text-primary cursor-pointer"
           : "cursor-not-allowed opacity-60"
@@ -45,12 +46,13 @@ function StandButton() {
   return (
     <button
       type="button"
+      data-focus-fallback="interact"
       aria-disabled={!connected}
       title="Stand up"
       onClick={() => {
         if (connected) sendStand();
       }}
-      className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
         connected
           ? "hover:bg-accent-primary hover:text-text-primary cursor-pointer"
           : "cursor-not-allowed opacity-60"
@@ -71,7 +73,7 @@ function StandButton() {
 export function ActionBar() {
   const seated = usePlayerStore((state) => state.seatId !== "");
   return (
-    <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2 sm:max-lg:left-[352px] sm:max-lg:translate-x-0">
+    <div className="pointer-events-none absolute bottom-3 left-1/2 z-(--z-hud) flex -translate-x-1/2 gap-2 sm:max-lg:left-[352px] sm:max-lg:translate-x-0">
       <EmoteWheel />
       {seated ? <StandButton /> : <InteractButton />}
     </div>

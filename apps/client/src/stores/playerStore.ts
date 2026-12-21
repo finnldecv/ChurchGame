@@ -22,6 +22,9 @@ interface PlayerState {
   /** The seat we hold as the server has it ("" when standing). Written only by `net/ownSeat.ts`. */
   seatId: string;
   setSeatId: (seatId: string) => void;
+  /** Our own display name, for the player card ("" before the first join). Written by `net/connection.ts`. */
+  displayName: string;
+  setDisplayName: (displayName: string) => void;
   /** Our own look as the server has it. Written only by `net/connection.ts` after a join. */
   avatar: Avatar;
   setAvatar: (avatar: Avatar) => void;
@@ -40,6 +43,8 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   setEmote: (emote) => set({ emote }),
   seatId: "",
   setSeatId: (seatId) => set({ seatId }),
+  displayName: "",
+  setDisplayName: (displayName) => set({ displayName }),
   avatar: DEFAULT_AVATAR,
   setAvatar: (avatar) => set({ avatar }),
   spawn: null,

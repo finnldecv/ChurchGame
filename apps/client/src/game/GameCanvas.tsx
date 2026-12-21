@@ -23,7 +23,8 @@ export function GameCanvas() {
 
   return (
     <KeyboardControls map={KEYBOARD_MAP}>
-      <div className="absolute inset-0">
+      {/* The last stop of focusReturn: focus lands here when nothing better exists. */}
+      <div data-focus-fallback="canvas" tabIndex={-1} className="absolute inset-0 outline-none">
         {/* Antialiasing is fixed at context creation, so a change re-creates the
             canvas. It differs exactly where shadows switch on or off, which also
             needs a fresh renderer. */}

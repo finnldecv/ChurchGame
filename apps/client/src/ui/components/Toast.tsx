@@ -10,12 +10,12 @@ export function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed top-3 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-center gap-2"
+      className="pointer-events-none fixed top-3 left-1/2 z-(--z-toast) flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-center gap-2"
     >
       {toasts.map((toast) => (
         <p
           key={toast.id}
-          className="bg-bg-hud text-text-inverse max-w-full rounded-full px-4 py-2 text-center text-sm font-semibold shadow-lg backdrop-blur-sm"
+          className="toast-in bg-bg-hud text-text-inverse max-w-full rounded-full px-4 py-2 text-center text-sm font-semibold shadow-lg backdrop-blur-sm"
         >
           {toast.text}
         </p>

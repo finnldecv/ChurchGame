@@ -94,7 +94,7 @@ export function EmoteWheel() {
                 ? "Stand up to use emotes"
                 : "Emotes are available while you stand still"
           }
-          className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          className={`bg-bg-hud text-text-inverse focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
             enabled
               ? "hover:bg-accent-primary hover:text-text-primary cursor-pointer"
               : "cursor-not-allowed opacity-60"
@@ -112,7 +112,7 @@ export function EmoteWheel() {
           collisionPadding={8}
           aria-label="Emote wheel"
           onKeyDown={onRingKeyDown}
-          className="bg-bg-surface border-border-default relative z-20 rounded-3xl border shadow-lg"
+          className="bg-bg-surface border-border-default relative z-(--z-popover) rounded-3xl border shadow-lg"
           style={{ width: WHEEL_SIZE, height: WHEEL_SIZE }}
         >
           {WEDGES.map((wedge, index) => {
@@ -126,7 +126,7 @@ export function EmoteWheel() {
                 type="button"
                 onClick={() => choose(wedge.emote)}
                 aria-keyshortcuts={String(index + 1)}
-                className="bg-bg-surface-muted text-text-primary hover:bg-accent-primary focus-visible:outline-border-focus absolute flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="bg-bg-surface-muted text-text-primary hover:bg-accent-primary focus-visible:outline-border-focus absolute flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
                   width: WEDGE_WIDTH,
                   height: WEDGE_HEIGHT,
@@ -144,7 +144,7 @@ export function EmoteWheel() {
           <Popover.Close
             aria-label="Close emote wheel"
             title="Close"
-            className="bg-bg-hud text-text-inverse hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus absolute flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="bg-bg-hud text-text-inverse hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus absolute flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ left: WHEEL_SIZE / 2 - 22, top: WHEEL_SIZE / 2 - 22 }}
           >
             <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />

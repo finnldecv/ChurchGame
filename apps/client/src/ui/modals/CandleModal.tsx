@@ -95,7 +95,7 @@ function CandleForm({ slotId }: { slotId: string }) {
           disabled={pending}
           onChange={(event) => setIntention(event.target.value)}
           aria-describedby={noteId}
-          className="bg-bg-surface-muted text-text-primary placeholder:text-text-muted border-border-default focus-visible:outline-border-focus min-h-24 resize-none rounded-xl border px-4 py-3 text-base transition-colors duration-200 ease-out focus-visible:outline-2"
+          className="bg-bg-surface-muted text-text-primary placeholder:text-text-muted border-border-default focus-visible:outline-border-focus min-h-24 resize-none rounded-xl border px-4 py-3 text-base transition-colors focus-visible:outline-2"
         />
         {intention.length >= CANDLE_COUNTER_FROM && (
           <p className="text-text-muted text-right text-sm" aria-live="polite">

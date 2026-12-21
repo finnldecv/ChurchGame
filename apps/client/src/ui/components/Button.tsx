@@ -20,7 +20,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`focus-visible:outline-border-focus min-h-11 min-w-11 cursor-pointer px-5 transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${className}`}
+      className={`focus-visible:outline-border-focus min-h-11 min-w-11 cursor-pointer px-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${className}`}
       {...rest}
     />
   );

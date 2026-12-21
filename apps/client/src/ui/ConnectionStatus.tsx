@@ -6,7 +6,7 @@ export function ConnectionStatus() {
   const connectionLost = useConnectionStore((state) => state.connectionLost);
 
   return (
-    <div className="pointer-events-none absolute top-3 left-3 z-10">
+    <div className="pointer-events-none absolute top-3 left-3 z-(--z-hud)">
       {/* A live region, so the change is announced and does not rely on color alone. */}
       <div
         role="status"
@@ -16,15 +16,13 @@ export function ConnectionStatus() {
         {status === "connected" ? (
           <span>{hall === undefined ? "Connected" : `Connected · Hall ${hall}`}</span>
         ) : status === "reconnecting" ? (
-          <span className="text-text-muted">Reconnecting…</span>
+          <span>Reconnecting…</span>
         ) : status === "error" ? (
-          <span className="text-state-error">
+          <span className="font-semibold">
             {connectionLost ? "Connection lost" : "Could not connect to server"}
           </span>
         ) : (
-          <span className="text-text-muted">
-            {status === "connecting" ? "Connecting…" : "Not connected"}
-          </span>
+          <span>{status === "connecting" ? "Connecting…" : "Not connected"}</span>
         )}
       </div>
     </div>

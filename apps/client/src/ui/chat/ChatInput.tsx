@@ -65,7 +65,7 @@ export function ChatInput({ focusRequest }: ChatInputProps) {
           type="submit"
           aria-label="Send message"
           disabled={!enabled}
-          className="bg-accent-primary hover:bg-accent-primary-hover text-text-primary focus-visible:outline-border-focus flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="bg-accent-primary hover:bg-accent-primary-hover text-text-primary focus-visible:outline-border-focus flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Send className="h-5 w-5" strokeWidth={2} />
         </button>

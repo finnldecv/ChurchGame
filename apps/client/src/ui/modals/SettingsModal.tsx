@@ -8,6 +8,7 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import { Modal } from "../components/Modal";
 import { Tabs } from "../components/Tabs";
 import { AudioTab } from "./AudioTab";
+import { ControlsTab } from "./ControlsTab";
 import { SafetyTab } from "./SafetyTab";
 
 function GraphicsTab() {
@@ -23,7 +24,7 @@ function GraphicsTab() {
         return (
           <label
             key={id}
-            className={`focus-within:outline-border-focus flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-200 ease-out focus-within:outline-2 ${
+            className={`focus-within:outline-border-focus flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors focus-within:outline-2 ${
               selected
                 ? "border-accent-primary bg-bg-surface-muted"
                 : "border-border-default hover:bg-bg-surface-muted"
@@ -75,6 +76,7 @@ export function SettingsModal({ open, onOpenChange, returnFocusRef }: SettingsMo
         items={[
           { id: "graphics", label: "Graphics", content: <GraphicsTab /> },
           { id: "audio", label: "Audio", content: <AudioTab /> },
+          { id: "controls", label: "Controls", content: <ControlsTab /> },
           { id: "safety", label: "Safety", content: <SafetyTab /> },
         ]}
       />

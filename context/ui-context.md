@@ -82,7 +82,9 @@ these primitives instead of styling one-off elements. Built so far:
 `IconButton` (tooltip is the native `title`), `Button` (`primary` pill /
 `secondary` rounded-xl, 44 px min), `TextField` (label, help text, error text
 with `role="alert"`, 16 px input text; it is the `Input` primitive), `Modal`
-(pass `returnFocusRef` when opened from a plain button, so focus returns to it;
+(focus returns after close, Spec 34: to `returnFocusRef` if given, else to the element that had focus when it
+opened, else the Interact/Stand button (`data-focus-fallback="interact"`), else the canvas container
+(`data-focus-fallback="canvas"`); see `ui/components/focusReturn.ts`, never the page body;
 `dismissible={false}` removes the close button and ignores Esc and overlay
 clicks, used by `AvatarCreatorModal`), `Tabs`, `RadioGroup` + `RadioCard` (Radix
 Radio Group: one tab stop, arrow keys move; the selected card shows a check mark and a thicker
@@ -122,10 +124,15 @@ and a look the server refused resets to the default.
   "Connected · Hall N" (just "Connected" if the hall is unknown),
   "Reconnecting…", "Connection lost" (red, with the creator modal reopening as
   "Rejoin"), "Connecting…", "Not connected".
-- **Top-left:** player card (avatar badge, display name, hall name) and
-  current area name.
-- **Top-right:** icon buttons for settings, notice board/events, friends and
-  help.
+- **Top-left player card (`ui/hud/PlayerCard.tsx`, Spec 34):** under the status pill (top 56 px), a `rounded-2xl`
+  `--bg-hud` card with a `rounded-full` badge in the outfit color (the palette hex from `shared`, a 2 px
+  `text-inverse` ring), the display name (semibold, truncated, plain text) and "Hall N · Area" under it. The area
+  comes from `areaAt` of the local position every 500 ms (`game/player/useAreaTracker.ts`, `stores/areaStore.ts`
+  writes only on a change); labels are `settings/areaLabels.ts` (Courtyard, Nave, Chapel, Garden: wording still open).
+  A `role="group"` named "Your character", **not** a live region (the area would chatter). Hidden before the join,
+  while the creator is open and without a name. At 375 px it is at most `100% - 9.5rem` wide, clear of the top-right buttons.
+- **Top-right:** icon buttons: People and Settings are built. Notice board/events (Phase 7), friends (Phase 6) and help
+  (no content yet, nothing invented) are not.
 - **Bottom-left:** chat panel (collapsible, translucent `--bg-hud`) with an
   input. On mobile it collapses into a chat button, and the joystick takes
   this corner.
@@ -214,11 +221,34 @@ and a look the server refused resets to the default.
   public text as plain text; a free slot's prompt reads "Light a candle", a taken slot with readable text
   "Read the intention", otherwise no prompt. A muted or blocked owner's text is never shown.
   Announcement banner is pinned until dismissed.
-- **Loading screen:** `--bg-base` background, game title in `--font-serif`,
-  gold progress bar, a rotating verse or tip.
+- **Loading screen:** `--bg-base` background, game title in `--font-serif` (working title), gold progress bar
+  (the width eases over `--motion-base`), a rotating **tip** (tips only: no verse until a source is chosen; `text-inverse`
+  at 80 percent, because `--text-muted` on `--bg-base` is only 3.3:1). It fades out over `--motion-slow`.
 - **Settings:** modal with tabs: Graphics (preset + advanced), Audio (built, Spec 28: "Mute all" checkbox, Master, Music and Effects
-  Radix sliders 0 to 100 in steps of 5, 44 px high, percent shown, a sample plays after release), Controls,
+  Radix sliders 0 to 100 in steps of 5, 44 px high, percent shown, a sample plays after release), Controls
+  (Spec 34, `ui/modals/ControlsTab.tsx`: read-only rows Walk W A S D or the arrows, Run Shift, click to walk, drag to look,
+  wheel to zoom, Interact E, Chat Enter; key caps are `rounded-lg` `kbd`s read from `inputBindings.ts` through
+  `settings/controlLabels.ts`; touch rows come with Spec 35),
   Safety (blocked players: saved name, mode, Unblock/Unmute, works when they are not in the hall).
+
+## Motion
+
+Tokens in `styles/theme.css`: `--motion-fast` 150 ms, `--motion-base` 200 ms (the default of every `transition-*`
+utility, set through `--default-transition-duration`), `--motion-slow` 250 ms (loading fade), one easing `--ease-ui`.
+Nothing bounces and nothing is faster than 150 ms except focus rings. The toast fades and slides in 8 px
+(`.toast-in`). Under `prefers-reduced-motion: reduce` a global rule sets every transition and animation to 0 s
+(toasts and skeletons stop moving) and the avatar preview does not spin.
+
+## Z-index scale
+
+One scale in `styles/theme.css`, used as `z-(--z-name)`; no literal number in a component. World-space tags and bubbles
+`--z-tags` 5 (drei `zIndexRange` [5, 0]), HUD `--z-hud` 10, prompt `--z-prompt` 20, popovers (people panel, emote
+wheel) `--z-popover` 30, modals `--z-modal` 40, toasts `--z-toast` 50, loading screen `--z-loading` 60.
+
+## Tooltips
+
+Icon-only buttons keep `aria-label` plus the native `title`. The Radix Tooltip was not added (it is a new dependency,
+and the native one works with hover and is not shown on touch); revisit if a styled tooltip is wanted.
 
 ## Icons
 

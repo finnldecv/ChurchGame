@@ -34,7 +34,7 @@ export function LoadingScreen() {
 
   return (
     <div
-      className={`bg-bg-base absolute inset-0 z-20 flex flex-col items-center justify-center gap-8 px-6 transition-opacity duration-250 ease-out ${
+      className={`bg-bg-base absolute inset-0 z-(--z-loading) flex flex-col items-center justify-center gap-8 px-6 transition-opacity duration-(--motion-slow) ${
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
       onTransitionEnd={() => {
@@ -53,11 +53,11 @@ export function LoadingScreen() {
         className="bg-bg-hud h-2 w-full max-w-xs overflow-hidden rounded-full"
       >
         <div
-          className="bg-accent-primary h-full rounded-full transition-[width] duration-200 ease-out"
+          className="bg-accent-primary h-full rounded-full transition-[width]"
           style={{ width: `${shown}%` }}
         />
       </div>
-      <p className="text-text-muted min-h-12 text-center">{LOADING_TIPS[tipIndex]}</p>
+      <p className="text-text-inverse/80 min-h-12 max-w-xs text-center">{LOADING_TIPS[tipIndex]}</p>
     </div>
   );
 }

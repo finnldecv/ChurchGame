@@ -24,7 +24,7 @@ export function TextField({ label, help, error, className = "", ...rest }: TextF
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`bg-bg-surface-muted text-text-primary placeholder:text-text-muted focus-visible:outline-border-focus min-h-11 rounded-xl border px-4 text-base transition-colors duration-200 ease-out focus-visible:outline-2 ${
+        className={`bg-bg-surface-muted text-text-primary placeholder:text-text-muted focus-visible:outline-border-focus min-h-11 rounded-xl border px-4 text-base transition-colors focus-visible:outline-2 ${
           error ? "border-state-error" : "border-border-default"
         } ${className}`}
         {...rest}

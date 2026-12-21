@@ -33,13 +33,13 @@ export function InteractionPrompt() {
     // Beside the chat panel (640 to 1023 px) the action bar steps right of the panel; so does this.
     <div
       role="status"
-      className="pointer-events-none absolute bottom-[68px] left-1/2 z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-center sm:max-lg:left-[352px] sm:max-lg:translate-x-0"
+      className="pointer-events-none absolute bottom-[68px] left-1/2 z-(--z-prompt) flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-center sm:max-lg:left-[352px] sm:max-lg:translate-x-0"
     >
       {target && (
         <button
           type="button"
           onClick={() => runInteraction(target.id)}
-          className="bg-bg-hud text-text-inverse hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="bg-bg-hud text-text-inverse hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus pointer-events-auto flex h-11 min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {!touch && (
             <kbd

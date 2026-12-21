@@ -46,7 +46,7 @@ export function ChatPanel() {
           setFocusRequest((count) => count + 1);
         }}
         aria-label={badge ? `Open chat, ${unread} unread` : "Open chat"}
-        className="bg-bg-hud text-text-inverse hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus pointer-events-auto relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="bg-bg-hud text-text-inverse hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus pointer-events-auto relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <MessageCircle className="h-6 w-6" strokeWidth={2} />
         {badge && (
@@ -72,7 +72,7 @@ export function ChatPanel() {
           type="button"
           onClick={() => setOpen(false)}
           aria-label="Collapse chat"
-          className="hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus -mr-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-2"
+          className="hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus -mr-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2"
         >
           <ChevronDown className="h-5 w-5" strokeWidth={2} />
         </button>
