@@ -43,11 +43,13 @@ Current status: Phases 0–2 done in code, Phase 3 (social layer: moderation, ch
 ## Architecture (big picture)
 
 **Boundaries (enforced by convention, see `context/architecture.md`):**
+
 - Only `apps/client/src/net/` opens network connections; `game/` (3D, inside the R3F Canvas) and `ui/` (2D React over the canvas) read Zustand stores in `stores/` and call `net/` helpers. `ui/` has no Three.js objects.
 - Message names, payload types, zod schemas and constants live only in `packages/shared`. Every client → server message is zod-validated and rate limited before any logic. Handlers in `ChurchRoom` stay thin: validate → rate limit → call a service → update state/send.
 - Server logic lives in `apps/server/src/services/` (moderation, chat delivery, block lists, movement validation, rate limiting, guest tokens); `rooms/schema/` holds `@colyseus/schema` state.
 
 **Networking model:**
+
 - Room = one copy of the church (cap 50); overflow opens "Hall N" instances.
 - Movement is client-authoritative with server sanity checks (`movementValidator.ts`: speed, bounds, rate); a rejected move yields `positionCorrection`. The server does **no wall collision**; don't add server physics. Remote players are interpolated ~100 ms behind (`net/interpolation.ts`).
 - Interactions (chat, and later sit/candles/emotes/reports) are server-authoritative.
