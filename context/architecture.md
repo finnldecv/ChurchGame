@@ -279,6 +279,13 @@
   meshes with `uv1`; a mesh without `uv1` is skipped with one warning; lit meshes stop receiving the sun's shadow.
 - **Fit check.** `npm run assets:fit` (`tools/asset-pipeline/fit-check.ts`, logic in `game/assets/fitCheck.ts`)
   compares shipped GLBs with the layout: area floors within 5 cm, props within 10 cm, pew/bench seat height.
+- **Asset pipeline (Spec 33).** `tools/asset-pipeline/` (run with `tsx`; `@gltf-transform/*`, `draco3dgltf`, `sharp`, and
+  `toktx` on the PATH for KTX2). `npm run assets:build` reads `assets-src/export/<class>/<name>.glb` and writes
+  `public/assets/` (`models/<name>.<hash8>.glb`, `textures/`, `decoders/{draco,basis}` copied from `three`, `manifest.json`),
+  deterministically (sorted entries, content hash, no timestamps). The shipped files are committed. `npm run assets:check`
+  is the budget (invariant 8): per-class limits in `tools/asset-pipeline/classes.ts`, Draco and KTX2 present, manifest and
+  folder agree, decoders present, avatar contract and layout fit, and the initial download (initial models + decoders +
+  gzip JS and CSS of the build) at most 15 MB. CI runs it after `build`. `public/assets/**` is generated: never edit it by hand.
 
 ## Rigged avatar, clips and LOD (Spec 31)
 

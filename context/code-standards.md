@@ -107,7 +107,11 @@
 ## 3D Assets
 
 - Source files live in `assets-src/`. Shipped files are produced only by the
-  asset pipeline script (gltf-transform: Draco + KTX2 + resize).
+  asset pipeline script (`npm run assets:build`, gltf-transform: Draco + KTX2 + resize).
+  Never edit `public/assets/**` by hand. `npm run assets:check` enforces the budget
+  and runs in CI. How to run it and install `toktx`: `tools/asset-pipeline/README.md`.
+- Export to `assets-src/export/<class>/<name>.glb` (class: `area`, `prop`, `decor`,
+  `avatar`, `fx`); the name starts with its class, e.g. `prop-pew.glb`.
 - File names in kebab-case, e.g. `pew-wood.glb`, `candle-stand.glb`.
 - Avatars ≤ 5k triangles, one material, 512² atlas. Props should share
   texture atlases where possible.

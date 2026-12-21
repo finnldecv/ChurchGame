@@ -5,3 +5,4 @@ package-lock.json
 docs
 context
 apps/server/src/generated
+apps/client/public/assets

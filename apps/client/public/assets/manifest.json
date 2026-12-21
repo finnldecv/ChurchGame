@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "assets": {},
+  "decoders": {
+    "draco": "/assets/decoders/draco/",
+    "basis": "/assets/decoders/basis/"
+  }
+}

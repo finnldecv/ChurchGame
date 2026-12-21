@@ -10,24 +10,33 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tools/asset-pipeline",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "assets:fit": "tsx tools/asset-pipeline/fit-check.ts",
     "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w @church/server\" \"npm run dev -w @church/client\"",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "assets:build": "tsx tools/asset-pipeline/build.ts",
+    "assets:check": "tsx tools/asset-pipeline/check.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "concurrently": "^10.1.0",
+    "draco3dgltf": "1.5.9",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "meshoptimizer": "1.3.0",
     "prettier": "^3.10.3",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
     "typescript": "~6.0",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"

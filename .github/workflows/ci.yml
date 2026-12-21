@@ -44,3 +44,5 @@ jobs:
         env:
           SEED_VERSES_FILE: prisma/seed-fixtures/verses.ci.json
       - run: npm run build
+      # After build: the initial download rule needs the built JS and CSS (Spec 33).
+      - run: npm run assets:check
