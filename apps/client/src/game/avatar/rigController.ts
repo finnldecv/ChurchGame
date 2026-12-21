@@ -18,6 +18,7 @@ import {
   type ClipName,
 } from "./avatarClips";
 import { clipFor } from "./clipFor";
+import { OutfitLook } from "./outfitMaterial";
 
 /** What the rig needs each frame. Filled by the owner into one reused object. */
 export interface RigInput {
@@ -39,12 +40,15 @@ export function createRigInput(): RigInput {
  */
 export class RigController {
   readonly root: Object3D;
+  /** This rig's own material clone, color and shown style mesh (Spec 32). */
+  readonly look: OutfitLook;
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<ClipName, AnimationAction>();
   private current: ClipName | null = null;
 
   constructor(scene: Object3D, animations: readonly AnimationClip[]) {
     this.root = cloneSkinned(scene);
+    this.look = new OutfitLook(this.root);
     this.mixer = new AnimationMixer(this.root);
     for (const name of CLIP_NAMES) {
       const clip = AnimationClip.findByName(animations as AnimationClip[], name);
@@ -96,6 +100,7 @@ export class RigController {
 
   /** Frees the mixer and the clone's skeleton. The model's geometry and material are shared: never freed here. */
   dispose(): void {
+    this.look.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.traverse((object) => {

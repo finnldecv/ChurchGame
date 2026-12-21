@@ -24,7 +24,10 @@ describe("joinOptionsSchema", () => {
   it("treats the avatar as optional and keeps a valid one", () => {
     expect(joinOptionsSchema.parse({ token: "t", name: "Guest" }).avatar).toBeUndefined();
     const avatar = { bodyPreset: "child", outfitColor: "plum" };
-    expect(joinOptionsSchema.parse({ token: "t", name: "Guest", avatar }).avatar).toEqual(avatar);
+    expect(joinOptionsSchema.parse({ token: "t", name: "Guest", avatar }).avatar).toEqual({
+      ...avatar,
+      outfitStyle: "outfit-1",
+    });
   });
 
   it("rejects an invalid avatar, with the issue on the avatar path", () => {

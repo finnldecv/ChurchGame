@@ -1,4 +1,5 @@
-import { Group, SkinnedMesh } from "three";
+import type { SkinnedMesh } from "three";
+import { Group } from "three";
 import { describe, expect, it } from "vitest";
 import { EMOTE_DURATION_SECONDS } from "@church/shared";
 import { buildFixtureAvatar } from "./avatarFixture";
@@ -16,17 +17,15 @@ describe("RigController", () => {
     const a = new RigController(scene, animations);
     const b = new RigController(scene, animations);
     const meshOf = (c: RigController) => {
-      let found: SkinnedMesh | undefined;
-      c.root.traverse((o) => {
-        if (o instanceof SkinnedMesh) found = o;
-      });
-      return found!;
+      return c.root.getObjectByName("avatar-body") as SkinnedMesh;
     };
-    const original = scene.children[0] as SkinnedMesh;
+    const original = scene.getObjectByName("avatar-body") as SkinnedMesh;
     expect(meshOf(a).skeleton).not.toBe(meshOf(b).skeleton);
     expect(meshOf(a).skeleton).not.toBe(original.skeleton);
     expect(meshOf(a).geometry).toBe(original.geometry);
-    expect(meshOf(a).material).toBe(original.material);
+    // The material is a per-avatar clone (its own outfit color, Spec 32); the textures are shared.
+    expect(meshOf(a).material).not.toBe(original.material);
+    expect(meshOf(a).material).not.toBe(meshOf(b).material);
   });
 
   it("starts the first clip at once, with no fade", () => {
@@ -162,6 +161,6 @@ describe("checkAvatarScene", () => {
   it("refuses a scene with no skinned mesh", () => {
     const { animations } = buildFixtureAvatar();
     const problems = checkAvatarScene(new Group(), animations);
-    expect(problems.join()).toContain("exactly one skinned mesh");
+    expect(problems.join()).toContain("missing outfit meshes");
   });
 });

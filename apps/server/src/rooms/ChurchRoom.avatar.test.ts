@@ -42,6 +42,55 @@ describe("ChurchRoom avatars", () => {
     const player = room.state.players.get(client.sessionId)!;
     expect(player.bodyPreset).toBe(DEFAULT_AVATAR.bodyPreset);
     expect(player.outfitColor).toBe(DEFAULT_AVATAR.outfitColor);
+    expect(player.outfitStyle).toBe(DEFAULT_AVATAR.outfitStyle);
+  });
+
+  it("gives an older client (no outfitStyle) the default style", async () => {
+    const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+    const client = await colyseus.connectTo(
+      room,
+      options("Ann", { bodyPreset: "child", outfitColor: "plum" }),
+    );
+    const player = room.state.players.get(client.sessionId)!;
+    expect(player.bodyPreset).toBe("child");
+    expect(player.outfitStyle).toBe(DEFAULT_AVATAR.outfitStyle);
+  });
+
+  it("shows a valid outfit style to a second client", async () => {
+    const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+    const a = await colyseus.connectTo(
+      room,
+      options("Ann", { bodyPreset: "man", outfitColor: "gold", outfitStyle: "outfit-3" }),
+    );
+    const b = await colyseus.connectTo(room, options("Bob"));
+    await room.waitForNextPatch();
+    const seen = b.state as unknown as typeof room.state;
+    expect(seen.players.get(a.sessionId)?.outfitStyle).toBe("outfit-3");
+    expect(seen.players.get(b.sessionId)?.outfitStyle).toBe(DEFAULT_AVATAR.outfitStyle);
+  });
+
+  it("refuses an unknown outfit style with its own code and no Player", async () => {
+    const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+    await colyseus.connectTo(room, options("Host"));
+    await expect(
+      colyseus.connectTo(
+        room,
+        options("Ann", { bodyPreset: "man", outfitColor: "gold", outfitStyle: "x" }),
+      ),
+    ).rejects.toThrow(INVALID_AVATAR_MESSAGE);
+    expect(room.state.players.size).toBe(1);
+  });
+
+  it("still reports a bad token as a bad token, even with a bad outfit style", async () => {
+    const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+    await colyseus.connectTo(room, options("Host"));
+    await expect(
+      colyseus.connectTo(room, {
+        token: "forged.token",
+        name: "Ann",
+        avatar: { bodyPreset: "man", outfitColor: "gold", outfitStyle: "x" },
+      }),
+    ).rejects.toThrow(INVALID_TOKEN_MESSAGE);
   });
 
   it("stores a valid avatar and shows it to a second client", async () => {
@@ -96,11 +145,18 @@ describe("ChurchRoom avatars", () => {
     const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
     const client = await colyseus.connectTo(
       room,
-      options("Ann", { bodyPreset: "man", outfitColor: "olive", heightScale: 9, speed: 99 }),
+      options("Ann", {
+        bodyPreset: "man",
+        outfitColor: "olive",
+        outfitStyle: "outfit-2",
+        heightScale: 9,
+        speed: 99,
+      }),
     );
     const player = room.state.players.get(client.sessionId)!;
     expect(player.bodyPreset).toBe("man");
     expect(player.outfitColor).toBe("olive");
+    expect(player.outfitStyle).toBe("outfit-2");
     expect(Object.keys(player.toJSON())).not.toContain("heightScale");
   });
 
@@ -108,11 +164,11 @@ describe("ChurchRoom avatars", () => {
     const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
     const child = await colyseus.connectTo(
       room,
-      options("Ann", { bodyPreset: "child", outfitColor: "gold" }),
+      options("Ann", { bodyPreset: "child", outfitColor: "gold", outfitStyle: "outfit-2" }),
     );
     const man = await colyseus.connectTo(
       room,
-      options("Bob", { bodyPreset: "man", outfitColor: "gold" }),
+      options("Bob", { bodyPreset: "man", outfitColor: "gold", outfitStyle: "outfit-3" }),
     );
     const results: Record<string, number> = {};
     for (const [label, client] of [

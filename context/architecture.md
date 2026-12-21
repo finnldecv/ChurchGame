@@ -106,7 +106,7 @@
   count themselves through `useBlockInteraction`). Props are drawn by `game/interactables/Furniture.tsx`
   as one instanced box mesh (parts in `furnitureParts.ts`) with one cuboid collider per footprint.
 - **Room state:** `players` (map of Player, keyed by session id; fields `id`,
-  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`, `seatId`, `bodyPreset`, `outfitColor`), `candles` (map of
+  `name`, `userKey`, `x`, `y`, `z`, `rotY`, `anim`, `emote`, `seatId`, `bodyPreset`, `outfitColor`, `outfitStyle`), `candles` (map of
   active Candle), `seats` (map of taken seats: seatId → session id, Spec 23). Draft schema is in
   `docs/project-plan.md` §4.3.
 - **Client → server messages:** `move`, `chat`, `emote`, `sit`, `stand`,
@@ -306,7 +306,16 @@
   shared with the cached model and never freed).
 - **Anchors.** `avatarHeights.headHeightFor(preset)` (`PLAYER_HEIGHT` × preset height) places name tags and bubbles for
   both looks. The physics capsule and `PLAYER_HEIGHT` never change with the model.
-- **Outfit color** is not applied to the rig (one shared material); it tints the far capsule only until Spec 32.
+- **Outfit style and color (Spec 32).** The avatar GLB holds the shared body mesh plus one skinned mesh per style
+  (`outfit_1`..`outfit_3`, the style id with `_`) on one skeleton, one material and one atlas; only the chosen style
+  is `visible`. Outfit parts carry a per-vertex mask in the custom attribute `_OUTFIT_MASK` (three names it
+  `_outfit_mask`; 1 on outfit, 0 on skin and hair; a mesh without it gets a zero mask). `game/avatar/outfitMaterial.ts`
+  clones the material per rig (`OutfitLook`, owned by `RigController.look`) and patches it with `onBeforeCompile`:
+  `diffuse = mix(base, base * outfitColor, mask)`. Every clone has the same shader source and
+  `customProgramCacheKey`, so they share one program; only the `outfitColor` uniform differs. The outfit parts are
+  painted in a light neutral. `look.set(style, color)` changes nothing when the ids are the same (no allocation in
+  `useFrame`). The far capsule keeps the instance color and shows no style. `checkAvatarJson` / `checkAvatarScene`
+  require the three style meshes and the mask; the triangle budget counts the body plus the largest style.
 
 ## Storage Model
 
@@ -342,7 +351,7 @@
 - **Browser localStorage**: Guest token, avatar draft, graphics/audio
   settings, muted/blocked list for guests. Keys in use: `church.guestToken`, `church.displayName`,
   `church.blockList` (`{ v: 1, entries }`, Spec 17) and `church.avatar` (`{ v: 1, bodyPreset,
-  outfitColor }`, Spec 21; key constant `AVATAR_STORAGE_KEY` in `shared`), `church.audio` (`{ v: 1, master, music, effects,
+  outfitColor, outfitStyle }`, Spec 21 and 32, read field by field so an old record without `outfitStyle` keeps its body and color; no version bump; key constant `AVATAR_STORAGE_KEY` in `shared`), `church.audio` (`{ v: 1, master, music, effects,
   muted }`, Spec 28; `AUDIO_STORAGE_KEY` in `shared`, saved 300 ms after the last change). Every value is
   zod-checked on read and a broken or blocked storage never stops play. The avatar record is read
   field by field (a stale color keeps a valid body) and falls back to `DEFAULT_AVATAR`; it is
@@ -375,12 +384,12 @@
   `DATABASE_URL` (reports; required in production) and the development-only
   `MAX_PLAYERS_PER_ROOM_OVERRIDE` (the server refuses to start in production if it is set). They
   are documented in `apps/server/.env.example`.
-- **Avatar in the join options (Spec 20).** `joinOptions.avatar` is `{ bodyPreset, outfitColor }`
-  (ids from `shared/avatar.ts`, zod `avatarSchema`; extra properties are dropped). Missing means
+- **Avatar in the join options (Spec 20, 32).** `joinOptions.avatar` is `{ bodyPreset, outfitColor, outfitStyle }`
+  (`outfitStyle` is optional: missing reads as `outfit-1`, an unknown id is refused like the others; ids from `shared/avatar.ts`, zod `avatarSchema`; extra properties are dropped). Missing means
   `DEFAULT_AVATAR` (an older client or a script still joins). Present but invalid is refused in
   `onAuth` with `ServerError(400, "invalid_avatar")` (`INVALID_AVATAR_MESSAGE`), a code of its own
   so the client keeps its token; a bad token wins over a bad avatar (`invalid_token`). `onJoin`
-  writes `Player.bodyPreset` and `Player.outfitColor` from `client.auth` and nothing changes them
+  writes `Player.bodyPreset`, `Player.outfitColor` and `Player.outfitStyle` from `client.auth` and nothing changes them
   afterwards in Phase 3. Only ids travel; hex values and body scales stay in `shared` and are looked
   up on each side (unknown ids from a newer server read as the default look). **The preset is
   cosmetic:** the physics capsule, `PLAYER_HEIGHT`, speed and bounds are the same for every preset,

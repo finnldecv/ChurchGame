@@ -25,6 +25,7 @@ function usePrefersReducedMotion(): boolean {
 export function AvatarPreview() {
   const bodyPreset = useAvatarDraftStore((state) => state.bodyPreset);
   const outfitColor = useAvatarDraftStore((state) => state.outfitColor);
+  const outfitStyle = useAvatarDraftStore((state) => state.outfitStyle);
   const reducedMotion = usePrefersReducedMotion();
 
   return (
@@ -36,7 +37,12 @@ export function AvatarPreview() {
       <Canvas dpr={1} camera={{ position: [0, 0.1, 4.4], fov: 30 }} gl={{ antialias: true }}>
         <ambientLight intensity={0.8} color={PREVIEW_LIGHT_COLOR} />
         <directionalLight position={[2, 3, 4]} intensity={1.6} color={PREVIEW_LIGHT_COLOR} />
-        <RotatingAvatar bodyPreset={bodyPreset} outfitColor={outfitColor} spin={!reducedMotion} />
+        <RotatingAvatar
+          bodyPreset={bodyPreset}
+          outfitStyle={outfitStyle}
+          outfitColor={outfitColor}
+          spin={!reducedMotion}
+        />
       </Canvas>
     </div>
   );

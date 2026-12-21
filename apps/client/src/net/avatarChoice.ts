@@ -3,6 +3,7 @@ import {
   DEFAULT_AVATAR,
   bodyPresetIdSchema,
   outfitColorIdSchema,
+  outfitStyleIdSchema,
   type Avatar,
 } from "@church/shared";
 
@@ -32,9 +33,11 @@ export function readSavedAvatar(storage: AvatarStorage | undefined = defaultStor
     if (record.v !== VERSION) return DEFAULT_AVATAR;
     const body = bodyPresetIdSchema.safeParse(record.bodyPreset);
     const color = outfitColorIdSchema.safeParse(record.outfitColor);
+    const style = outfitStyleIdSchema.safeParse(record.outfitStyle);
     return {
       bodyPreset: body.success ? body.data : DEFAULT_AVATAR.bodyPreset,
       outfitColor: color.success ? color.data : DEFAULT_AVATAR.outfitColor,
+      outfitStyle: style.success ? style.data : DEFAULT_AVATAR.outfitStyle,
     };
   } catch {
     return DEFAULT_AVATAR;
@@ -47,7 +50,12 @@ export function saveAvatar(
   storage: AvatarStorage | undefined = defaultStorage(),
 ): void {
   try {
-    const value = { v: VERSION, bodyPreset: avatar.bodyPreset, outfitColor: avatar.outfitColor };
+    const value = {
+      v: VERSION,
+      bodyPreset: avatar.bodyPreset,
+      outfitColor: avatar.outfitColor,
+      outfitStyle: avatar.outfitStyle,
+    };
     storage?.setItem(AVATAR_STORAGE_KEY, JSON.stringify(value));
   } catch {
     console.warn("Could not save the avatar choice on this device");

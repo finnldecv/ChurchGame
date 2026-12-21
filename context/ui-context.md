@@ -104,9 +104,11 @@ same `Modal`: not dismissible, ~420 px, a full-screen sheet under 640 px). Top t
 1, no shadows, one directional light plus a weak ambient one, about 20°/s, still under
 `prefers-reduced-motion`; it exists only while the modal is open, 128 px tall under 640 px and
 200 px from 640 px up), "Body" (three `RadioCard`s with a small silhouette and a text label),
+"Outfit style" (Spec 32: three `RadioCard`s, ids `outfit-1..3`, placeholder labels "Style 1..3", a neutral silhouette
+each; arrow keys as for Body; the preview shows the style once the avatar model exists),
 "Outfit color" (eight `Swatch`es in a 4-column grid), "Your name" (rules from Spec 11), the primary
 "Enter the church" button ("Joining…", "Retry", "Rejoin" as before). Focus starts in the name
-field when it is empty, otherwise on the button. At 375 × 667 it fits without scrolling. Each time it
+field when it is empty, otherwise on the button. With the style group it may scroll inside the modal at 375 × 667 (controls stay 44 px). Each time it
 opens, the body and color start from the player's last accepted look (Spec 21, localStorage
 `church.avatar`; the default on a first visit). An edit is kept while a join fails and is retried,
 and a look the server refused resets to the default.

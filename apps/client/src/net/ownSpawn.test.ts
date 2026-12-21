@@ -54,15 +54,19 @@ describe("readOwnAvatar", () => {
 
   it("reads this session's preset and color", () => {
     const players = new Map([
-      ["a", { bodyPreset: "man", outfitColor: "gold" }],
-      ["b", { bodyPreset: "child", outfitColor: "plum" }],
+      ["a", { bodyPreset: "man", outfitColor: "gold", outfitStyle: "outfit-1" }],
+      ["b", { bodyPreset: "child", outfitColor: "plum", outfitStyle: "outfit-3" }],
     ]);
-    expect(readOwnAvatar({ players }, "b")).toEqual({ bodyPreset: "child", outfitColor: "plum" });
+    expect(readOwnAvatar({ players }, "b")).toEqual({
+      bodyPreset: "child",
+      outfitColor: "plum",
+      outfitStyle: "outfit-3",
+    });
   });
 
   it("falls back to the default look for empty or unknown ids", () => {
     const players = new Map([
-      ["a", { bodyPreset: "", outfitColor: "neon" }],
+      ["a", { bodyPreset: "", outfitColor: "neon", outfitStyle: "robe" }],
       ["b", {}],
     ]);
     expect(readOwnAvatar({ players }, "a")).toEqual(DEFAULT_AVATAR);

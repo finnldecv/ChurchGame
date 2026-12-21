@@ -6,30 +6,37 @@ describe("avatarDraftStore", () => {
   beforeEach(() => useAvatarDraftStore.getState().reset());
 
   it("starts from the default avatar", () => {
-    const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-    expect({ bodyPreset, outfitColor }).toEqual(DEFAULT_AVATAR);
+    const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+    expect({ bodyPreset, outfitColor, outfitStyle }).toEqual(DEFAULT_AVATAR);
   });
 
   it("sets a known preset and color", () => {
     useAvatarDraftStore.getState().setBodyPreset("child");
     useAvatarDraftStore.getState().setOutfitColor("indigo");
-    const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-    expect({ bodyPreset, outfitColor }).toEqual({ bodyPreset: "child", outfitColor: "indigo" });
+    useAvatarDraftStore.getState().setOutfitStyle("outfit-2");
+    const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+    expect({ bodyPreset, outfitColor, outfitStyle }).toEqual({
+      bodyPreset: "child",
+      outfitColor: "indigo",
+      outfitStyle: "outfit-2",
+    });
   });
 
   it("ignores ids that are not in the shared lists", () => {
     useAvatarDraftStore.getState().setBodyPreset("robot");
     useAvatarDraftStore.getState().setOutfitColor("#ff0000");
-    const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-    expect({ bodyPreset, outfitColor }).toEqual(DEFAULT_AVATAR);
+    useAvatarDraftStore.getState().setOutfitStyle("x");
+    const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+    expect({ bodyPreset, outfitColor, outfitStyle }).toEqual(DEFAULT_AVATAR);
   });
 
   it("reset goes back to the default", () => {
     useAvatarDraftStore.getState().setBodyPreset("woman");
     useAvatarDraftStore.getState().setOutfitColor("plum");
+    useAvatarDraftStore.getState().setOutfitStyle("outfit-3");
     useAvatarDraftStore.getState().reset();
-    const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-    expect({ bodyPreset, outfitColor }).toEqual(DEFAULT_AVATAR);
+    const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+    expect({ bodyPreset, outfitColor, outfitStyle }).toEqual(DEFAULT_AVATAR);
   });
 
   describe("with a saved choice", () => {
@@ -43,25 +50,42 @@ describe("avatarDraftStore", () => {
       });
 
     it("reset starts from the saved choice", () => {
-      stub(JSON.stringify({ v: 1, bodyPreset: "child", outfitColor: "forest" }));
+      stub(
+        JSON.stringify({
+          v: 1,
+          bodyPreset: "child",
+          outfitColor: "forest",
+          outfitStyle: "outfit-3",
+        }),
+      );
       useAvatarDraftStore.getState().setBodyPreset("woman");
       useAvatarDraftStore.getState().reset();
-      const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-      expect({ bodyPreset, outfitColor }).toEqual({ bodyPreset: "child", outfitColor: "forest" });
+      const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+      expect({ bodyPreset, outfitColor, outfitStyle }).toEqual({
+        bodyPreset: "child",
+        outfitColor: "forest",
+        outfitStyle: "outfit-3",
+      });
     });
 
     it("reset falls back to the default on garbage", () => {
       stub("not json {");
       useAvatarDraftStore.getState().setBodyPreset("woman");
       useAvatarDraftStore.getState().reset();
-      const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-      expect({ bodyPreset, outfitColor }).toEqual(DEFAULT_AVATAR);
+      const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+      expect({ bodyPreset, outfitColor, outfitStyle }).toEqual(DEFAULT_AVATAR);
     });
 
-    it("setAvatar replaces both fields", () => {
-      useAvatarDraftStore.getState().setAvatar({ bodyPreset: "woman", outfitColor: "plum" });
-      const { bodyPreset, outfitColor } = useAvatarDraftStore.getState();
-      expect({ bodyPreset, outfitColor }).toEqual({ bodyPreset: "woman", outfitColor: "plum" });
+    it("setAvatar replaces all fields", () => {
+      useAvatarDraftStore
+        .getState()
+        .setAvatar({ bodyPreset: "woman", outfitColor: "plum", outfitStyle: "outfit-2" });
+      const { bodyPreset, outfitColor, outfitStyle } = useAvatarDraftStore.getState();
+      expect({ bodyPreset, outfitColor, outfitStyle }).toEqual({
+        bodyPreset: "woman",
+        outfitColor: "plum",
+        outfitStyle: "outfit-2",
+      });
     });
   });
 });

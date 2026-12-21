@@ -45,6 +45,7 @@ const view: RemoteView = {
   seated: false,
   bodyPreset: "",
   outfitColor: "",
+  outfitStyle: "",
 };
 const input = createRigInput();
 const frustum = new Frustum();
@@ -78,6 +79,7 @@ function visitSlot(id: string, slot: RigSlot): void {
   input.seated = view.seated;
   // The emote clock is real time, not delayed like the position (same as the capsule's pose).
   input.emoteElapsedSeconds = Math.max(0, (frame.nowMs - view.emoteSince) / 1000);
+  controller.look.set(view.outfitStyle, view.outfitColor);
   controller.apply(input);
 
   // Out of view: the mixer is not advanced (the clip and the fade resume where they were).

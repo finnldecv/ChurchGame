@@ -624,6 +624,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     player.userKey = deriveUserKey(auth.guestId, config.GUEST_TOKEN_SECRET);
     player.bodyPreset = auth.avatar.bodyPreset;
     player.outfitColor = auth.avatar.outfitColor;
+    player.outfitStyle = auth.avatar.outfitStyle;
     const spawn = spawnPositionFor(this.state.players.size);
     player.x = spawn.x;
     player.y = spawn.y;

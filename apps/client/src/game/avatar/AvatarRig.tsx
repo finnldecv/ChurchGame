@@ -13,15 +13,26 @@ interface AvatarRigProps {
   scene: Object3D;
   animations: readonly AnimationClip[];
   bodyPreset: string;
+  /** Outfit style and color ids. Unknown ids show the default. */
+  outfitStyle: string;
+  outfitColor: string;
   read?: AvatarStateReader;
 }
 
 /**
  * One rigged avatar: its own clone of the model and a mixer. The clone is made once and freed with
- * the component; geometry and material stay shared with the cached model. The body preset scales
+ * the component; geometry and textures stay shared with the cached model, the material is a clone
+ * with its own outfit color (Spec 32). The body preset scales
  * the model about its feet like it scaled the capsule; the physics capsule never changes.
  */
-export function AvatarRig({ scene, animations, bodyPreset, read }: AvatarRigProps) {
+export function AvatarRig({
+  scene,
+  animations,
+  bodyPreset,
+  outfitStyle,
+  outfitColor,
+  read,
+}: AvatarRigProps) {
   const holder = useRef<Group>(null);
   const controller = useRef<RigController | null>(null);
 
@@ -38,6 +49,11 @@ export function AvatarRig({ scene, animations, bodyPreset, read }: AvatarRigProp
       controller.current = null;
     };
   }, [scene, animations]);
+
+  // After the effect above, so the controller exists. A new choice in the creator shows at once.
+  useLayoutEffect(() => {
+    controller.current?.look.set(outfitStyle, outfitColor);
+  }, [scene, animations, outfitStyle, outfitColor]);
 
   useFrame(({ clock }, delta) => {
     const rig = controller.current;

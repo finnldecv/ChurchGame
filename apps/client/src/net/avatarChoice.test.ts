@@ -35,13 +35,18 @@ describe("avatarChoice", () => {
 
   it("round-trips a valid choice", () => {
     const storage = fakeStorage();
-    saveAvatar({ bodyPreset: "child", outfitColor: "forest" }, storage);
+    saveAvatar({ bodyPreset: "child", outfitColor: "forest", outfitStyle: "outfit-3" }, storage);
     expect(JSON.parse(storage.data.get(AVATAR_STORAGE_KEY)!)).toEqual({
       v: 1,
       bodyPreset: "child",
       outfitColor: "forest",
+      outfitStyle: "outfit-3",
     });
-    expect(readSavedAvatar(storage)).toEqual({ bodyPreset: "child", outfitColor: "forest" });
+    expect(readSavedAvatar(storage)).toEqual({
+      bodyPreset: "child",
+      outfitColor: "forest",
+      outfitStyle: "outfit-3",
+    });
   });
 
   it("defaults on a wrong version, bad JSON or the wrong shape", () => {
@@ -58,22 +63,60 @@ describe("avatarChoice", () => {
     expect(readSavedAvatar(stored({ v: 1, bodyPreset: "child", outfitColor: "neon" }))).toEqual({
       bodyPreset: "child",
       outfitColor: DEFAULT_AVATAR.outfitColor,
+      outfitStyle: DEFAULT_AVATAR.outfitStyle,
     });
     expect(readSavedAvatar(stored({ v: 1, bodyPreset: "giant", outfitColor: "forest" }))).toEqual({
       bodyPreset: DEFAULT_AVATAR.bodyPreset,
       outfitColor: "forest",
+      outfitStyle: DEFAULT_AVATAR.outfitStyle,
     });
     expect(readSavedAvatar(stored({ v: 1, bodyPreset: 3 }))).toEqual(DEFAULT_AVATAR);
   });
 
   it("ignores extra properties and does not save them", () => {
     const storage = stored({ v: 1, bodyPreset: "woman", outfitColor: "plum", extra: "x" });
-    expect(readSavedAvatar(storage)).toEqual({ bodyPreset: "woman", outfitColor: "plum" });
+    expect(readSavedAvatar(storage)).toEqual({
+      bodyPreset: "woman",
+      outfitColor: "plum",
+      outfitStyle: DEFAULT_AVATAR.outfitStyle,
+    });
+  });
+
+  it("keeps body and color when an old record has no outfitStyle (no version bump)", () => {
+    expect(readSavedAvatar(stored({ v: 1, bodyPreset: "child", outfitColor: "forest" }))).toEqual({
+      bodyPreset: "child",
+      outfitColor: "forest",
+      outfitStyle: DEFAULT_AVATAR.outfitStyle,
+    });
+  });
+
+  it("takes the default style for a bad style value and keeps the rest", () => {
+    for (const bad of ["robe", 7, null, ""]) {
+      expect(
+        readSavedAvatar(
+          stored({ v: 1, bodyPreset: "woman", outfitColor: "sky", outfitStyle: bad }),
+        ),
+      ).toEqual({
+        bodyPreset: "woman",
+        outfitColor: "sky",
+        outfitStyle: DEFAULT_AVATAR.outfitStyle,
+      });
+    }
+  });
+
+  it("keeps a valid style when the other fields are stale", () => {
+    expect(
+      readSavedAvatar(stored({ v: 1, bodyPreset: "x", outfitColor: "y", outfitStyle: "outfit-2" })),
+    ).toEqual({
+      bodyPreset: DEFAULT_AVATAR.bodyPreset,
+      outfitColor: DEFAULT_AVATAR.outfitColor,
+      outfitStyle: "outfit-2",
+    });
   });
 
   it("clears the saved choice", () => {
     const storage = fakeStorage();
-    saveAvatar({ bodyPreset: "child", outfitColor: "forest" }, storage);
+    saveAvatar({ ...DEFAULT_AVATAR, bodyPreset: "child" }, storage);
     clearSavedAvatar(storage);
     expect(readSavedAvatar(storage)).toEqual(DEFAULT_AVATAR);
   });

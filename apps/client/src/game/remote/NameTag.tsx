@@ -19,6 +19,7 @@ const pose: RemoteView = {
   seated: false,
   bodyPreset: "",
   outfitColor: "",
+  outfitStyle: "",
 };
 
 /**

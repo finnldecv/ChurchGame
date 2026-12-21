@@ -27,4 +27,6 @@ export class Player extends Schema {
   @type("string") bodyPreset = "";
   /** An outfit color id from shared/avatar.ts. Written once in `onJoin`. */
   @type("string") outfitColor = "";
+  /** An outfit style id from shared/avatar.ts. Written once in `onJoin`. */
+  @type("string") outfitStyle = "";
 }

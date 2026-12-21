@@ -14,6 +14,7 @@ export type AvatarStateReader = (out: RigInput, time: number) => void;
 
 interface AvatarModelProps {
   bodyPreset: string;
+  outfitStyle: string;
   outfitColor: string;
   /** The avatar's state each frame. Without it the avatar stays in its base pose (the creator preview). */
   read?: AvatarStateReader;
@@ -25,14 +26,21 @@ interface AvatarModelProps {
  * is missing or broken (one warning, the game plays). The origin is the center of the physics
  * capsule; the model's feet sit at its bottom.
  */
-export function AvatarModel({ bodyPreset, outfitColor, read }: AvatarModelProps) {
+export function AvatarModel({ bodyPreset, outfitStyle, outfitColor, read }: AvatarModelProps) {
   return (
     <ModelSlot
       name={AVATAR_ASSET_NAME}
       fallback={<CapsuleAvatar bodyPreset={bodyPreset} outfitColor={outfitColor} read={read} />}
     >
       {({ scene, animations }) => (
-        <ValidAvatar scene={scene} animations={animations} bodyPreset={bodyPreset} read={read} />
+        <ValidAvatar
+          scene={scene}
+          animations={animations}
+          bodyPreset={bodyPreset}
+          outfitStyle={outfitStyle}
+          outfitColor={outfitColor}
+          read={read}
+        />
       )}
     </ModelSlot>
   );
@@ -42,14 +50,32 @@ interface ValidAvatarProps {
   scene: Parameters<typeof checkAvatarScene>[0];
   animations: Parameters<typeof checkAvatarScene>[1];
   bodyPreset: string;
+  outfitStyle: string;
+  outfitColor: string;
   read?: AvatarStateReader;
 }
 
 /** Throws (so the model boundary shows the capsule and warns once) if the model breaks the contract. */
-function ValidAvatar({ scene, animations, bodyPreset, read }: ValidAvatarProps) {
+function ValidAvatar({
+  scene,
+  animations,
+  bodyPreset,
+  outfitStyle,
+  outfitColor,
+  read,
+}: ValidAvatarProps) {
   useMemo(() => {
     const problems = checkAvatarScene(scene, animations);
     if (problems.length > 0) throw new Error(`avatar contract: ${problems.join("; ")}`);
   }, [scene, animations]);
-  return <AvatarRig scene={scene} animations={animations} bodyPreset={bodyPreset} read={read} />;
+  return (
+    <AvatarRig
+      scene={scene}
+      animations={animations}
+      bodyPreset={bodyPreset}
+      outfitStyle={outfitStyle}
+      outfitColor={outfitColor}
+      read={read}
+    />
+  );
 }

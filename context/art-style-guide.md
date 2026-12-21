@@ -203,7 +203,12 @@ One file, `avatar-base.glb` (class `avatar`). `npm run assets:fit` and the game 
 - **Size and axes:** 1.4 m tall (chibi proportions, `PLAYER_HEIGHT`, within 10 cm), feet at y = 0, pivot at the
   center of the feet, facing +Z. The body presets only scale the drawn model about its feet (Spec 20); never
   bake a preset into the file.
-- **Mesh:** exactly one skinned mesh, ≤ 5,000 triangles, **one** material, one 512² color atlas (the pipeline
+- **Mesh (Spec 32):** the shared body mesh plus **three outfit meshes named `outfit_1`, `outfit_2`, `outfit_3`**
+  (one per style), all skinned to the same skeleton. Each outfit mesh carries the custom per-vertex attribute
+  **`_OUTFIT_MASK`** (float, 1 on outfit parts, 0 on skin and hair; export it as a custom glTF attribute and check
+  that Draco keeps it, else use Meshopt). The body mesh may omit it (read as 0). Paint the outfit parts in a light
+  neutral so the eight colors read true. Triangles: the body plus the largest style ≤ 5,000 (the game draws the body
+  and one style). **One** material, one 512² color atlas (the pipeline
   checks the texture; the fit check reads the JSON only).
 - **Skeleton:** ≤ 30 bones, one skin. The head is the top of the mesh (name tags and bubbles are anchored from
   the preset's height, not from a bone). Rotation about Y only, like the capsule.
@@ -215,6 +220,6 @@ One file, `avatar-base.glb` (class `avatar`). `npm run assets:fit` and the game 
   origin is the seat position (`SEAT_SURFACE_HEIGHT`).
 - **Animation source:** own work, a licensed pack, or retargeted Mixamo clips. Record the licence in the table in
   section 8. No keyframes are hand-written by the assistant.
-- **Not in the file:** outfit styles (Spec 32) and outfit colors. The model shows its base look; the outfit color
-  tints only the far capsule until Spec 32.
+- **Not in the file:** outfit colors. They are a shader tint on the masked parts (Spec 32). Style names are
+  placeholders ("Style 1..3") until the user decides them.
 

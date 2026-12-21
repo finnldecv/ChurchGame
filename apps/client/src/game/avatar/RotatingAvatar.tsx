@@ -9,13 +9,19 @@ const SPIN_RADIANS_PER_SECOND = (SPIN_DEGREES_PER_SECOND * Math.PI) / 180;
 
 interface RotatingAvatarProps {
   bodyPreset: string;
+  outfitStyle: string;
   outfitColor: string;
   /** False stops the spin (reduced motion). The avatar then faces the viewer. */
   spin: boolean;
 }
 
 /** The avatar turning slowly about its vertical axis, for the creator preview. */
-export function RotatingAvatar({ bodyPreset, outfitColor, spin }: RotatingAvatarProps) {
+export function RotatingAvatar({
+  bodyPreset,
+  outfitStyle,
+  outfitColor,
+  spin,
+}: RotatingAvatarProps) {
   const group = useRef<Group>(null);
 
   useFrame((_, delta) => {
@@ -27,7 +33,7 @@ export function RotatingAvatar({ bodyPreset, outfitColor, spin }: RotatingAvatar
 
   return (
     <group ref={group}>
-      <AvatarModel bodyPreset={bodyPreset} outfitColor={outfitColor} />
+      <AvatarModel bodyPreset={bodyPreset} outfitStyle={outfitStyle} outfitColor={outfitColor} />
     </group>
   );
 }

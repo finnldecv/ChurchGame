@@ -23,6 +23,7 @@ const seated = new Map<string, boolean>();
 interface LookEntry {
   bodyPreset: string;
   outfitColor: string;
+  outfitStyle: string;
 }
 const looks = new Map<string, LookEntry>();
 
@@ -32,6 +33,8 @@ export interface RemoteView extends RemotePose {
   bodyPreset: string;
   /** Outfit color id as the server sent it. */
   outfitColor: string;
+  /** Outfit style id as the server sent it ("" from an older server: the default style). */
+  outfitStyle: string;
   emote: EmoteName | "";
   /** `remoteClock()` time (ms) when `emote` was first seen. Meaningless when `emote` is "". */
   emoteSince: number;
@@ -53,6 +56,7 @@ interface PlayerLike {
   seatId?: string;
   bodyPreset?: string;
   outfitColor?: string;
+  outfitStyle?: string;
 }
 
 const scratch: RemotePose = { x: 0, y: 0, z: 0, rotY: 0, anim: "idle" };
@@ -85,12 +89,14 @@ function pushSnapshot(id: string, player: PlayerLike): void {
 function trackLook(id: string, player: PlayerLike): void {
   const bodyPreset = typeof player.bodyPreset === "string" ? player.bodyPreset : "";
   const outfitColor = typeof player.outfitColor === "string" ? player.outfitColor : "";
+  const outfitStyle = typeof player.outfitStyle === "string" ? player.outfitStyle : "";
   const known = looks.get(id);
   if (known) {
     known.bodyPreset = bodyPreset;
     known.outfitColor = outfitColor;
+    known.outfitStyle = outfitStyle;
   } else {
-    looks.set(id, { bodyPreset, outfitColor });
+    looks.set(id, { bodyPreset, outfitColor, outfitStyle });
   }
 }
 
@@ -196,6 +202,7 @@ function writeEmote(id: string, out: RemoteView): void {
   const look = looks.get(id);
   out.bodyPreset = look?.bodyPreset ?? "";
   out.outfitColor = look?.outfitColor ?? "";
+  out.outfitStyle = look?.outfitStyle ?? "";
 }
 
 const visitPose: RemoteView = {
@@ -209,6 +216,7 @@ const visitPose: RemoteView = {
   seated: false,
   bodyPreset: "",
   outfitColor: "",
+  outfitStyle: "",
 };
 
 /**

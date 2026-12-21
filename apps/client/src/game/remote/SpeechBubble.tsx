@@ -22,6 +22,7 @@ const pose: RemoteView = {
   seated: false,
   bodyPreset: "",
   outfitColor: "",
+  outfitStyle: "",
 };
 
 type Phase = "in" | "shown" | "out" | "gone";

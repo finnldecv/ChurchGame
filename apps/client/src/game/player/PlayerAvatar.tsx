@@ -25,6 +25,11 @@ export function PlayerAvatar() {
   }, []);
 
   return (
-    <AvatarModel bodyPreset={avatar.bodyPreset} outfitColor={avatar.outfitColor} read={read} />
+    <AvatarModel
+      bodyPreset={avatar.bodyPreset}
+      outfitStyle={avatar.outfitStyle}
+      outfitColor={avatar.outfitColor}
+      read={read}
+    />
   );
 }

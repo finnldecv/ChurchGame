@@ -1,4 +1,10 @@
-import { DEFAULT_AVATAR, isBodyPresetId, isOutfitColorId, type Avatar } from "@church/shared";
+import {
+  DEFAULT_AVATAR,
+  isBodyPresetId,
+  isOutfitColorId,
+  isOutfitStyleId,
+  type Avatar,
+} from "@church/shared";
 import type { SpawnPosition } from "../stores/playerStore";
 
 interface PlayersLike {
@@ -47,12 +53,15 @@ export function readOwnAvatar(state: unknown, sessionId: string): Avatar | null 
   const players = (state as { players?: PlayersLike } | null | undefined)?.players;
   if (!players || typeof players.get !== "function") return null;
   const player = players.get(sessionId) as
-    { bodyPreset?: unknown; outfitColor?: unknown } | undefined;
+    { bodyPreset?: unknown; outfitColor?: unknown; outfitStyle?: unknown } | undefined;
   if (!player) return null;
   return {
     bodyPreset: isBodyPresetId(player.bodyPreset) ? player.bodyPreset : DEFAULT_AVATAR.bodyPreset,
     outfitColor: isOutfitColorId(player.outfitColor)
       ? player.outfitColor
       : DEFAULT_AVATAR.outfitColor,
+    outfitStyle: isOutfitStyleId(player.outfitStyle)
+      ? player.outfitStyle
+      : DEFAULT_AVATAR.outfitStyle,
   };
 }
