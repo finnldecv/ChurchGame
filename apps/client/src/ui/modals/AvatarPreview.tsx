@@ -1,5 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useState } from "react";
+import { PREVIEW_LIGHT_COLOR } from "../../game/scenes/palette";
 import { RotatingAvatar } from "../../game/avatar/RotatingAvatar";
 import { useAvatarDraftStore } from "../../stores/avatarDraftStore";
 
@@ -33,8 +34,8 @@ export function AvatarPreview() {
       className="bg-bg-surface-muted mx-auto h-32 w-full max-w-40 overflow-hidden rounded-2xl sm:h-50"
     >
       <Canvas dpr={1} camera={{ position: [0, 0.1, 4.4], fov: 30 }} gl={{ antialias: true }}>
-        <ambientLight intensity={0.8} />
-        <directionalLight position={[2, 3, 4]} intensity={1.6} />
+        <ambientLight intensity={0.8} color={PREVIEW_LIGHT_COLOR} />
+        <directionalLight position={[2, 3, 4]} intensity={1.6} color={PREVIEW_LIGHT_COLOR} />
         <RotatingAvatar bodyPreset={bodyPreset} outfitColor={outfitColor} spin={!reducedMotion} />
       </Canvas>
     </div>

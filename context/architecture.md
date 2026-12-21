@@ -26,7 +26,9 @@
 
 - `apps/client/src/game/` — Everything inside the R3F `<Canvas>`: scenes,
   local player controller, remote player rendering, interactables, effects,
-  camera. Reads network state but never opens connections itself.
+  camera. Reads network state but never opens connections itself. Scene
+  colors live only in `game/scenes/palette.ts` (Spec 29); the art rules are
+  in `context/art-style-guide.md`.
 - `apps/client/src/ui/` — All 2D React UI rendered over the canvas: HUD,
   chat, modals, avatar creator, settings, loading screen. No Three.js
   objects.

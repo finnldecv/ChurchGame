@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { WORLD_AREAS, type AreaId } from "@church/shared";
 import { BOX_GEOMETRY, greyboxMaterial } from "./greyboxShared";
-import { AREA_TINTS, FLOOR_THICKNESS } from "./sceneConstants";
+import { AREA_TINTS } from "./palette";
+import { FLOOR_THICKNESS } from "./sceneConstants";
 
 interface AreaFloorProps {
   area: AreaId;

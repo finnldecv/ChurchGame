@@ -18,7 +18,8 @@ import {
 } from "three";
 import { useCandleStore } from "../../stores/candleStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import { CANDLE_COLORS, CANDLE_FLAME_BRIGHTNESS } from "../scenes/sceneConstants";
+import { CANDLE_COLORS } from "../scenes/palette";
+import { CANDLE_FLAME_BRIGHTNESS } from "../scenes/sceneConstants";
 import {
   CANDLE_BODY_HEIGHT,
   CANDLE_BODY_WIDTH,

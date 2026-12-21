@@ -37,7 +37,15 @@ hardcoded hex values.
 | Warning                   | `--state-warning`         | `#D98E2B`                 |
 
 Avatar outfit colors are game data defined in `packages/shared`, not UI
-tokens.
+tokens. The world's colors (sky, stone, wood, glass, greenery) are defined in
+`art-style-guide.md` and `apps/client/src/game/scenes/palette.ts`; the swatches that
+mirror a token (gold, glass blue, candle flame) must match it.
+
+**Contrast audit (Spec 29, 2026-12-21).** Most token pairs pass WCAG AA. Four fail and
+are *proposed* fixes, not applied: `--text-muted` on `--bg-surface-muted` (4.29),
+`--text-inverse` on the HUD pill over bright sky (3.39 over white, 4.07 over sky),
+and `--border-focus` on `--bg-surface` (2.09, needs 3). See `art-style-guide.md`
+section 11 for all numbers and the proposed values.
 
 ## Typography
 

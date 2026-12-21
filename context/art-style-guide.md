@@ -1,0 +1,184 @@
+# Art Style Guide
+
+The rules every model, texture, effect and scene color is judged against (Spec 29). Later specs cite
+a section by number: Spec 30 (church and props), 31 (avatar), 32 (outfits), 33 (pipeline checker),
+34 (UI pass), 36 (lighting). The UI side of the palette is `ui-context.md`; the code side is
+`apps/client/src/game/scenes/palette.ts`. `docs/project-plan.md` §6 and §7 are the source of the
+budgets and the direction.
+
+**Status of decisions.** A rule marked **default, open** was chosen from the plan because the user has
+not decided yet; change it here before Specs 30–32 start. A rule marked **initial value** is a
+number that Spec 37 measures and may tune. Nothing below is final until the user has read it.
+
+## 1. Style and shape language
+
+- Soft, warm, stylized low-poly. Rounded, chunky forms; bevels instead of hard 90° edges on anything
+  a player walks near. **(default, open)** — plan §7.
+- Flat color or gentle vertex/texture gradients. No outlines. No photo textures. No text on any
+  surface. **(default, open)**
+- Avatars: chibi proportions (big head, short body), friendly faces, no realistic detail.
+- Welcoming, never gloomy: warm wood, white stone, light shafts, candlelight (plan §7).
+- Silhouette first: a pew, a bench, a stand and a board must read from the camera distance in one
+  glance and not be mistaken for each other.
+
+## 2. Palette
+
+Names are the keys of `PALETTE` in `palette.ts`; the hex values live **only** there and here
+(the palette test keeps names unique and values valid). Swatches that mirror a UI token say so.
+**All values: default, open (tunable).** Plan §7: creams, golds, soft blues, greenery.
+
+| Swatch (`PALETTE.`) | Hex | Used for | UI token |
+|---|---|---|---|
+| `stoneWarmWhite` | `#ECE6DA` | tall walls | — |
+| `stoneLow` | `#BDB3A0` | low walls (courtyard, garden) | — |
+| `stonePath` | `#CBBFA6` | courtyard floor, paths | — |
+| `stoneAltar` | `#9A9388` | candle stand, altar-like tables (plain stone) | — |
+| `plasterCream` | `#F2EAD3` | reserved: interior plaster (Spec 30) | ~`--bg-surface` family |
+| `woodWarm` | `#A67C52` | pews, benches | — |
+| `woodDark` | `#7A5A3C` | backrests, trim | — |
+| `woodBoardBack` | `#6B5E52` | board backs | — |
+| `gold` | `#D9A441` | accents, metal | `--accent-primary` |
+| `goldPale` | `#E2CB82` | candle slot holders | — |
+| `goldMarker` | `#F2C14E` | click-to-move ring | — |
+| `glassBlue` | `#5B84B1` | stained-glass secondary accent | `--accent-secondary` |
+| `glassBluePale` | `#9DBAD8` | welcome board front | — |
+| `roseDust` | `#D9B0A2` | prayer wall front | — |
+| `leafGreen` | `#6B8F4E` | trees, hemisphere ground bounce | — |
+| `grassGreen` | `#7FA95F` | the big ground plane | — |
+| `grassLight` | `#8FBF7A` | garden floor | — |
+| `sky` | `#D4E4F0` | fog and hemisphere sky (horizon color) | — |
+| `sunWarm` | `#FFF1D6` | sun, avatar-preview light | — |
+| `candleBody` | `#F2EAD8` | candle bodies | — |
+| `candleFlame` | `#FFC86B` | flames | `--accent-candle` |
+| `candleGlow` | `#FFB347` | candle glow sprite and light | — |
+| `floorNave` | `#D9C7A5` | nave floor | — |
+| `floorChapel` | `#D8B99A` | chapel floor | — |
+
+Rules: a color not in this table needs a row first. Avatar outfit colors are shared game data
+(`OUTFIT_COLORS`, Spec 32) and are not part of the scene palette. The same palette is used on every
+graphics preset; presets change only shadows, resolution and effects (Spec 08).
+
+## 3. Materials and surface rules
+
+- One `MeshStandardMaterial` per surface class, no per-object material copies. Roughness high
+  (≥ 0.7), metalness 0 except gold trims (≤ 0.3). **(initial value)**
+- Textures: one shared 1024² atlas for props; one 512² atlas per avatar (§5). Color only; no normal,
+  roughness or AO maps in v1 (baked lighting replaces AO, Spec 30).
+- No transparency except glass, flames and glow sprites. Glass is a flat translucent `glassBlue`.
+- Emissive is allowed only on flames and lanterns (it feeds the Beautiful bloom pass).
+- Colors are authored in sRGB; the glTF export keeps sRGB vertex colors and base colors.
+
+## 4. Scale, axes and pivots
+
+- 1 unit = 1 m, Y up, floor at y = 0. The player is 1.4 m (`PLAYER_HEIGHT`).
+- Pivot of every object at the center of its footprint on the floor.
+- An object faces +Z after export (the glTF exporter converts Blender's axes; export with
+  "+Y up" ticked).
+- Sizes match the footprints in `packages/shared/src/furniture.ts` and `world.ts` (the shared layout
+  stays the source of truth: models fit it, not the other way round).
+- Collision meshes are simplified separate meshes named `*_collider` (`code-standards.md`).
+
+## 5. Budgets per asset class
+
+Spec 33 turns this table into a checker. Sources: plan §6 (Draw calls, Triangles, Avatar),
+`code-standards.md` "3D Assets". Class limits other than the plan's are **initial value**, measured
+in Spec 37. They never loosen the plan: ≤ 100k triangles on screen (Super light), ≤ 80 draw calls.
+
+| Class | Examples | Triangles | Materials | Atlas | File size (shipped) | Source of the limit |
+|---|---|---|---|---|---|---|
+| `area` | floor, walls, architecture | whole visible church ≤ 60k | ≤ 4 per area | shared 1024² | ≤ 1.5 MB per area | initial value |
+| `prop` | pew, bench, stand, boards | ≤ 10k all props visible | shared atlas | 1024² (one for all props) | ≤ 500 KB each | initial value |
+| `decor` | trees, lanterns, planters | counted with props | shared atlas | 1024² | ≤ 300 KB each | initial value |
+| `avatar` | base body, outfits | ≤ 5k each; ≤ 30k for all rigged near ones | 1 | 512² | ≤ 400 KB | plan §6 (5k, 1 material, 512²); 30k initial |
+| `fx` | candle glow, sparkles | ≤ 10k with props | 1 shared | none or tiny | ≤ 100 KB | initial value |
+
+Initial download stays ≤ 15 MB with the courtyard first (plan §6).
+
+## 6. Naming and delivery
+
+- File names are kebab-case: `area-nave.glb`, `area-courtyard.glb`, `prop-pew.glb`,
+  `prop-candle-stand.glb`, `decor-lantern.glb`, `avatar-base.glb`, `fx-candle-glow.glb`.
+- Prefix is the asset class (§5). Node and material names inside a file are kebab-case too;
+  colliders end in `_collider`.
+- Delivery: the Blender source goes in `assets-src/` (`assets-src/<class>-<name>.blend`); a raw
+  `.glb` export goes in `assets-src/export/`. **Never** write into `apps/client/public/assets/**`:
+  only the asset pipeline (Spec 33) writes shipped files. Both folders are protected.
+- With each delivery: units and axes as §4, class limits as §5, the licence row (§8), and a
+  screenshot against the grey-box.
+
+## 7. Lighting mood
+
+- Day: warm sun (`sunWarm`), soft sky (`sky`) as fog and hemisphere fill, gentle shadows.
+- Interior: baked light plus candle glow; glass casts soft blue shafts (Spec 30/36, optional).
+- Candle glow (`candleGlow`) must stay readable against the chapel colors; verified at Spec 29 and
+  again at Spec 36.
+- Evening (Spec 36, optional) is a second mood built from the same palette, not new colors.
+
+## 8. Originality and licences
+
+Plan §7: models, characters, UI and music are our own or properly licensed (CC0 / purchased).
+Nothing is copied from another game or its look. Every asset gets a row; an asset without a row
+does not ship.
+
+| Asset | Class | Source (own / purchased / CC0 + URL) | Licence | Added |
+|---|---|---|---|---|
+| *(none yet: the grey-box is generated by code, boxes and planes only)* | | | | |
+
+**Who makes the art is open** (user, an artist, or bought/CC0 packs; plan §10 suggests grey-box
+first). The schedule of Specs 30–32 depends on it. **default, open**
+
+## 9. Not-invented list
+
+Religious content is never invented (`ai-workflow-rules.md`). These are **not designed or modelled
+until the user supplies them**: crosses and any other symbol; figures, statues, saints, icons;
+inscriptions, scripture and any text on a model; vestments; altar furnishings with doctrinal
+meaning; stained-glass imagery with meaning (glass is plain colored panes).
+
+Until then: plain shapes only. The altar is a plain stone table, the glass is flat blue panes, and
+the building carries no symbol. The denomination and church style are open (plan §11). **default,
+open**
+
+## 10. Review checklist
+
+Before an asset or effect is accepted:
+
+1. Uses only palette colors (§2) or has a new row.
+2. Style and shape rules (§1), materials (§3).
+3. Scale, axes, pivot (§4); fits the shared footprint.
+4. Within the class budgets (§5); no draw-call or triangle regression in the Spec 37 check.
+5. Named and delivered as §6; licence row in §8.
+6. Nothing from the not-invented list (§9).
+7. Readable on Super light, and the doorways and candle glow still read in all four areas.
+
+## 11. UI contrast audit (WCAG 2.x AA)
+
+`apps/client/src/ui/contrast.test.ts` reads `theme.css` and computes these (4.5:1 for text, 3:1 for
+large text and non-text UI parts). Measured 2026-12-21. The HUD pill `rgba(43, 33, 24, 0.55)` is
+blended over the backdrop shown.
+
+| Pair | Ratio | Need | Result |
+|---|---|---|---|
+| `--text-primary` on `--bg-surface` | 12.23 | 4.5 | pass |
+| `--text-primary` on `--bg-surface-muted` | 10.84 | 4.5 | pass |
+| `--text-muted` on `--bg-surface` | 4.84 | 4.5 | pass |
+| `--text-muted` on `--bg-surface-muted` | **4.29** | 4.5 | **fail** |
+| `--text-inverse` on `--bg-base` | 16.01 | 4.5 | pass |
+| `--text-inverse` on HUD pill over white | **3.39** | 4.5 | **fail** |
+| `--text-inverse` on HUD pill over `sky` | **4.07** | 4.5 | **fail** |
+| `--text-inverse` on HUD pill over black | 17.23 | 4.5 | pass |
+| `--text-primary` on `--accent-primary` | 5.86 | 4.5 | pass |
+| `--text-primary` on `--accent-primary-hover` | 4.59 | 4.5 | pass |
+| `--border-focus` on `--bg-surface` (non-text) | **2.09** | 3 | **fail** |
+| `--state-error` on `--bg-surface` | 4.60 | 4.5 | pass |
+| `--text-inverse` on `--state-error` (badge) | 4.60 | 4.5 | pass |
+
+**Proposals (not applied; `ui-context.md` and `theme.css` change only after the user agrees):**
+
+1. `--text-muted` `#7A6A58` → `#6F5F4D`: 5.05:1 on surface-muted, 5.70:1 on surface.
+2. `--bg-hud` alpha `0.55` → `0.70`: 5.41:1 over white, 6.19:1 over `sky`. (0.65 also passes:
+   4.60 / 5.40.)
+3. `--border-focus` `#D9A441` → `#A87413`: 3.77:1 on surface. The gold ring stays as the accent;
+   only the ring changes. Also check it over the 3D world, where its contrast varies.
+
+The test pins the failing set, so applying a fix (and emptying `PROPOSED_FIXES`) or any new failure
+shows up in `npm test`.

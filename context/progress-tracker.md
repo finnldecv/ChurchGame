@@ -26,7 +26,7 @@ change.
   Prisma setup) is implemented. Spec 19 (units 3.9–3.10, emote wheel) is implemented. Spec 20 (units
   3.11–3.12, avatar creator) is implemented. Spec 21 unit 3.13 (avatar persistence) is implemented. Next: unit 3.14 (phase verification and docs).
 - Phase 4 (church interactions) is **in progress: Spec 22 (units 4.1–4.2, interaction system), Spec 23 (units 4.3–4.4,
-  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Spec 27 (units 4.13–4.14, daily verse) and Spec 28 (units 4.15–4.17, ambient audio and the Phase 4 verification) is implemented and the scripted verification has run. Phase 4 is complete in code; the remaining hand checks are listed in the Spec 28 entry. Next: the user decides the Phase 4 open questions, then Phase 5. Its seven specs are written
+  sit), Spec 24 (units 4.5–4.6, database tables and seed) and Spec 25 (units 4.7–4.9, candle stand) and Spec 26 (units 4.10–4.12, prayer wall) are implemented** (2026-12-17/18); Spec 27 (units 4.13–4.14, daily verse) and Spec 28 (units 4.15–4.17, ambient audio and the Phase 4 verification) is implemented and the scripted verification has run. Phase 4 is complete in code; the remaining hand checks are listed in the Spec 28 entry. Next: the user decides the Phase 4 open questions, then Phase 5 (Spec 29, art direction and scene palette, is implemented 2026-12-21). Its seven specs are written
   (`22-spec-interaction-system.md` to `28-spec-ambient-audio-phase-verification.md`, units 4.1–4.17,
   one spec per item of the plan's Phase 4 checklist): 22 interaction system, 23 sit, 24 database
   tables and seed, 25 candle stand, 26 prayer wall, 27 daily verse, 28 ambient audio plus the phase
@@ -974,13 +974,23 @@ change.
     `position` and no foreign keys to `User` for candles, requests and acks until Phase 6; the Prisma item as done in Specs 18 and 24.
   - **Open questions:** all Phase 4 ones are in the list above, with the default each spec used, ready for the user before Phase 5.
 
+- **Spec 29 - Art direction and scene palette (units 5.1-5.2), implemented 2026-12-21.** Phase 5 part 1 of 9.
+  - **Unit 5.1:** `context/art-style-guide.md` written (11 sections: style, palette, materials, scale/axes, class budgets, naming and delivery, lighting, licences, not-invented list, review checklist, UI contrast audit). Every value not decided by the user is marked "default, open" or "initial value". **The user has not yet read the guide or answered the style questions** (see the Phase 5 open questions): the defaults stand until they do. The licence table is empty (the grey-box is boxes and planes made by code).
+  - **Unit 5.2:** new `game/scenes/palette.ts` (`PALETTE` swatches, role tables `LIGHT_COLORS`, `AREA_TINTS`, `WALL_COLORS`, `FURNITURE_COLORS`, `CANDLE_COLORS`, `MOVE_MARKER_COLOR`, `PREVIEW_LIGHT_COLOR`, plus `hexToRgb`, `relativeLuminance`, `contrastRatio`, `blend`) with `palette.test.ts`. `sceneConstants.ts` keeps sizes and light levels and reads its colors from the palette; `AreaFloor`, `Candles`, `furnitureParts` and `Furniture` import from it. No `#hex` or `new Color(` literal remains in `game/scenes/` or `furnitureParts.ts` outside `palette.ts` (searched). The nave floor changed from lilac to a warm sand tint, the sky/fog to a softer blue, the board and stand colors to warm tones. The avatar creator preview uses the warm sun color for its lights, on the existing `--bg-surface-muted` cream. Avatar skin/nose colors (`avatarLook.ts`) are left for Spec 31/32.
+  - **Contrast audit** (`ui/contrast.test.ts`, reads `theme.css`; numbers in the guide section 11). Four pairs fail AA and are **proposals, not applied**: `--text-muted` on `--bg-surface-muted` 4.29 (propose `#6F5F4D`, 5.05); `--text-inverse` on the HUD pill over white 3.39 and over the sky 4.07 (propose `--bg-hud` alpha 0.70, 5.41/6.19); `--border-focus` on `--bg-surface` 2.09, needs 3 (propose `#A87413`, 3.77). The test pins this set, so applying a fix means emptying `PROPOSED_FIXES`.
+  - **Checks:** typecheck, lint and build pass; `npm test` passes except 13 tests in `apps/server/src/api/prayerWall.test.ts`, which fail the same way without these changes (database-dependent, not touched). `format:check` reports 9 files that were already unformatted before this work (`.playwright-mcp/*.yml`, `CLAUDE.md`); all files changed here are formatted.
+  - **Not checked by hand:** walking the four areas on Super light, Balanced and Beautiful (warm and consistent, doorways readable, candle glow visible on the chapel colors) and the frame rate/draw call comparison. Recoloring changes only material colors, no geometry or material count, so draw calls and triangles should be unchanged. Please run the visual check; tune swatches in `palette.ts` and the guide table together.
+  - **Plan changes to propose** (protected): none yet.
+
 ## In Progress
 
+- Phase 5: Spec 29 is implemented (units 5.1-5.2); the visual walk-through and the user's answers on the guide are open. Next in build order: Spec 33.
 - Phase 4: Specs 22 to 28 are done. The hand checks listed under "Not checked by hand (all of Phase 4)" are open.
 - Spec 21 unit 3.14 (Phase 3 verification and doc updates). Specs 09–20 and unit 3.13 are implemented; Spec 08 manual checks remain.
 
 ## Next Up
 
+0. Phase 5 (art, polish, mobile): Spec 29 is done. The user reads `context/art-style-guide.md`, answers or changes its "default, open" points and decides the four contrast proposals. Then build Spec 33, 35, 34, 30, 31, 32, 36 (optional), 37.
 1. Manual performance verification (Spec 08, "Performance verification"):
    laptop 60 fps, phone 30+ fps on Super light, busiest-spot draw calls,
    throttled 4G load time. Record results in Session Notes. Tune the preset
@@ -1064,6 +1074,24 @@ Each spec used the **default** shown; change it by editing the spec before build
   `Candle` has `expiresAt`, `ownerKey` and the public intention only, and `seatId` stays apart from
   `anim`; §4.4 `DailyVerse` uses `position` instead of `date`; candles, requests and acks have no
   foreign key to `User` until Phase 6; the Prisma item was done in Specs 18 and 24.
+
+
+### Open questions from the Phase 5 specs (29-37)
+
+Written with the specs (2026-12-21); Spec 29 is built, the rest is not. Each spec used the **default** shown; change it by editing the spec before building that part. Build order: 29, 33, 35, 34, 30, 31, 32, 36 (optional), 37.
+
+- Spec 29 decisions still needed from the user: palette values and mood (the guide swatches are defaults), the four proposed contrast fixes (muted text, HUD alpha, focus ring), and a first read of the guide.
+- Name and denomination (Spec 29): final name and branding, and the church style (the altar, the glass, any symbol). Default: working title, neutral plain forms, **no symbol, figure, inscription or scripture on any model** until the user supplies them.
+- Who makes the art and under which licence (Specs 29-31): the user, an artist, bought or CC0 packs. Every asset needs a licence row in `art-style-guide.md`. Mixamo clips on a chibi rig need retargeting and a licence check.
+- Decor and altar (Spec 30): which decor exists (default: fountain, trees, lanterns, planters; no notice board before Phase 7) and the altar's form (default: a plain stone table). Keep the grey-box church as a permanent fallback (default: yes). Lightmap resolution (default 1024 per interior area).
+- Avatar detail (Spec 31): rigged count per preset (default 6 / 12 / 16, tuned in Spec 37), far look stays a capsule, may a seated player pray (default no).
+- Outfit styles (Spec 32): how many and their names (default three neutral ids `outfit-1..3`, labels "Style 1..3"), whether styles depend on the body preset (default no), any skin or hair option (default none).
+- Pipeline (Spec 33): commit the shipped assets or build them in CI (default commit; Git LFS if the repo grows), an `audio` asset class for real music (default not yet), Meshopt for the avatar only if Draco breaks skinning or the mask.
+- UI pass (Spec 34): a Help button and its content (default none, no text invented), area display names (default Courtyard, Nave, Chapel, Garden), loading screen shows tips only (no verse), Radix Tooltip instead of the native `title`.
+- Mobile (Spec 35): run by joystick deflection (default) or a run button, floating left-half joystick with no handedness setting, landscape phone supported (default yes), minimum supported phones and browsers (default: latest two major versions of Chrome and Safari on phones from the last four years).
+- Lighting (Spec 36, optional item): evening is a manual per-device setting (default), not the real clock, not synced; whether it is used for services in Phase 7; whether Spec 36 is in the release at all (default: only if it fits the budget on the low-end phone).
+- Verification (Spec 37): the exact low-end and mid phones, who the three or more first-time testers are (with their consent), and what is cut first if a budget is missed (default order: effects, rigged count, texture sizes, geometry).
+- Plan changes to propose when Phase 5 is verified (protected file, not edited): tick the Phase 5 checkboxes that passed; the `Player` draft in section 4.3 (`bodyPreset`, `outfitColor`, `outfitStyle`, `emote`, `seatId` apart from `anim`); the asset sources and audio status in section 7; any budget number in section 6 that proved wrong.
 
 ## Architecture Decisions
 

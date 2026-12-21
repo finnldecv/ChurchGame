@@ -2,10 +2,11 @@ import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useLayoutEffect, useRef } from "react";
 import { Color, Euler, Matrix4, Quaternion, Vector3, type InstancedMesh } from "three";
 import { BOX_GEOMETRY, greyboxMaterial } from "../scenes/greyboxShared";
+import { FURNITURE_COLORS } from "../scenes/palette";
 import { FURNITURE_COLLIDERS, FURNITURE_PARTS } from "./furnitureParts";
 
 // White, so each instance's own color is shown unchanged.
-const material = greyboxMaterial("#ffffff");
+const material = greyboxMaterial(FURNITURE_COLORS.instanceBase);
 
 /**
  * The shared furniture layout as grey boxes. Every part (pews, benches, the candle stand and its

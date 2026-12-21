@@ -10,7 +10,7 @@ import {
   candleSlotLocal,
   type FurnitureBox,
 } from "@church/shared";
-import { FURNITURE_COLORS } from "../scenes/sceneConstants";
+import { FURNITURE_COLORS } from "../scenes/palette";
 
 // Grey-box shapes for the shared furniture layout (Spec 22). Pure data: `Furniture.tsx` turns it
 // into one instanced mesh and one collider per footprint.
