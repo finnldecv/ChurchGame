@@ -55,7 +55,7 @@ export function Modal({
             event.preventDefault();
             restoreFocus(returnFocusRef?.current);
           }}
-          className={`bg-bg-surface text-text-primary fixed inset-0 z-(--z-modal) flex flex-col overflow-y-auto p-6 shadow-xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl ${size === "wide" ? "sm:max-h-[90dvh] sm:max-w-180" : "sm:max-w-105"}`}
+          className={`bg-bg-surface text-text-primary fixed inset-0 z-(--z-modal) flex flex-col overflow-y-auto p-6 pt-[calc(1.5rem+var(--safe-top))] pr-[calc(1.5rem+var(--safe-right))] pb-[calc(1.5rem+var(--safe-bottom)+var(--keyboard-inset))] pl-[calc(1.5rem+var(--safe-left))] shadow-xl sm:inset-auto sm:p-6 sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl ${size === "wide" ? "sm:max-h-[90dvh] sm:max-w-180" : "sm:max-w-105"}`}
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>

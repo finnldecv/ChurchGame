@@ -15,6 +15,7 @@ import { sendStand } from "../../net/seatSender";
 import { isTypingTarget } from "../../settings/isTypingTarget";
 import type { InputAction } from "../../settings/inputBindings";
 import { useConnectionStore } from "../../stores/connectionStore";
+import { useMoveInputStore } from "../../stores/moveInputStore";
 import { useMoveTargetStore, type MoveTarget } from "../../stores/moveTargetStore";
 import { usePlayerStore } from "../../stores/playerStore";
 import { CameraRig } from "../camera/CameraRig";
@@ -109,7 +110,11 @@ export function Player() {
     const keys = joined && !typing ? getKeys() : NO_KEYS;
     if (!joined && useMoveTargetStore.getState().target)
       useMoveTargetStore.getState().clearTarget();
-    const keyboardMoving = keys.forward || keys.backward || keys.leftward || keys.rightward;
+    // The virtual joystick (touch): camera-space x and y, same gates as the keyboard.
+    const stick = useMoveInputStore.getState();
+    const stickMoving = joined && !typing && stick.magnitude > 0;
+    const keyboardMoving =
+      keys.forward || keys.backward || keys.leftward || keys.rightward || stickMoving;
 
     // Seated: the body is held at the seat (a fixed body does not fight the pew collider or fall).
     // The server grants and frees the seat; we only follow `playerStore.seatId`.
@@ -148,6 +153,11 @@ export function Player() {
 
     movementInput.joystick.x = 0;
     movementInput.joystick.y = 0;
+    if (stickMoving) {
+      // Already in camera space: up the screen is forward.
+      movementInput.joystick.x = stick.x;
+      movementInput.joystick.y = stick.y;
+    }
     if (target) {
       directionToTarget(handle.currPos, target, toTarget);
       if (target !== walkTarget.current) {
@@ -183,8 +193,8 @@ export function Player() {
     movementInput.backward = keys.backward;
     movementInput.leftward = keys.leftward;
     movementInput.rightward = keys.rightward;
-    // Click-to-move always walks.
-    movementInput.run = walkingToTarget ? false : keys.run;
+    // Click-to-move always walks; the joystick runs from 85 percent deflection.
+    movementInput.run = stickMoving ? stick.run : walkingToTarget ? false : keys.run;
     handle.setMovement(movementInput);
 
     const { x, z } = handle.currLinVel;

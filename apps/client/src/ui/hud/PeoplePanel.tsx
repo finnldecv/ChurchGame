@@ -68,7 +68,7 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
   return (
     <section
       aria-label="People in this hall"
-      className="bg-bg-surface text-text-primary pointer-events-auto absolute top-16 right-3 z-(--z-popover) flex max-h-[60dvh] w-80 flex-col rounded-2xl p-3 shadow-xl max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:max-h-[70dvh] max-sm:w-auto max-sm:rounded-b-none"
+      className="bg-bg-surface text-text-primary pointer-events-auto absolute top-[calc(4rem+var(--safe-top))] right-[calc(0.75rem+var(--safe-right))] z-(--z-popover) flex max-h-[60dvh] w-80 flex-col rounded-2xl p-3 pb-[calc(0.75rem+var(--safe-bottom))] shadow-xl max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:max-h-[70dvh] max-sm:w-auto max-sm:rounded-b-none"
     >
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-serif text-lg font-semibold">People</h2>

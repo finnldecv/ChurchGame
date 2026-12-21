@@ -28,9 +28,26 @@ export interface ControlRow {
   hint?: string;
 }
 
+/** The touch controls, listed under the keyboard rows (Spec 35). Words only: no key caps. */
+export function touchControlRows(): ControlRow[] {
+  return [
+    { id: "t-move", action: "Walk", keys: [], hint: "hold the left side of the screen, then drag" },
+    { id: "t-run", action: "Run", keys: [], hint: "push the joystick to its edge" },
+    { id: "t-tap", action: "Walk to a spot", keys: [], hint: "tap the ground" },
+    { id: "t-camera", action: "Look around", keys: [], hint: "drag with one finger on the right" },
+    { id: "t-zoom", action: "Zoom", keys: [], hint: "pinch with two fingers" },
+    {
+      id: "t-interact",
+      action: "Interact",
+      keys: [],
+      hint: "tap the prompt or the Interact button",
+    },
+  ];
+}
+
 /**
  * The Controls tab, for a keyboard and mouse. Keys are read from `inputBindings.ts`, so the text
- * cannot drift from what the game does. Touch rows are added with the mobile controls (Spec 35).
+ * cannot drift from what the game does.
  */
 export function controlRows(): ControlRow[] {
   const walk = [

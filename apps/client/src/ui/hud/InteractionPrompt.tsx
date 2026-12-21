@@ -1,18 +1,9 @@
-import { useSyncExternalStore } from "react";
 import { interactableById } from "@church/shared";
 import { INTERACT_KEY } from "../../settings/inputBindings";
+import { useInputModeStore } from "../../stores/inputModeStore";
 import { useInteractionStore } from "../../stores/interactionStore";
 import { usePlayerStore } from "../../stores/playerStore";
 import { interactionVerb, runInteraction } from "./interactionActions";
-
-const COARSE_POINTER = "(pointer: coarse)";
-
-function subscribeToPointer(onChange: () => void): () => void {
-  const query = window.matchMedia(COARSE_POINTER);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-const isTouch = () => window.matchMedia(COARSE_POINTER).matches;
 
 /** "E" for `KeyE`: the key cap shows the letter. */
 const KEY_LABEL = INTERACT_KEY.replace(/^Key/, "");
@@ -26,14 +17,14 @@ export function InteractionPrompt() {
   const targetId = useInteractionStore((state) => state.targetId);
   // The verb of a pew is Sit or Stand: read again when the seat changes, not only the target.
   usePlayerStore((state) => state.seatId);
-  const touch = useSyncExternalStore(subscribeToPointer, isTouch, () => false);
+  const touch = useInputModeStore((state) => state.mode === "touch");
   const target = targetId ? interactableById(targetId) : undefined;
 
   return (
     // Beside the chat panel (640 to 1023 px) the action bar steps right of the panel; so does this.
     <div
       role="status"
-      className="pointer-events-none absolute bottom-[68px] left-1/2 z-(--z-prompt) flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-center sm:max-lg:left-[352px] sm:max-lg:translate-x-0"
+      className="pointer-events-none absolute bottom-[calc(68px+var(--safe-bottom))] left-1/2 z-(--z-prompt) flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-center sm:max-lg:left-[352px] sm:max-lg:translate-x-0 short:right-[calc(0.75rem+var(--safe-right))] short:left-auto! short:translate-x-0!"
     >
       {target && (
         <button

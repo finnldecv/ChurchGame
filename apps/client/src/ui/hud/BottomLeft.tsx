@@ -7,7 +7,7 @@ import { ChatPanel } from "../chat/ChatPanel";
  */
 export function BottomLeft() {
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 z-(--z-hud) flex max-sm:right-3">
+    <div className="pointer-events-none absolute bottom-[calc(0.75rem+var(--safe-bottom)+var(--keyboard-inset))] left-[calc(0.75rem+var(--safe-left))] z-(--z-hud) flex max-sm:right-[calc(0.75rem+var(--safe-right))]">
       <ChatPanel />
     </div>
   );

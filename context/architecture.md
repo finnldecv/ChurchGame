@@ -324,6 +324,22 @@
   `useFrame`). The far capsule keeps the instance color and shows no style. `checkAvatarJson` / `checkAvatarScene`
   require the three style meshes and the mask; the triangle budget counts the body plus the largest style.
 
+## Touch input and page visibility (Spec 35)
+
+- `stores/inputModeStore` is `mouse` or `touch`, set from the pointer type of the last `pointerdown`
+  (`ui/hud/useInputMode`). It only changes what the UI shows (prompt key cap, Controls tab order).
+- The virtual joystick (`ui/hud/VirtualJoystick`) writes `{ x, y, magnitude, run, pointerId }` into
+  `stores/moveInputStore` by mutating `getState()` (no `set`, no subscribers). `Player` reads it each
+  frame and forwards it as ecctrl's camera-space joystick input, the same path click-to-move uses,
+  behind the same gates (connected, not typing, seated). The sender, the `move` message and the server
+  are unchanged (invariants 1, 5, 6).
+- `CameraRig` tracks pointers by id (orbit with one, pinch with two) and ignores the joystick's
+  pointer; `GroundClickTarget` turns a touch tap into a move target with `isTap`.
+- `game/usePageVisible` sets the R3F `frameloop` to `never` while the page is hidden. R3F resets its
+  clock on resume, so no frame sees the pause as time. The socket is not touched: a connection the OS
+  closed is handled by the reconnect path (Spec 14).
+- `ui/hud/useKeyboardInset` publishes `--keyboard-inset` from `visualViewport`.
+
 ## Storage Model
 
 - **PostgreSQL (via Prisma)**: Long-lived data. `User` (guest or account,

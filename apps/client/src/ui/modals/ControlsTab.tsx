@@ -1,13 +1,9 @@
-import { controlRows } from "../../settings/controlLabels";
+import { controlRows, touchControlRows, type ControlRow } from "../../settings/controlLabels";
+import { useInputModeStore } from "../../stores/inputModeStore";
 
-/**
- * The Controls tab: a read-only list of the keyboard and mouse bindings, built from
- * `inputBindings.ts` so it is never out of date. Nothing here changes a setting.
- */
-export function ControlsTab() {
-  const rows = controlRows();
+function RowList({ label, rows }: { label: string; rows: ControlRow[] }) {
   return (
-    <ul aria-label="Keyboard and mouse controls" className="flex flex-col gap-2">
+    <ul aria-label={label} className="flex flex-col gap-2">
       {rows.map((row) => (
         <li
           key={row.id}
@@ -28,5 +24,29 @@ export function ControlsTab() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * The Controls tab: a read-only list of the touch controls and of the keyboard and mouse
+ * bindings (built from `inputBindings.ts` so it is never out of date). The list for the device in
+ * use comes first. Nothing here changes a setting.
+ */
+export function ControlsTab() {
+  const touch = useInputModeStore((state) => state.mode === "touch");
+  const sections = [
+    { id: "touch", title: "Touch", rows: touchControlRows() },
+    { id: "keys", title: "Keyboard and mouse", rows: controlRows() },
+  ];
+  if (!touch) sections.reverse();
+  return (
+    <div className="flex flex-col gap-4">
+      {sections.map((section) => (
+        <section key={section.id} className="flex flex-col gap-2">
+          <h3 className="text-text-muted text-sm font-semibold">{section.title}</h3>
+          <RowList label={`${section.title} controls`} rows={section.rows} />
+        </section>
+      ))}
+    </div>
   );
 }

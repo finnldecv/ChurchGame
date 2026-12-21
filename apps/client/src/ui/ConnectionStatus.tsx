@@ -6,7 +6,7 @@ export function ConnectionStatus() {
   const connectionLost = useConnectionStore((state) => state.connectionLost);
 
   return (
-    <div className="pointer-events-none absolute top-3 left-3 z-(--z-hud)">
+    <div className="pointer-events-none absolute top-[calc(0.75rem+var(--safe-top))] left-[calc(0.75rem+var(--safe-left))] z-(--z-hud)">
       {/* A live region, so the change is announced and does not rely on color alone. */}
       <div
         role="status"

@@ -104,7 +104,10 @@ export function AvatarCreatorModal() {
       description="Pick a body, an outfit style, an outfit color and a display name, then enter the church."
     >
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:gap-4">
-        <AvatarPreview />
+        {/* A short landscape phone has no room for the preview: hide it and scroll the form. */}
+        <div className="short:hidden">
+          <AvatarPreview />
+        </div>
         <RadioGroup
           label="Body"
           value={bodyPreset}

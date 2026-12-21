@@ -14,7 +14,10 @@ import {
   CAMERA_ZOOM_SMOOTHING,
   CAMERA_ZOOM_SPEED,
 } from "../../settings/cameraSettings";
+import { TOUCH_ORBIT_SENSITIVITY } from "../../settings/touchSettings";
+import { useMoveInputStore } from "../../stores/moveInputStore";
 import { clampDistance, clampPitch, resolveCollisionDistance } from "./cameraMath";
+import { pinchDistance, pointerSpan } from "./touchGestures";
 
 // Reused every frame: nothing is allocated in useFrame.
 const focus = new Vector3();
@@ -25,7 +28,7 @@ interface CameraRigProps {
 }
 
 /**
- * The only camera system. Drag orbits, the wheel zooms, and a Rapier ray from
+ * The only camera system. Drag orbits (one finger on touch), the wheel or a two-finger pinch zooms, and a Rapier ray from
  * the player's head pulls the camera in front of walls. Ecctrl reads the
  * camera direction for camera-relative movement, so this must stay the
  * default camera.
@@ -45,20 +48,47 @@ export function CameraRig({ player }: CameraRigProps) {
 
   useEffect(() => {
     focusReady.current = false;
-    let dragging = false;
+    // Pointers by id: the first free one orbits, a second starts a pinch.
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinchSpan = 0;
+
+    const spanOfFirstTwo = () => {
+      const [a, b] = pointers.values();
+      return a && b ? pointerSpan(a.x, a.y, b.x, b.y) : 0;
+    };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
-      dragging = true;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      // The joystick thumb is not a camera finger.
+      if (event.pointerId === useMoveInputStore.getState().pointerId) return;
+      if (pointers.size >= 2) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       canvas.setPointerCapture(event.pointerId);
+      if (pointers.size === 2) pinchSpan = spanOfFirstTwo();
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (!dragging) return;
-      yaw.current -= event.movementX * CAMERA_ORBIT_SENSITIVITY;
-      pitch.current = clampPitch(pitch.current + event.movementY * CAMERA_ORBIT_SENSITIVITY);
+      const last = pointers.get(event.pointerId);
+      if (!last) return;
+      if (pointers.size === 1) {
+        const touch = event.pointerType !== "mouse";
+        const dx = touch ? event.clientX - last.x : event.movementX;
+        const dy = touch ? event.clientY - last.y : event.movementY;
+        const sensitivity = touch ? TOUCH_ORBIT_SENSITIVITY : CAMERA_ORBIT_SENSITIVITY;
+        yaw.current -= dx * sensitivity;
+        pitch.current = clampPitch(pitch.current + dy * sensitivity);
+      }
+      last.x = event.clientX;
+      last.y = event.clientY;
+      if (pointers.size === 2) {
+        const span = spanOfFirstTwo();
+        targetDistance.current = pinchDistance(targetDistance.current, pinchSpan, span);
+        pinchSpan = span;
+      }
     };
     const onPointerEnd = (event: PointerEvent) => {
-      dragging = false;
+      pointers.delete(event.pointerId);
+      // One finger left after a pinch: it keeps orbiting from where it is, with no jump.
+      pinchSpan = 0;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     const onWheel = (event: WheelEvent) => {
@@ -67,11 +97,16 @@ export function CameraRig({ player }: CameraRigProps) {
         targetDistance.current + event.deltaY * CAMERA_ZOOM_SPEED,
       );
     };
+    // A long press on touch must not open the browser's context menu over the game.
+    const onContextMenu = (event: Event) => {
+      if ((event as PointerEvent).pointerType === "touch") event.preventDefault();
+    };
 
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerEnd);
     canvas.addEventListener("pointercancel", onPointerEnd);
+    canvas.addEventListener("contextmenu", onContextMenu);
     // Not passive, so preventDefault can stop the page from scrolling.
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -79,6 +114,7 @@ export function CameraRig({ player }: CameraRigProps) {
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerEnd);
       canvas.removeEventListener("pointercancel", onPointerEnd);
+      canvas.removeEventListener("contextmenu", onContextMenu);
       canvas.removeEventListener("wheel", onWheel);
     };
   }, [canvas]);

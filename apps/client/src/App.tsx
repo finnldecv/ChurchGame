@@ -9,6 +9,9 @@ import { PlayerCard } from "./ui/hud/PlayerCard";
 import { BottomLeft } from "./ui/hud/BottomLeft";
 import { InteractionPrompt } from "./ui/hud/InteractionPrompt";
 import { TopRightButtons } from "./ui/hud/TopRightButtons";
+import { VirtualJoystick } from "./ui/hud/VirtualJoystick";
+import { useInputMode } from "./ui/hud/useInputMode";
+import { useKeyboardInset } from "./ui/hud/useKeyboardInset";
 import { useInteractKey } from "./ui/hud/useInteractKey";
 import { useCandleAction } from "./ui/hud/candleAction";
 import { usePrayerWallAction } from "./ui/hud/prayerWallAction";
@@ -24,6 +27,8 @@ import { VerseCard } from "./ui/modals/VerseCard";
 
 export function App() {
   useInteractKey();
+  useInputMode();
+  useKeyboardInset();
   useAreaTracker();
   useSitAction();
   useCandleAction();
@@ -40,8 +45,9 @@ export function App() {
   }, []);
 
   return (
-    <main className="relative h-full w-full overflow-hidden">
+    <main className="relative h-dvh w-full overflow-hidden">
       <GameCanvas />
+      <VirtualJoystick />
       <ConnectionStatus />
       <PlayerCard />
       <TopRightButtons />

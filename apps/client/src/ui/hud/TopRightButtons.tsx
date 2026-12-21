@@ -17,7 +17,7 @@ export function TopRightButtons() {
 
   return (
     <>
-      <div className="pointer-events-none absolute top-3 right-3 z-(--z-hud) flex gap-2">
+      <div className="pointer-events-none absolute top-[calc(0.75rem+var(--safe-top))] right-[calc(0.75rem+var(--safe-right))] z-(--z-hud) flex gap-2">
         <IconButton
           ref={peopleButton}
           label="People"

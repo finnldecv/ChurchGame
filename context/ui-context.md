@@ -255,3 +255,20 @@ and the native one works with hover and is not shown on touch); revisit if a sty
 Lucide React. Stroke-based icons only, stroke width 2. Sizes: `h-4 w-4`
 inline, `h-5 w-5` in buttons, `h-6 w-6` in the action bar and top-right HUD.
 Icon-only buttons always have an `aria-label` and a tooltip.
+
+## Mobile controls and responsive rules (Spec 35)
+
+- **Joystick:** floating, 120 px base and 56 px knob, starts where a left thumb touches bare canvas in
+  the left half of the screen, gone on release. Dead zone 10 percent; walk below 85 percent
+  deflection, run from it. No run button. HUD controls keep their own touches.
+- **Camera on touch:** one finger drags to orbit, two fingers pinch to zoom (2 to 10 m), a tap
+  (under 10 px and 300 ms) on the ground walks there. The interaction key cap is hidden on touch.
+- **Input mode** follows the last real pointer (touch or mouse), so a hybrid laptop works with both.
+- **Safe areas:** every fixed HUD element offsets by `--safe-top/right/bottom/left`; the app is
+  `100dvh`. The page never scrolls or pulls to refresh (`touch-action` and `overscroll-behavior`);
+  page pinch-zoom stays available on inputs and modals.
+- **Landscape phones** (height under 480 px, the `short:` variant): the action bar and prompt move to
+  the right edge; the avatar creator hides its preview and scrolls inside.
+- **Keyboard:** `--keyboard-inset` lifts the chat sheet and pads modals where the browser does not
+  resize the layout (iOS); a focused text field scrolls into view. The joystick and game keys are off
+  while a field has focus.

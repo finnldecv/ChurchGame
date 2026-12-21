@@ -3,7 +3,9 @@ import { useRapier } from "@react-three/rapier";
 import { useRef } from "react";
 import { WORLD_BOUNDS } from "@church/shared";
 import { DRAG_THRESHOLD_PX } from "../../settings/cameraSettings";
+import { useMoveInputStore } from "../../stores/moveInputStore";
 import { useMoveTargetStore } from "../../stores/moveTargetStore";
+import { isTap } from "../camera/touchGestures";
 import { GROUND_SIZE } from "../scenes/sceneConstants";
 
 // A solid collider closer than the ground point than this means something
@@ -18,18 +20,29 @@ const OCCLUSION_TOLERANCE = 0.1;
  */
 export function GroundClickTarget() {
   const { world, rapier } = useRapier();
-  const press = useRef({ x: 0, y: 0 });
+  const press = useRef({ x: 0, y: 0, time: 0, multiTouch: false });
 
   const onPointerDown = (event: ThreeEvent<PointerEvent>) => {
     if (event.button !== 0) return;
+    // A second finger turns the gesture into a pinch, never a tap.
+    if (!event.nativeEvent.isPrimary) press.current.multiTouch = true;
+    else press.current.multiTouch = false;
     press.current.x = event.clientX;
     press.current.y = event.clientY;
+    press.current.time = performance.now();
   };
 
   const onPointerUp = (event: ThreeEvent<PointerEvent>) => {
     if (event.button !== 0) return;
+    // The joystick thumb never walks anywhere.
+    if (event.pointerId === useMoveInputStore.getState().pointerId) return;
+    if (!event.nativeEvent.isPrimary) return;
     const moved = Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y);
-    if (moved > DRAG_THRESHOLD_PX) return;
+    if (event.pointerType === "mouse") {
+      if (moved > DRAG_THRESHOLD_PX) return;
+    } else if (!isTap(moved, performance.now() - press.current.time, press.current.multiTouch)) {
+      return;
+    }
 
     const { x, z } = event.point;
     if (x < WORLD_BOUNDS.minX || x > WORLD_BOUNDS.maxX) return;

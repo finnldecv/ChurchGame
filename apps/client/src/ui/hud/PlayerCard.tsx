@@ -23,7 +23,7 @@ export function PlayerCard() {
 
   return (
     // Leaves room for the two 44 px top-right buttons at 375 px.
-    <div className="pointer-events-none absolute top-14 left-3 z-(--z-hud) max-w-[calc(100%-9.5rem)]">
+    <div className="pointer-events-none absolute top-[calc(3.5rem+var(--safe-top))] left-[calc(0.75rem+var(--safe-left))] z-(--z-hud) max-w-[calc(100%-9.5rem-var(--safe-left)-var(--safe-right))]">
       <div
         role="group"
         aria-label="Your character"

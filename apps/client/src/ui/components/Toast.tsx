@@ -10,7 +10,7 @@ export function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed top-3 left-1/2 z-(--z-toast) flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-center gap-2"
+      className="pointer-events-none fixed top-[calc(0.75rem+var(--safe-top))] left-1/2 z-(--z-toast) flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-center gap-2"
     >
       {toasts.map((toast) => (
         <p

@@ -64,7 +64,7 @@ export function ChatPanel() {
   return (
     <section
       aria-label="Chat"
-      className="bg-bg-hud text-text-inverse pointer-events-auto flex max-h-[50dvh] w-full flex-col gap-2 rounded-2xl p-3 backdrop-blur-sm sm:w-80"
+      className="bg-bg-hud text-text-inverse pointer-events-auto flex max-h-[min(50dvh,calc(100dvh-var(--keyboard-inset)-4.5rem))] w-full flex-col gap-2 rounded-2xl p-3 backdrop-blur-sm sm:w-80"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-sans text-sm font-semibold">Chat</h2>
