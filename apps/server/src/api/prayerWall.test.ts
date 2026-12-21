@@ -30,7 +30,8 @@ let server: Server | undefined;
 
 async function start() {
   const store: MemoryPrayerStore = createMemoryPrayerStore();
-  let clock = Date.UTC(2026, 11, 18, 12, 0, 0);
+  // Guest tokens are issued at real time; start the test clock just after so their age is never negative.
+  let clock = Date.now() + 60_000;
   const now = () => clock;
   const service = createPrayerService({ store, filterText, now });
   const app = express();

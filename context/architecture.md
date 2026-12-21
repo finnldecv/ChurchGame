@@ -458,5 +458,8 @@
 7. Candle intentions are private by default and private intentions are never
    sent to other clients.
 8. Assets shipped to the client are compressed (Draco/KTX2) and fit the
-   performance budget in `docs/project-plan.md` §6.
+   performance budget in `docs/project-plan.md` §6. It is measured with the dev-only
+   `window.__churchPerf.sample(seconds)` hook (`game/debug/DevStats.tsx`, `frameSampler.ts`: average fps,
+   1 percent low, draw calls and triangles, `renderer.info` geometry and texture counts, JS heap), so every
+   spot and preset is recorded the same way (Spec 37). Method and numbers: `progress-tracker.md`.
 9. No secrets (DB URL, auth secret keys) are ever bundled into the client.

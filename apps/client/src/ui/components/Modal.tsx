@@ -20,7 +20,7 @@ interface ModalProps {
    * nothing: only the owner can close it by changing `open`.
    */
   dismissible?: boolean;
-  /** "wide" is for content such as the prayer wall: up to ~720px from 640px up, scrolling inside. Default "default". */
+  /** "wide" is for content such as the prayer wall: up to ~720px from 640px up. Every card is capped at 90% of the viewport height and scrolls inside. Default "default". */
   size?: "default" | "wide";
   children: ReactNode;
 }
@@ -55,7 +55,7 @@ export function Modal({
             event.preventDefault();
             restoreFocus(returnFocusRef?.current);
           }}
-          className={`bg-bg-surface text-text-primary fixed inset-0 z-(--z-modal) flex flex-col overflow-y-auto p-6 pt-[calc(1.5rem+var(--safe-top))] pr-[calc(1.5rem+var(--safe-right))] pb-[calc(1.5rem+var(--safe-bottom)+var(--keyboard-inset))] pl-[calc(1.5rem+var(--safe-left))] shadow-xl sm:inset-auto sm:p-6 sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl ${size === "wide" ? "sm:max-h-[90dvh] sm:max-w-180" : "sm:max-w-105"}`}
+          className={`bg-bg-surface text-text-primary fixed inset-0 z-(--z-modal) flex flex-col overflow-y-auto p-6 pt-[calc(1.5rem+var(--safe-top))] pr-[calc(1.5rem+var(--safe-right))] pb-[calc(1.5rem+var(--safe-bottom)+var(--keyboard-inset))] pl-[calc(1.5rem+var(--safe-left))] shadow-xl sm:inset-auto sm:p-6 sm:top-1/2 sm:left-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[90dvh] sm:rounded-3xl ${size === "wide" ? "sm:max-w-180" : "sm:max-w-105"}`}
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="font-serif text-xl font-semibold">{title}</Dialog.Title>

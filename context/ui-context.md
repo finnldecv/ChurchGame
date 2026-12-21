@@ -85,7 +85,8 @@ with `role="alert"`, 16 px input text; it is the `Input` primitive), `Modal`
 (focus returns after close, Spec 34: to `returnFocusRef` if given, else to the element that had focus when it
 opened, else the Interact/Stand button (`data-focus-fallback="interact"`), else the canvas container
 (`data-focus-fallback="canvas"`); see `ui/components/focusReturn.ts`, never the page body;
-`dismissible={false}` removes the close button and ignores Esc and overlay
+every card is capped at 90 percent of the viewport height from 640 px up and scrolls inside (the avatar creator is
+taller than a 600 to 800 px window; Spec 37 fix); `dismissible={false}` removes the close button and ignores Esc and overlay
 clicks, used by `AvatarCreatorModal`), `Tabs`, `RadioGroup` + `RadioCard` (Radix
 Radio Group: one tab stop, arrow keys move; the selected card shows a check mark and a thicker
 border), `Swatch` (a radio item: `rounded-full`, 44 px, `aria-label` = the color name, a check on
