@@ -168,6 +168,18 @@
   an error name, never verse text. Client: `net/verseApi.ts` (`ensureTodaysVerse`, once per page load per UTC day, also run after
   a join), `stores/verseStore.ts`. Tests: `shared/verse.test.ts`, `verseService.test.ts`, `api/verse.test.ts`,
   `verseStore.prisma.test.ts` (runs with `DATABASE_URL`).
+- **Lighting moods and effects (Spec 36, client only).** `settings/lightingMoods.ts` holds two moods as data
+  (`day` default, `evening`: sun, hemisphere, fog, sky, baked-light scale, lamp scale, shaft scale; colors
+  from `palette.ts`). The choice is `settingsStore.lighting`, stored on the device under `church.lighting`
+  (read with a fallback to `day`, never throws) and never sent to the server (invariant 5). `LightingRig`
+  (`game/scenes/`) owns the sun, hemisphere light, fog and sky and moves them toward the target over 1.5 s in
+  one `useFrame` with `moodBlend.ts` (pure math, writes into `moodRuntime.values`, no allocation, no `set`);
+  reduced motion makes it instant. `moodRuntime` is plain module state read by effects; the baked
+  `lightMapIntensity` is `base * lightmapScale` (base kept in `material.userData.lightMapBase`). Effects:
+  `CandleGlow` (flame + glow billboards, shader time uniform, 2 draw calls, no flicker or glow on Super
+  light), `LightShafts` (one instanced mesh) and `DustMotes` (one `Points`, shader-driven). Counts per preset
+  are in `graphicsPresets.ts` (`candleGlow`, `lightShafts`, `dustMotes`: Super light 0, Balanced 6 / 40,
+  Beautiful 6 / 120). Shafts and dust draw only while the player is in the nave, courtyard or chapel.
 - **Candles (Spec 25).** Client `lightCandle` `{ slotId, intention?, isPublic? }` (strict schema in
   `shared/candles.ts`: intention trimmed, whitespace collapsed, at most 4 x 140 characters accepted;
   `isPublic` defaults to false and is false when there is no text) → `ChurchRoom.handleLightCandle`: zod →

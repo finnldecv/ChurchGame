@@ -22,6 +22,12 @@ export interface GraphicsParameters {
   /** Camera far plane and linear fog far distance, in meters. */
   drawDistance: number;
   bloom: boolean;
+  /** Candle flame and glow shader flicker (Spec 36). Off means a still flame and no glow. */
+  candleGlow: boolean;
+  /** Light shafts in the nave. 0 means none. */
+  lightShafts: number;
+  /** Dust motes drifting in the shafts. 0 means none. */
+  dustMotes: number;
 }
 
 // Initial values, tuned on real devices in the Spec 08 performance pass.
@@ -32,6 +38,9 @@ export const GRAPHICS_PARAMETERS: Record<GraphicsPreset, GraphicsParameters> = {
     antialias: false,
     drawDistance: 80,
     bloom: false,
+    candleGlow: false,
+    lightShafts: 0,
+    dustMotes: 0,
   },
   balanced: {
     pixelRatioMax: 1.5,
@@ -39,6 +48,9 @@ export const GRAPHICS_PARAMETERS: Record<GraphicsPreset, GraphicsParameters> = {
     antialias: true,
     drawDistance: 150,
     bloom: false,
+    candleGlow: true,
+    lightShafts: 6,
+    dustMotes: 40,
   },
   beautiful: {
     pixelRatioMax: 2,
@@ -46,6 +58,9 @@ export const GRAPHICS_PARAMETERS: Record<GraphicsPreset, GraphicsParameters> = {
     antialias: true,
     drawDistance: 250,
     bloom: true,
+    candleGlow: true,
+    lightShafts: 6,
+    dustMotes: 120,
   },
 };
 

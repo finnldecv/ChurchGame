@@ -3,13 +3,8 @@ import { LIGHT_COLORS, MOVE_MARKER_COLOR, WALL_COLORS } from "./palette";
 // Scene visuals are game data, not UI tokens. 1 unit = 1 meter. Every color comes from
 // `palette.ts` (Spec 29); this file keeps only sizes and light levels.
 
+// Sun, hemisphere, fog and sky levels belong to the lighting moods (`settings/lightingMoods.ts`).
 export const SUN_DIRECTION = [40, 60, 25] as const;
-export const SUN_INTENSITY = 2.2;
-export const SUN_COLOR = LIGHT_COLORS.sun;
-
-export const HEMISPHERE_SKY_COLOR = LIGHT_COLORS.hemisphereSky;
-export const HEMISPHERE_GROUND_COLOR = LIGHT_COLORS.hemisphereGround;
-export const HEMISPHERE_INTENSITY = 0.9;
 
 export const GROUND_SIZE = 200;
 export const GROUND_COLOR = LIGHT_COLORS.ground;
@@ -18,9 +13,6 @@ export const GROUND_COLOR = LIGHT_COLORS.ground;
 export const SHADOW_CAMERA_EXTENT = GROUND_SIZE / 2;
 export const SHADOW_CAMERA_NEAR = 1;
 export const SHADOW_CAMERA_FAR = 200;
-
-// Fog blends the draw-distance cutoff into the sky horizon.
-export const FOG_COLOR = LIGHT_COLORS.fog;
 
 // Grey-box church. Walls are centered on the area edges.
 export const WALL_HEIGHT = 4;

@@ -3,6 +3,8 @@ import {
   AREA_TINTS,
   CANDLE_COLORS,
   DECOR_COLORS,
+  EVENING_LIGHT_COLORS,
+  SHAFT_COLORS,
   FURNITURE_COLORS,
   LIGHT_COLORS,
   MOVE_MARKER_COLOR,
@@ -35,6 +37,8 @@ describe("PALETTE", () => {
       FURNITURE_COLORS,
       DECOR_COLORS,
       CANDLE_COLORS,
+      EVENING_LIGHT_COLORS,
+      SHAFT_COLORS,
       { marker: MOVE_MARKER_COLOR },
     ];
     for (const table of roles) {

@@ -31,6 +31,12 @@ export const PALETTE = {
   candleBody: "#F2EAD8",
   candleFlame: "#FFC86B",
   candleGlow: "#FFB347",
+  // Evening (Spec 36): the same world, warmer sun and a deeper sky
+  duskSun: "#FFB070",
+  duskSky: "#7C84B0",
+  duskFog: "#9A92AE",
+  duskGround: "#4E5C48",
+  shaftGold: "#FFE3A8",
   // Floors
   floorNave: "#D9C7A5",
   floorChapel: "#D8B99A",
@@ -45,6 +51,20 @@ export const LIGHT_COLORS = {
   hemisphereGround: PALETTE.leafGreen,
   fog: PALETTE.sky,
   ground: PALETTE.grassGreen,
+} as const;
+
+/** The evening mood (Spec 36). Sky and fog are deeper, the sun low and orange. */
+export const EVENING_LIGHT_COLORS = {
+  sun: PALETTE.duskSun,
+  hemisphereSky: PALETTE.duskSky,
+  hemisphereGround: PALETTE.duskGround,
+  fog: PALETTE.duskFog,
+} as const;
+
+/** Light shafts and the dust that drifts in them (Spec 36). */
+export const SHAFT_COLORS = {
+  shaft: PALETTE.shaftGold,
+  dust: PALETTE.sunWarm,
 } as const;
 
 /** Floor tint of each area (the grey-box floors). */

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GRAPHICS_STORAGE_KEY, loadPreset, savePreset } from "./graphicsStorage";
+import {
+  GRAPHICS_STORAGE_KEY,
+  LIGHTING_STORAGE_KEY,
+  loadLighting,
+  loadPreset,
+  saveLighting,
+  savePreset,
+} from "./graphicsStorage";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -39,5 +46,41 @@ describe("graphicsStorage", () => {
     vi.stubGlobal("localStorage", throwing);
     expect(loadPreset()).toBeNull();
     expect(() => savePreset("balanced")).not.toThrow();
+  });
+});
+
+describe("lighting storage", () => {
+  beforeEach(() => vi.stubGlobal("localStorage", fakeStorage()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is day when nothing is stored", () => {
+    expect(loadLighting()).toBe("day");
+  });
+
+  it("round-trips a mood without touching the preset key", () => {
+    saveLighting("evening");
+    expect(loadLighting()).toBe("evening");
+    expect(loadPreset()).toBeNull();
+  });
+
+  it("reads a bad value as day", () => {
+    vi.stubGlobal("localStorage", fakeStorage({ [LIGHTING_STORAGE_KEY]: "midnight" }));
+    expect(loadLighting()).toBe("day");
+    vi.stubGlobal("localStorage", fakeStorage({ [LIGHTING_STORAGE_KEY]: '{"a":1}' }));
+    expect(loadLighting()).toBe("day");
+  });
+
+  it("survives a throwing localStorage", () => {
+    const throwing = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => {
+        throw new Error("denied");
+      },
+    };
+    vi.stubGlobal("localStorage", throwing);
+    expect(loadLighting()).toBe("day");
+    expect(() => saveLighting("evening")).not.toThrow();
   });
 });

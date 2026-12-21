@@ -1,9 +1,13 @@
 import { Mesh, type BufferGeometry, type Material, type Object3D, type Texture } from "three";
 
+import { moodRuntime } from "../scenes/moodRuntime";
+
 // Baked lighting (Spec 30): interior static meshes carry a second UV set (`uv1`) and one lightmap
 // texture per area. Avatars, candles and moving things stay dynamically lit and never get one.
 
 export const LIGHTMAP_UV_CHANNEL = 1;
+/** `material.userData` key holding the manifest intensity, before the lighting mood scales it. */
+export const LIGHT_BASE_KEY = "lightMapBase";
 const LIGHTMAP_UV_ATTRIBUTE = "uv1";
 
 export interface LightmapResult {
@@ -42,7 +46,8 @@ export function applyLightmap(root: Object3D, texture: Texture, intensity: numbe
     for (const material of materialsOf(object)) {
       if (!("lightMap" in material)) continue;
       material.lightMap = texture;
-      material.lightMapIntensity = intensity;
+      material.userData[LIGHT_BASE_KEY] = intensity;
+      material.lightMapIntensity = intensity * moodRuntime.values.lightmapScale;
       material.needsUpdate = true;
       lit = true;
     }
@@ -61,6 +66,7 @@ export function removeLightmap(root: Object3D, texture: Texture): void {
     for (const material of materialsOf(object)) {
       if (material.lightMap === texture) {
         material.lightMap = null;
+        delete material.userData[LIGHT_BASE_KEY];
         material.needsUpdate = true;
       }
     }

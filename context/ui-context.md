@@ -224,7 +224,7 @@ and a look the server refused resets to the default.
 - **Loading screen:** `--bg-base` background, game title in `--font-serif` (working title), gold progress bar
   (the width eases over `--motion-base`), a rotating **tip** (tips only: no verse until a source is chosen; `text-inverse`
   at 80 percent, because `--text-muted` on `--bg-base` is only 3.3:1). It fades out over `--motion-slow`.
-- **Settings:** modal with tabs: Graphics (preset + advanced), Audio (built, Spec 28: "Mute all" checkbox, Master, Music and Effects
+- **Settings:** modal with tabs: Graphics (preset, then a **Lighting** radio pair Day / Evening from Spec 36: stored on this device only, default Day, smooth 1.5 s change, instant with reduced motion), Audio (built, Spec 28: "Mute all" checkbox, Master, Music and Effects
   Radix sliders 0 to 100 in steps of 5, 44 px high, percent shown, a sample plays after release), Controls
   (Spec 34, `ui/modals/ControlsTab.tsx`: read-only rows Walk W A S D or the arrows, Run Shift, click to walk, drag to look,
   wheel to zoom, Interact E, Chat Enter; key caps are `rounded-lg` `kbd`s read from `inputBindings.ts` through

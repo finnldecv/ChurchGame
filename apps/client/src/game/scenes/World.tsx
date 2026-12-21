@@ -1,7 +1,7 @@
-import { Sky } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import { FOG_NEAR_RATIO } from "../../settings/graphicsPresets";
+import { DustMotes } from "../effects/DustMotes";
+import { LightShafts } from "../effects/LightShafts";
 import { MoveTargetMarker } from "../effects/MoveTargetMarker";
 import { AudioDirector } from "../audio/AudioDirector";
 import { Candles } from "../interactables/Candles";
@@ -14,25 +14,11 @@ import { SpeechBubbles } from "../remote/SpeechBubbles";
 import { RemotePlayers } from "../remote/RemotePlayers";
 import { useGraphicsSettings } from "../useGraphicsSettings";
 import { Church } from "./Church";
-import {
-  FOG_COLOR,
-  GROUND_COLOR,
-  GROUND_SIZE,
-  HEMISPHERE_GROUND_COLOR,
-  HEMISPHERE_INTENSITY,
-  HEMISPHERE_SKY_COLOR,
-  SHADOW_CAMERA_EXTENT,
-  SHADOW_CAMERA_FAR,
-  SHADOW_CAMERA_NEAR,
-  SUN_COLOR,
-  SUN_DIRECTION,
-  SUN_INTENSITY,
-} from "./sceneConstants";
-
-const SUN_POSITION = [...SUN_DIRECTION] as [number, number, number];
+import { GROUND_COLOR, GROUND_SIZE } from "./sceneConstants";
+import { LightingRig } from "./LightingRig";
 
 export function World() {
-  const { shadowMapSize, drawDistance } = useGraphicsSettings();
+  const { drawDistance } = useGraphicsSettings();
   const getState = useThree((state) => state.get);
   useNearestInteractable();
 
@@ -45,29 +31,12 @@ export function World() {
 
   return (
     <>
-      <fog attach="fog" args={[FOG_COLOR, drawDistance * FOG_NEAR_RATIO, drawDistance]} />
-      <directionalLight
-        // A new shadow map size needs a new light: three keeps the old map.
-        key={shadowMapSize}
-        position={SUN_POSITION}
-        color={SUN_COLOR}
-        intensity={SUN_INTENSITY}
-        castShadow={shadowMapSize > 0}
-        shadow-mapSize={[shadowMapSize, shadowMapSize]}
-        shadow-camera-left={-SHADOW_CAMERA_EXTENT}
-        shadow-camera-right={SHADOW_CAMERA_EXTENT}
-        shadow-camera-top={SHADOW_CAMERA_EXTENT}
-        shadow-camera-bottom={-SHADOW_CAMERA_EXTENT}
-        shadow-camera-near={SHADOW_CAMERA_NEAR}
-        shadow-camera-far={SHADOW_CAMERA_FAR}
-      />
-      <hemisphereLight
-        args={[HEMISPHERE_SKY_COLOR, HEMISPHERE_GROUND_COLOR, HEMISPHERE_INTENSITY]}
-      />
-      <Sky sunPosition={SUN_POSITION} />
+      <LightingRig />
       <Church />
       <Furniture />
       <Candles />
+      <LightShafts />
+      <DustMotes />
       <AudioDirector />
       <Player />
       <RemotePlayers />

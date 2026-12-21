@@ -1,13 +1,17 @@
 import { create } from "zustand";
 import { detectPreset, readDeviceSignals } from "../settings/detectPreset";
 import type { GraphicsPreset } from "../settings/graphicsPresets";
-import { loadPreset, savePreset } from "../settings/graphicsStorage";
+import { loadLighting, loadPreset, saveLighting, savePreset } from "../settings/graphicsStorage";
+import type { LightingMood } from "../settings/lightingMoods";
 
 interface SettingsState {
   preset: GraphicsPreset;
   /** True while the preset comes from auto-detect, not from a user choice. */
   isAutoDetected: boolean;
+  /** Day or evening. A local setting: stored on this device, never sent to the server. */
+  lighting: LightingMood;
   setPreset: (preset: GraphicsPreset) => void;
+  setLighting: (lighting: LightingMood) => void;
 }
 
 function initialState(): Pick<SettingsState, "preset" | "isAutoDetected"> {
@@ -18,8 +22,13 @@ function initialState(): Pick<SettingsState, "preset" | "isAutoDetected"> {
 
 export const useSettingsStore = create<SettingsState>((set) => ({
   ...initialState(),
+  lighting: loadLighting(),
   setPreset: (preset) => {
     savePreset(preset);
     set({ preset, isAutoDetected: false });
+  },
+  setLighting: (lighting) => {
+    saveLighting(lighting);
+    set({ lighting });
   },
 }));
