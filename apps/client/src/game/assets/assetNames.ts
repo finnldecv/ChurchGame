@@ -16,3 +16,6 @@ export function propAssetName(type: PropType): string {
 export function decorAssetName(kind: string): string {
   return `decor-${kind}`;
 }
+
+/** The one rigged avatar model (art guide section 13). Outfits are separate files (Spec 32). */
+export const AVATAR_ASSET_NAME = "avatar-base";

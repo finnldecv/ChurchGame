@@ -2,9 +2,9 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import { INTERPOLATION_DELAY_MS, PLAYER_HEIGHT } from "@church/shared";
+import { INTERPOLATION_DELAY_MS } from "@church/shared";
 import { remoteClock, sampleRemotePlayer, type RemoteView } from "../../net/remotePlayers";
-import { NAME_TAG_HEAD_MARGIN } from "../../settings/remoteSettings";
+import { tagAnchorHeightFor } from "../avatar/avatarHeights";
 
 // Below the HUD (z-10) and the loading screen and modals (z-20 and up).
 const Z_INDEX_RANGE: [number, number] = [5, 0];
@@ -33,7 +33,7 @@ export function NameTag({ id, name }: { id: string; name: string }) {
     const node = anchor.current;
     if (!node) return;
     if (!sampleRemotePlayer(id, remoteClock() - INTERPOLATION_DELAY_MS, pose)) return;
-    node.position.set(pose.x, pose.y + PLAYER_HEIGHT + NAME_TAG_HEAD_MARGIN, pose.z);
+    node.position.set(pose.x, pose.y + tagAnchorHeightFor(pose.bodyPreset), pose.z);
   }, -1);
 
   return (

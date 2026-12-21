@@ -1,6 +1,6 @@
 import { useLoader, useThree } from "@react-three/fiber";
 import { Suspense, use, useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
-import type { Group, WebGLRenderer } from "three";
+import type { AnimationClip, Group, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { AssetEntry } from "@church/shared";
 import { useAssetStore } from "../../stores/assetStore";
@@ -14,6 +14,8 @@ import { slotMode } from "./slotMode";
 export interface SlotModel {
   /** The cached scene. Shared: never modify it beyond flags, never dispose it. */
   scene: Group;
+  /** The clips of the file (empty for a static model). Shared, like the scene. */
+  animations: AnimationClip[];
   entry: AssetEntry;
 }
 
@@ -97,7 +99,7 @@ function LoadedModel({ name, entry, decoders, children }: LoadedModelProps) {
           />
         </ModelBoundary>
       )}
-      {children({ scene, entry })}
+      {children({ scene, animations: gltf.animations, entry })}
     </>
   );
 }

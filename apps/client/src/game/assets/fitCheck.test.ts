@@ -163,6 +163,26 @@ describe("checkAssetFit: other", () => {
   });
 
   it("does not judge assets it has no layout for", () => {
-    expect(messages("avatar-base", buildBoxGlb())).toEqual([]);
+    expect(messages("fx-candle-glow", buildBoxGlb())).toEqual([]);
+  });
+
+  it("holds the avatar to its contract: skinned mesh, clips, height and feet", () => {
+    // A plain box: not skinned, no clips, 1 m tall and centered on the origin.
+    const found = messages(
+      "avatar-base",
+      buildBoxGlb({ size: [0.5, 1.4, 0.4], center: [0, 0.7, 0] }),
+    );
+    expect(found.join("|")).toContain("exactly one skinned mesh");
+    expect(found.join("|")).toContain(
+      "missing animation clips: idle, walk, run, sit, kneel, pray, wave, bow",
+    );
+    expect(found.join("|")).not.toContain("tall");
+    expect(found.join("|")).not.toContain("feet");
+    const wrong = messages(
+      "avatar-base",
+      buildBoxGlb({ size: [0.5, 2.5, 0.4], center: [0, 0, 0] }),
+    ).join("|");
+    expect(wrong).toContain("2.50 m tall");
+    expect(wrong).toContain("feet are not at y = 0");
   });
 });

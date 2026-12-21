@@ -2,10 +2,11 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { Group } from "three";
-import { INTERPOLATION_DELAY_MS, PLAYER_HEIGHT } from "@church/shared";
+import { INTERPOLATION_DELAY_MS } from "@church/shared";
 import { remoteClock, sampleRemotePlayer, type RemoteView } from "../../net/remotePlayers";
 import { BUBBLE_DURATION_MS, BUBBLE_FADE_MS, BUBBLE_TAG_GAP_PX } from "../../settings/chatSettings";
-import { NAME_TAG_HEAD_MARGIN } from "../../settings/remoteSettings";
+import { usePlayerStore } from "../../stores/playerStore";
+import { tagAnchorHeightFor } from "../avatar/avatarHeights";
 import { localPosition } from "../player/localPosition";
 
 // Below the HUD (z-10) and the loading screen and modals (z-20 and up), like the name tags.
@@ -69,11 +70,11 @@ export function SpeechBubble({ senderId, local, text, shownAt }: SpeechBubblePro
     if (local) {
       node.position.set(
         localPosition.x,
-        localPosition.y + PLAYER_HEIGHT + NAME_TAG_HEAD_MARGIN,
+        localPosition.y + tagAnchorHeightFor(usePlayerStore.getState().avatar.bodyPreset),
         localPosition.z,
       );
     } else if (sampleRemotePlayer(senderId, remoteClock() - INTERPOLATION_DELAY_MS, pose)) {
-      node.position.set(pose.x, pose.y + PLAYER_HEIGHT + NAME_TAG_HEAD_MARGIN, pose.z);
+      node.position.set(pose.x, pose.y + tagAnchorHeightFor(pose.bodyPreset), pose.z);
     }
   }, -1);
 

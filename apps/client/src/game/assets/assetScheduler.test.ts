@@ -26,6 +26,10 @@ describe("streamQueue", () => {
     ]);
   });
 
+  it("streams the avatar model before everything else: every player is drawn with it", () => {
+    expect(streamQueue(["area-nave", "avatar-base", "prop-pew"])[0]).toBe("avatar-base");
+  });
+
   it("never lists the courtyard: it loads with the first screen", () => {
     expect(STREAM_ORDER).not.toContain("area-courtyard");
   });

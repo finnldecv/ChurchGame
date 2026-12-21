@@ -194,3 +194,27 @@ shows up in `npm test`.
   (planter, flower bed, altar) also match their footprint in `decor.ts`.
 - Interior areas (nave, chapel) carry a second UV set (`TEXCOORD_1`) and one 1024 lightmap (KTX2) listed in the manifest.
 - `*_collider` meshes are ignored (hidden); colliders come from `shared`.
+
+## 13. Avatar contract (Spec 31)
+
+One file, `avatar-base.glb` (class `avatar`). `npm run assets:fit` and the game both check it
+(`game/avatar/avatarContract.ts`); a file that breaks it is refused and the capsule shows.
+
+- **Size and axes:** 1.4 m tall (chibi proportions, `PLAYER_HEIGHT`, within 10 cm), feet at y = 0, pivot at the
+  center of the feet, facing +Z. The body presets only scale the drawn model about its feet (Spec 20); never
+  bake a preset into the file.
+- **Mesh:** exactly one skinned mesh, ≤ 5,000 triangles, **one** material, one 512² color atlas (the pipeline
+  checks the texture; the fit check reads the JSON only).
+- **Skeleton:** ≤ 30 bones, one skin. The head is the top of the mesh (name tags and bubbles are anchored from
+  the preset's height, not from a bone). Rotation about Y only, like the capsule.
+- **Clips (exact names, all eight required):** `idle`, `walk`, `run`, `sit`, `kneel`, `pray`, `wave`, `bow`.
+  `idle`, `walk`, `run`, `sit`, `kneel`, `pray` are seamless loops. `wave` and `bow` are one-shots; the game
+  time-scales them to end at `EMOTE_DURATION_SECONDS` (2.5 s), so any authored length works. `walk` is authored
+  for 3 m/s and `run` for 6 m/s (tune `LOOP_TIME_SCALE` in `avatarClips.ts` if the feet slide).
+- **`sit`:** the hips rest on the seat surface (0.45 m above the feet) and the feet are on the floor; the avatar's
+  origin is the seat position (`SEAT_SURFACE_HEIGHT`).
+- **Animation source:** own work, a licensed pack, or retargeted Mixamo clips. Record the licence in the table in
+  section 8. No keyframes are hand-written by the assistant.
+- **Not in the file:** outfit styles (Spec 32) and outfit colors. The model shows its base look; the outfit color
+  tints only the far capsule until Spec 32.
+

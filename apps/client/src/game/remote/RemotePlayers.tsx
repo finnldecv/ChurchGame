@@ -19,7 +19,11 @@ import {
   feetOffsetY,
   scaleFor,
 } from "../avatar/avatarLook";
+import { ModelSlot } from "../assets/ModelSlot";
+import { AVATAR_ASSET_NAME } from "../assets/assetNames";
 import { useGraphicsSettings } from "../useGraphicsSettings";
+import { RemoteRigs } from "./RemoteRigs";
+import { riggedIds } from "./riggedIds";
 
 const CAPACITY = MAX_PLAYERS_PER_ROOM - 1;
 const CYLINDER_LENGTH = PLAYER_HEIGHT - 2 * PLAYER_RADIUS;
@@ -58,6 +62,8 @@ const state = {
 function visit(id: string, remote: RemoteView): void {
   // Blocked in either direction: not drawn (interpolation keeps running, so unblocking is seamless).
   if (state.hidden.has(id)) return;
+  // Drawn as a rig by `RemoteRigs` (the nearest few): not as a capsule too.
+  if (riggedIds.has(id)) return;
   const body = state.bodies;
   const nose = state.noses;
   const hand = state.hands;
@@ -100,9 +106,11 @@ function visit(id: string, remote: RemoteView): void {
 }
 
 /**
- * Every other player, drawn as instanced meshes (body, nose, and the hand box emotes use):
- * three draw calls at most however many players there are, two when nobody is emoting. Matrices are written in one frame loop from poses sampled
- * `INTERPOLATION_DELAY_MS` in the past. Remote avatars have no colliders.
+ * Every other player. The nearest few are rigged models (`RemoteRigs`, Spec 31); everyone else is
+ * drawn as instanced meshes (body, nose, and the hand box emotes use): three draw calls at most
+ * however many players there are, two when nobody is emoting. Matrices are written in one frame
+ * loop from poses sampled `INTERPOLATION_DELAY_MS` in the past. Remote avatars have no colliders.
+ * Without the model every player is a capsule.
  */
 export function RemotePlayers() {
   const { shadowMapSize, drawDistance } = useGraphicsSettings();
@@ -149,6 +157,9 @@ export function RemotePlayers() {
   const castShadow = shadowMapSize > 0;
   return (
     <>
+      <ModelSlot name={AVATAR_ASSET_NAME} fallback={null}>
+        {(model) => <RemoteRigs model={model} />}
+      </ModelSlot>
       <instancedMesh
         ref={bodies}
         args={[undefined, undefined, CAPACITY]}

@@ -95,7 +95,7 @@ Name tag (`game/remote/NameTag.tsx`): a `rounded-full` pill on `bg-bg-hud`
 with `text-text-inverse`, `--font-sans` semibold 14 px and a soft text shadow,
 `max-w-40` with an ellipsis, `pointer-events: none`, drei `<Html center>` with
 `zIndexRange` [5, 0] (under the HUD at z-10, the loading screen and modals).
-Shown only for the 12 nearest remote players within 20 m. Never for the local
+Anchored above the head of the avatar's body preset (`avatarHeights.ts`, Spec 31: the head plus a 0.35 m margin, so a child's tag sits lower than a man's). Shown only for the 12 nearest remote players within 20 m. Never for the local
 player. Tags are not occluded by walls (accepted for Phase 2).
 
 Avatar creator (`ui/modals/AvatarCreatorModal.tsx`, Spec 20; it replaced the join modal and is the
@@ -137,7 +137,7 @@ and a look the server refused resets to the default.
   5 s): rate_limited "You're sending messages too fast."; slow_mode "Slow mode is on. Try again
   in N s."; too_long "That message is too long."; duplicate "You just sent that."; empty none.
 - **Speech bubble (`game/remote/SpeechBubble.tsx`):** drei `<Html>` above the name tag
-  (fixed 22 px gap), `rounded-2xl` `bg-surface`, `max-w-48`, 14 px, small tail,
+  (fixed 22 px gap; anchored from the same preset-aware head height), `rounded-2xl` `bg-surface`, `max-w-48`, 14 px, small tail,
   `pointer-events: none`. Latest message only, cut to 80 characters, 6 s then a 250 ms fade.
   Local player and the nearest 12 remote players within 20 m.
 - **Bottom-center:** action bar (emotes, interact, sit/stand) with icon +

@@ -280,6 +280,34 @@
 - **Fit check.** `npm run assets:fit` (`tools/asset-pipeline/fit-check.ts`, logic in `game/assets/fitCheck.ts`)
   compares shipped GLBs with the layout: area floors within 5 cm, props within 10 cm, pew/bench seat height.
 
+## Rigged avatar, clips and LOD (Spec 31)
+
+- **Model contract** in `art-style-guide.md` section 13: one skinned mesh, one material, ≤ 5k triangles, ≤ 30 bones,
+  eight clips (`idle walk run sit kneel pray wave bow`, `game/avatar/avatarClips.ts`, a client-only art contract:
+  the server never sees clip names, emote names stay in `shared`). `avatarContract.ts` checks it for the fit
+  check (glTF JSON) and for the game (loaded scene). A model that breaks it throws inside `ModelSlot`, so the
+  `ModelBoundary` warns once and the capsule shows.
+- **Clip choice** is the pure `clipFor({ anim, emote, seated })`: seated → `sit`; else an emote only while `anim` is
+  `idle`; else the locomotion clip. The clip is a view of `anim`/`emote`/`seatId`, never a source. No new message.
+- **Mixer.** `RigController` (`game/avatar/rigController.ts`) owns a `SkeletonUtils.clone`, one `AnimationMixer` and an
+  action per clip. It compares the wanted clip with the playing one and cross-fades only on a change (0.2 s, 0.1 s
+  walk↔run); no `set`, no allocation per frame. `wave`/`bow` play once, time-scaled to `EMOTE_DURATION_SECONDS`, and
+  hold the last frame; a late joiner's emote starts at `startTimeFor(elapsed)` (elapsed comes from the registry's
+  "first seen" time). `AvatarModel` is the rig once loaded, `CapsuleAvatar` (the old procedural pose, bob, squash,
+  hand box) otherwise; the procedural poses are used only by the fallback.
+- **LOD.** The local avatar and the creator preview are always rigs. Remote players: the nearest
+  `RIGGED_AVATAR_COUNT[preset]` (6 / 12 / 16) are rigs (`remote/RemoteRigs.tsx`), chosen every 250 ms by
+  `lodSelection.selectRigged` (1 m hysteresis; blocked players and the local player never counted) from a
+  `setInterval`, not `useFrame`. The rest stay on the instanced capsules of `RemotePlayers`, which skip ids in
+  `remote/riggedIds`. Rigs beyond 15 m advance their mixer at 15 Hz; rigs outside the frustum do not advance.
+- **Pool.** `SlotPool` (`avatarPool.ts`) makes at most N rigs lazily and hands them from player to player; a
+  pooled rig is `reset()` so the new player's clip starts at once, without a fade. Nothing is created after
+  warm-up; a preset change resizes the pool; unmount disposes mixers and skeletons (geometry and material are
+  shared with the cached model and never freed).
+- **Anchors.** `avatarHeights.headHeightFor(preset)` (`PLAYER_HEIGHT` × preset height) places name tags and bubbles for
+  both looks. The physics capsule and `PLAYER_HEIGHT` never change with the model.
+- **Outfit color** is not applied to the rig (one shared material); it tints the far capsule only until Spec 32.
+
 ## Storage Model
 
 - **PostgreSQL (via Prisma)**: Long-lived data. `User` (guest or account,

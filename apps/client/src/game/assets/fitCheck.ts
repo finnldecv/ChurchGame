@@ -12,6 +12,14 @@ import {
   type DecorKind,
   type FurnitureBox,
 } from "@church/shared";
+import { AVATAR_ASSET_NAME } from "./assetNames";
+import {
+  AVATAR_FEET_TOLERANCE,
+  AVATAR_HEIGHT,
+  AVATAR_HEIGHT_TOLERANCE,
+  checkAvatarJson,
+  type AvatarGltfJson,
+} from "../avatar/avatarContract";
 
 // The fit check (Spec 30): a shipped model must fit the shared layout. The layout is the source of
 // truth (invariant 4); a model that does not fit fails loudly here, never silently in the game.
@@ -307,10 +315,34 @@ function checkArea(
   }
 }
 
+/** The rigged avatar: the contract (bones, clips, one skinned mesh and material) and its size and pivot. */
+function checkAvatar(
+  asset: string,
+  parsed: ParsedGlb,
+  bounds: Bounds,
+  problems: FitProblem[],
+): void {
+  for (const message of checkAvatarJson(parsed.json as AvatarGltfJson))
+    problems.push({ asset, message });
+  const height = bounds.max[1] - bounds.min[1];
+  if (Math.abs(height - AVATAR_HEIGHT) > AVATAR_HEIGHT_TOLERANCE) {
+    problems.push({
+      asset,
+      message: `the avatar is ${height.toFixed(2)} m tall, the contract is ${AVATAR_HEIGHT} m (max ${cm(AVATAR_HEIGHT_TOLERANCE)} off)`,
+    });
+  }
+  if (Math.abs(bounds.min[1]) > AVATAR_FEET_TOLERANCE) {
+    problems.push({
+      asset,
+      message: `the feet are not at y = 0 (lowest point ${bounds.min[1].toFixed(2)} m)`,
+    });
+  }
+}
+
 /**
  * Compares one model with the shared layout. `asset` is the manifest name (`area-nave`,
  * `prop-pew`, `decor-altar`). Returns the problems; none means it fits. Names it does not know
- * (avatars, fx) are not checked here.
+ * (fx) are not checked here. `avatar-base` follows the avatar contract (Spec 31).
  */
 export function checkAssetFit(asset: string, bytes: Uint8Array): FitProblem[] {
   const problems: FitProblem[] = [];
@@ -348,6 +380,11 @@ export function checkAssetFit(asset: string, bytes: Uint8Array): FitProblem[] {
         });
       }
     }
+    return problems;
+  }
+
+  if (asset === AVATAR_ASSET_NAME) {
+    checkAvatar(asset, parsed, bounds, problems);
     return problems;
   }
 

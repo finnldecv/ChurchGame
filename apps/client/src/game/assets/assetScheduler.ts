@@ -1,8 +1,9 @@
 // Streaming order (Spec 30): the courtyard is part of the first load; the other assets start
 // after the first frame and the join, one at a time, nearest to the spawn first.
 
-/** Areas by distance from the spawn (the courtyard), then props, then decor. */
+/** The avatar model (every player sees it), areas by distance from the spawn (the courtyard), then props, then decor. */
 export const STREAM_ORDER: readonly string[] = [
+  "avatar-base",
   "area-nave",
   "area-garden",
   "area-chapel",

@@ -1,34 +1,55 @@
-import { PLAYER_HEIGHT, PLAYER_RADIUS } from "@church/shared";
-import { AVATAR_NOSE_COLOR, NOSE_SIZE, colorFor, feetOffsetY, scaleFor } from "./avatarLook";
+import { useMemo } from "react";
+import { ModelSlot } from "../assets/ModelSlot";
+import { AVATAR_ASSET_NAME } from "../assets/assetNames";
+import { checkAvatarScene } from "./avatarContract";
+import { AvatarRig } from "./AvatarRig";
+import { CapsuleAvatar } from "./CapsuleAvatar";
+import type { RigInput } from "./rigController";
 
-const CYLINDER_LENGTH = PLAYER_HEIGHT - 2 * PLAYER_RADIUS;
+/**
+ * Fills `out` with what the avatar is doing. `time` is the frame clock in seconds. Called once a
+ * frame by the drawn avatar, so it must allocate nothing and call no `set`.
+ */
+export type AvatarStateReader = (out: RigInput, time: number) => void;
 
 interface AvatarModelProps {
   bodyPreset: string;
   outfitColor: string;
+  /** The avatar's state each frame. Without it the avatar stays in its base pose (the creator preview). */
+  read?: AvatarStateReader;
 }
 
 /**
- * The drawn placeholder body: a capsule in the outfit color and a nose box showing the facing
- * direction (+Z). Its origin is the center of the unscaled body; the preset stretches it around
- * the feet, so the feet stay where the physics capsule's feet are. Used by the local avatar and
- * the creator preview; the remote avatars draw the same shape through instancing.
+ * The drawn avatar of the local player and the creator preview (Spec 31): the rigged model once
+ * it is loaded and follows the contract, the capsule while it downloads and for good if the model
+ * is missing or broken (one warning, the game plays). The origin is the center of the physics
+ * capsule; the model's feet sit at its bottom.
  */
-export function AvatarModel({ bodyPreset, outfitColor }: AvatarModelProps) {
-  const scale = scaleFor(bodyPreset);
+export function AvatarModel({ bodyPreset, outfitColor, read }: AvatarModelProps) {
   return (
-    <group
-      position={[0, feetOffsetY(scale.height), 0]}
-      scale={[scale.width, scale.height, scale.width]}
+    <ModelSlot
+      name={AVATAR_ASSET_NAME}
+      fallback={<CapsuleAvatar bodyPreset={bodyPreset} outfitColor={outfitColor} read={read} />}
     >
-      <mesh castShadow>
-        <capsuleGeometry args={[PLAYER_RADIUS, CYLINDER_LENGTH, 4, 12]} />
-        <meshStandardMaterial color={colorFor(outfitColor)} />
-      </mesh>
-      <mesh castShadow position={[0, PLAYER_HEIGHT / 4, PLAYER_RADIUS]}>
-        <boxGeometry args={[NOSE_SIZE, NOSE_SIZE, NOSE_SIZE]} />
-        <meshStandardMaterial color={AVATAR_NOSE_COLOR} />
-      </mesh>
-    </group>
+      {({ scene, animations }) => (
+        <ValidAvatar scene={scene} animations={animations} bodyPreset={bodyPreset} read={read} />
+      )}
+    </ModelSlot>
   );
+}
+
+interface ValidAvatarProps {
+  scene: Parameters<typeof checkAvatarScene>[0];
+  animations: Parameters<typeof checkAvatarScene>[1];
+  bodyPreset: string;
+  read?: AvatarStateReader;
+}
+
+/** Throws (so the model boundary shows the capsule and warns once) if the model breaks the contract. */
+function ValidAvatar({ scene, animations, bodyPreset, read }: ValidAvatarProps) {
+  useMemo(() => {
+    const problems = checkAvatarScene(scene, animations);
+    if (problems.length > 0) throw new Error(`avatar contract: ${problems.join("; ")}`);
+  }, [scene, animations]);
+  return <AvatarRig scene={scene} animations={animations} bodyPreset={bodyPreset} read={read} />;
 }
