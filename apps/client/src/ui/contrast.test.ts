@@ -4,8 +4,8 @@ import { blend, contrastRatio, hexToRgb, PALETTE, type PaletteName } from "../ga
 
 // Contrast audit of the UI tokens (Spec 29, WCAG 2.x AA: 4.5:1 text, 3:1 large text and UI parts).
 // Token values are read from theme.css, so a change there is audited too. The ratios are recorded
-// in `context/art-style-guide.md` section 11. A failing pair is a PROPOSAL (listed in
-// `PROPOSED_FIXES`), not a silent change: the tokens belong to `ui-context.md`.
+// in `context/art-style-guide.md` section 11. A failing pair must be listed in `PROPOSED_FIXES`
+// (empty since the user accepted the fixes on 2026-12-22): the tokens belong to `ui-context.md`.
 
 const css = readFileSync(new URL("../styles/theme.css", import.meta.url), "utf8");
 
@@ -71,13 +71,8 @@ const PAIRS: Pair[] = [
   pair("text-inverse on state-error (badge)", rgbOf("text-inverse"), rgbOf("state-error"), AA),
 ];
 
-/** Pairs under their requirement. Proposals only: `ui-context.md` changes after the user agrees. */
-const PROPOSED_FIXES = new Set<string>([
-  "text-muted on bg-surface-muted",
-  "text-inverse on HUD pill over white",
-  "text-inverse on HUD pill over sky",
-  "border-focus on bg-surface (non-text)",
-]);
+/** Pairs allowed to stay under their requirement (none: all four fixes were applied). */
+const PROPOSED_FIXES = new Set<string>([]);
 
 describe("UI token contrast (WCAG AA)", () => {
   it("prints the ratios (recorded in the art style guide)", () => {
@@ -86,7 +81,7 @@ describe("UI token contrast (WCAG AA)", () => {
     expect(PAIRS.length).toBeGreaterThan(0);
   });
 
-  it("fails only on the pairs already proposed for a fix", () => {
+  it("fails on no pair beyond the recorded exceptions", () => {
     const failing = PAIRS.filter((p) => p.ratio < p.required).map((p) => p.id);
     expect(new Set(failing)).toEqual(PROPOSED_FIXES);
   });

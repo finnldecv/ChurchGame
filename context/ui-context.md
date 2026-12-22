@@ -21,17 +21,17 @@ hardcoded hex values.
 | Page background (loading) | `--bg-base`               | `#1F1A16`                 |
 | Surface (panels, modals)  | `--bg-surface`            | `#FBF6EC`                 |
 | Surface muted (inputs)    | `--bg-surface-muted`      | `#F1E8D8`                 |
-| HUD translucent surface   | `--bg-hud`                | `rgba(43, 33, 24, 0.55)`  |
+| HUD translucent surface   | `--bg-hud`                | `rgba(43, 33, 24, 0.7)`   |
 | Modal backdrop            | `--bg-overlay`            | `rgba(31, 26, 22, 0.45)`  |
 | Primary text              | `--text-primary`          | `#3A2E22`                 |
-| Muted text                | `--text-muted`            | `#7A6A58`                 |
+| Muted text                | `--text-muted`            | `#6F5F4D`                 |
 | Text on dark / HUD        | `--text-inverse`          | `#FBF6EC`                 |
 | Primary accent (gold)     | `--accent-primary`        | `#D9A441`                 |
 | Primary accent hover      | `--accent-primary-hover`  | `#C48F2E`                 |
 | Secondary accent (glass)  | `--accent-secondary`      | `#5B84B1`                 |
 | Candle glow               | `--accent-candle`         | `#FFC86B`                 |
 | Border                    | `--border-default`        | `#E3D6C1`                 |
-| Focus ring                | `--border-focus`          | `#D9A441`                 |
+| Focus ring                | `--border-focus`          | `#A87413`                 |
 | Error                     | `--state-error`           | `#C0483D`                 |
 | Success                   | `--state-success`         | `#4E8F5A`                 |
 | Warning                   | `--state-warning`         | `#D98E2B`                 |
@@ -41,11 +41,10 @@ tokens. The world's colors (sky, stone, wood, glass, greenery) are defined in
 `art-style-guide.md` and `apps/client/src/game/scenes/palette.ts`; the swatches that
 mirror a token (gold, glass blue, candle flame) must match it.
 
-**Contrast audit (Spec 29, 2026-12-21).** Most token pairs pass WCAG AA. Four fail and
-are *proposed* fixes, not applied: `--text-muted` on `--bg-surface-muted` (4.29),
-`--text-inverse` on the HUD pill over bright sky (3.39 over white, 4.07 over sky),
-and `--border-focus` on `--bg-surface` (2.09, needs 3). See `art-style-guide.md`
-section 11 for all numbers and the proposed values.
+**Contrast audit (Spec 29, 2026-12-21; fixes applied in Spec 38, 2026-12-22).** Four pairs
+failed WCAG AA and were fixed: `--text-muted` (now `#6F5F4D`), `--bg-hud` alpha (now 0.70),
+and `--border-focus` (now `#A87413`; the gold accent itself is unchanged). All pairs now
+pass. See `art-style-guide.md` section 11 for the numbers.
 
 ## Typography
 

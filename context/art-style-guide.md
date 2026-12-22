@@ -13,9 +13,9 @@ number that Spec 37 measures and may tune. Nothing below is final until the user
 ## 1. Style and shape language
 
 - Soft, warm, stylized low-poly. Rounded, chunky forms; bevels instead of hard 90° edges on anything
-  a player walks near. **(default, open)** — plan §7.
+  a player walks near. **(final, decided 2026-12-22)** — plan §7.
 - Flat color or gentle vertex/texture gradients. No outlines. No photo textures. No text on any
-  surface. **(default, open)**
+  surface. **(final, decided 2026-12-22)**
 - Avatars: chibi proportions (big head, short body), friendly faces, no realistic detail.
 - Welcoming, never gloomy: warm wood, white stone, light shafts, candlelight (plan §7).
 - Silhouette first: a pew, a bench, a stand and a board must read from the camera distance in one
@@ -25,7 +25,7 @@ number that Spec 37 measures and may tune. Nothing below is final until the user
 
 Names are the keys of `PALETTE` in `palette.ts`; the hex values live **only** there and here
 (the palette test keeps names unique and values valid). Swatches that mirror a UI token say so.
-**All values: default, open (tunable).** Plan §7: creams, golds, soft blues, greenery.
+**All values: default, open (tunable) until the in-game palette walk of Spec 38 unit 5.24.** Plan §7: creams, golds, soft blues, greenery.
 
 | Swatch (`PALETTE.`) | Hex | Used for | UI token |
 |---|---|---|---|
@@ -126,8 +126,15 @@ does not ship.
 | Draco decoder (`public/assets/decoders/draco/`) | decoder | copied from `three/examples/jsm/libs/draco` by `npm run assets:build` | Apache-2.0 | 2026-12-21 |
 | Basis Universal transcoder (`public/assets/decoders/basis/`) | decoder | copied from `three/examples/jsm/libs/basis` by `npm run assets:build` | Apache-2.0 / MIT | 2026-12-21 |
 
-**Who makes the art is open** (user, an artist, or bought/CC0 packs; plan §10 suggests grey-box
-first). The schedule of Specs 30–32 depends on it. **default, open**
+**Who makes the art (final, decided 2026-12-22):**
+
+- **Props, decor and the avatar (with its animations):** free packs, CC0 preferred (for example Kenney,
+  Quaternius, KayKit; Mixamo for clips). Recolour to the §2 palette and fit them to §3–§5 and §12–§13.
+  Every pack asset gets a row in the table above before it ships; anything not CC0 (CC-BY, Mixamo) records
+  its attribution terms in that row.
+- **The four area buildings (courtyard, nave, chapel, garden):** modelled in Blender to the §12 contract.
+  Owner of this work: **open, the user** until an artist is named (spec 38 default: the user signs off).
+- Sign-off of the art direction: the user.
 
 ## 9. Not-invented list
 
@@ -137,8 +144,9 @@ inscriptions, scripture and any text on a model; vestments; altar furnishings wi
 meaning; stained-glass imagery with meaning (glass is plain colored panes).
 
 Until then: plain shapes only. The altar is a plain stone table, the glass is flat blue panes, and
-the building carries no symbol. The denomination and church style are open (plan §11). **default,
-open**
+the building carries no symbol. **Final, decided 2026-12-22: stay neutral.** The denomination and church
+style stay open (plan §11); if the user later supplies symbols or references, they get a new section here
+first.
 
 ## 10. Review checklist
 
@@ -155,26 +163,28 @@ Before an asset or effect is accepted:
 ## 11. UI contrast audit (WCAG 2.x AA)
 
 `apps/client/src/ui/contrast.test.ts` reads `theme.css` and computes these (4.5:1 for text, 3:1 for
-large text and non-text UI parts). Measured 2026-12-21. The HUD pill `rgba(43, 33, 24, 0.55)` is
-blended over the backdrop shown.
+large text and non-text UI parts). Measured 2026-12-21, re-measured after the fixes on 2026-12-22 (the values below are the current ones).
+The HUD pill `rgba(43, 33, 24, 0.70)` is blended over the backdrop shown.
 
 | Pair | Ratio | Need | Result |
 |---|---|---|---|
 | `--text-primary` on `--bg-surface` | 12.23 | 4.5 | pass |
 | `--text-primary` on `--bg-surface-muted` | 10.84 | 4.5 | pass |
-| `--text-muted` on `--bg-surface` | 4.84 | 4.5 | pass |
-| `--text-muted` on `--bg-surface-muted` | **4.29** | 4.5 | **fail** |
+| `--text-muted` on `--bg-surface` | 5.70 | 4.5 | pass |
+| `--text-muted` on `--bg-surface-muted` | 5.05 (was 4.29) | 4.5 | pass |
 | `--text-inverse` on `--bg-base` | 16.01 | 4.5 | pass |
-| `--text-inverse` on HUD pill over white | **3.39** | 4.5 | **fail** |
-| `--text-inverse` on HUD pill over `sky` | **4.07** | 4.5 | **fail** |
-| `--text-inverse` on HUD pill over black | 17.23 | 4.5 | pass |
+| `--text-inverse` on HUD pill over white | 5.41 (was 3.39) | 4.5 | pass |
+| `--text-inverse` on HUD pill over `sky` | 6.19 (was 4.07) | 4.5 | pass |
+| `--text-inverse` on HUD pill over black | 16.44 | 4.5 | pass |
 | `--text-primary` on `--accent-primary` | 5.86 | 4.5 | pass |
 | `--text-primary` on `--accent-primary-hover` | 4.59 | 4.5 | pass |
-| `--border-focus` on `--bg-surface` (non-text) | **2.09** | 3 | **fail** |
+| `--border-focus` on `--bg-surface` (non-text) | 3.77 (was 2.09) | 3 | pass |
 | `--state-error` on `--bg-surface` | 4.60 | 4.5 | pass |
 | `--text-inverse` on `--state-error` (badge) | 4.60 | 4.5 | pass |
 
-**Proposals (not applied; `ui-context.md` and `theme.css` change only after the user agrees):**
+**Decision 2026-12-22: the user accepted all three proposals, and they are applied** (Spec 38 unit 5.24:
+`theme.css`, `ui-context.md`, `PROPOSED_FIXES` emptied in `contrast.test.ts`); every pair passes.
+The `--border-focus` ring over the 3D world is still to be checked by eye in the palette walk.
 
 1. `--text-muted` `#7A6A58` → `#6F5F4D`: 5.05:1 on surface-muted, 5.70:1 on surface.
 2. `--bg-hud` alpha `0.55` → `0.70`: 5.41:1 over white, 6.19:1 over `sky`. (0.65 also passes:
