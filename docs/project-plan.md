@@ -334,8 +334,8 @@ that another player prays for.
 - [ ] Outfit system (material color swaps + a few mesh variants) _(partly: code built in Spec 32 on a fixture; not run on a real model; Spec 41)_
 - [x] Asset pipeline: `gltf-transform` script for Draco + KTX2 + texture resizing
 - [x] UI design pass: HUD, chat, menus following `context/ui-context.md`
-- [x] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling
-- [x] Day/evening lighting (optional), particles (candle glow, dust in light beams)
+- [x] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling _(built in Spec 35; no real-phone run)_
+- [x] Day/evening lighting (optional), particles (candle glow, dust in light beams) _(built in Spec 36; evening colors await the user; effect cost not measured on a phone)_
 - [ ] Performance pass against the budget (section 6) _(partly: desktop checks run in Spec 37; real phone, real art and Slow 4G not verified; Spec 42)_
 
 **Done when:** a first-time visitor on a phone can load, customize, walk,

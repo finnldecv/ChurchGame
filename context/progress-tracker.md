@@ -11,14 +11,14 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 2 Multiplayer core      | 09–14 | Done in code. Two-device walk-through open.                                                                 |
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
-| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38 partly done; 39–42 written; 39 partly checked; art missing. |
+| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; art missing. |
 | 6+ Accounts, moderation | -     | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 2. **Spec 38 unit 5.24:** the user walks the four areas on all presets, day and evening, to confirm or tune `palette.ts` and the evening colors.
-3. **Spec 42:** real-device performance and Phase 5 verification (the tester, phone and art checks left from Spec 37).
+3. **Spec 42:** real-device performance and Phase 5 verification (see "Not checked" under Phase 5).
 4. **Phase 3 unit 3.14:** hand checks (two-player walk-through, word lists, report row in the database, mute/block with three tabs, rate limit, accessibility).
 5. **Manual checks never run:** Spec 08 (laptop 60 fps, phone 30+ fps on Super light, throttled 4G), Spec 14 (two devices), Spec 35 device matrix (every row "not run").
 6. **Ask the user for `apps/server/prisma/seed-data/verses.json`.** No scripture is written by the assistant; only dev placeholders exist.
@@ -99,9 +99,19 @@ Update this file after every meaningful implementation change. Keep entries shor
   - KTX2 checked with a real `toktx` 4.4.2 (unpacked in a temporary folder with the user's permission): a textured `prop-pew` and an `area-nave` lightmap built, then loaded in the dev game with the self-hosted Basis transcoder, no errors.
   - **Open:** `toktx` is **not installed** on this machine; install KTX-Software (`tools/asset-pipeline/README.md`) before building real art.
   - Unit 5.27 (walk, sit, candles, decor tuning, throttled streaming, draw calls per preset): not started, needs real models.
-- **40 Rigged avatar:** blocked on art. Checks that need no new code exist in `checkAvatarJson`.
-- **Checks on 2026-12-24:** typecheck, lint, test (1206 passed, 17 skipped), build, `assets:check` pass. `format:check` fails on `.playwright-mcp/*.yml` snapshots and `.github/workflows/ci.yml` (neither edited for Spec 39).
-- **41 Outfit system (real avatar), 42 Real-device performance:** specs written, not started.
+- **40 Rigged avatar (not complete):** blocked on art. Unit 5.29 check added: `assets:check` fails an avatar with no texture or one that is not exactly 512×512. Only fixtures have exercised it.
+- **41 Outfit system on the real avatar (not complete):** blocked on the model. Checked in the browser: the chosen look is saved to `church.avatar`, preselected on reload and sent on join.
+- **42 Performance and verification (not complete), 2026-12-24:**
+  - Fresh clone at 439dc03: typecheck, lint, format:check, test (1213 passed, 17 skipped), build, `assets:check` pass (Node 26, not the pinned 24). The earlier `format:check` flag on `ci.yml` was a local CRLF working copy.
+  - Initial download 4016.6 KB of 15000 KB.
+  - After the keyboard fixes: typecheck, lint, test (1230 passed, 17 skipped), build, `assets:check` pass; initial download 4017.1 KB.
+  - Upstream: 768–784 B/s payload per walking client (5 clients); idle, one 15 B frame in 30 s.
+  - XSS strings in name, chat and prayer request: shown literally or refused, no script ran (dev build; prayer used an in-memory store).
+  - Keyboard: fixed the Settings Tab trap, the invisible tab-panel focus, and focus loss on post, pray, delete/keep, block/cancel/unblock, Safety unblock and chat collapse. `Esc` in the report dialog no longer also closes the People panel. A held button keeps focus across a window switch (unit test only). Join, chat, settings, creator, prayer wall, People panel, player card (nothing focusable), report dialog, emote wheel, candle and verse modals checked.
+  - Keyboard, not exercised without a database: a successful report or candle, a loaded verse.
+  - Still open: the creator name field, prayer and candle textareas and report radios disable while pending, which may drop focus; the server answers a schema-invalid name with 401 `invalid_token`; an avatar with several 512×512 textures passes the check.
+  - Tests with a database and the Phase 4 regression (two clients sit, candle survives a restart, prayer prayed for by another): **not run**, the Docker daemon was not running.
+  - **Not checked:** real art (none exists), real phones (none here), testers (none arranged), real audio (needs ears), screen reader (none used), remote CI (nothing pushed), Node 24 (machine has 26).
 
 ## Open Questions
 
@@ -143,7 +153,7 @@ Each spec used the default shown; change it by editing the spec before building 
 - Load time: split a loading shell and serve brotli? Default: not done.
 - Verification: which low-end and mid phones, who the three testers are, what is cut first if a budget is missed (effects, rigged count, texture sizes, geometry).
 
-### Proposals for `docs/project-plan.md` (protected, not edited)
+### Proposals for `docs/project-plan.md` (protected; edited only when the user asks: Phase 5 ticks and notes)
 
 - Tick Phase 0–2 checkboxes after their manual checks; Phase 3 after unit 3.14; Phase 4 (verified by script); do **not** tick Phase 5 until the real-device "done when" is shown. Tick "Final art direction" only after the palette walk.
 - Move "Prisma + PostgreSQL set up" from Phase 4 to Phase 3 (done in Spec 18, `Report` only).
@@ -202,4 +212,4 @@ Each spec used the default shown; change it by editing the spec before building 
 - Remote CI passed on commit fa06c28 (typecheck, lint, format:check, test with a database, build, assets:check).
 - No `.env` files exist; defaults in the config modules cover local dev (copy `.env.example` to override).
 - `npm install` blocks some install scripts (`esbuild`, `msgpackr-extract`); everything works without them.
-- `format:check` flags only files that were already unformatted (some `.playwright-mcp/*.yml` snapshots).
+- `format:check` passes on a fresh clone; a working copy can also flag stale CRLF files and local tool output.

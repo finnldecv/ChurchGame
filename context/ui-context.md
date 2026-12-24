@@ -73,6 +73,9 @@ pass. See `art-style-guide.md` section 11 for the numbers.
 
 ## Component Library
 
+- A `Button` that becomes disabled while focused uses `aria-disabled` (ignores clicks and submit) and keeps focus; it is plainly `disabled` once focus leaves.
+- Collapsing the chat from the keyboard moves focus to "Open chat"; a mouse collapse does not.
+
 Custom components built with Tailwind on top of **Radix UI primitives**
 (Dialog, Popover, Tabs, Slider, Tooltip) for accessibility. Reusable
 primitives live in `apps/client/src/ui/components/` (`Button`, `IconButton`,
