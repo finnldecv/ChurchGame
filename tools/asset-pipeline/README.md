@@ -33,7 +33,7 @@ size is a maximum.
 The table is `classes.ts`. The avatar is also checked against its contract (eight clips, three
 `outfit_N` meshes with `_OUTFIT_MASK`, bones, height), and every model against the shared layout.
 
-## Models built from kits (Spec 43)
+## Models built from kits (Specs 43, 44)
 
 `npm run assets:kits` puts models together from the CC0 Kenney pieces in `assets-src/kits/<pack>/` (only the used
 `.glb` files, the town colormap and each `License.txt`) and writes `assets-src/export/`. Run `assets:build` after it.
@@ -44,6 +44,8 @@ The table is `classes.ts`. The avatar is also checked against its contract (eigh
   nature colors go by material name; town colors are sampled from the colormap and grouped in `kits/colors.ts`. An
   unknown color stops the build with its name.
 - One mesh per recipe entry, one lit material, same inputs give the same bytes.
+- An area has a `floor` mesh (slab and anything flat on it) and one mesh with the rest. The game casts no shadow from
+  `floor`; thin ground detail in the other mesh comes out striped.
 
 ## Commands (from the repo root)
 

@@ -27,7 +27,8 @@ describe("a fixture GLB through the real GLTFLoader", () => {
     scene.traverse((o) => o instanceof Mesh && meshes.push(o));
     const floor = meshes.find((m) => m.name === "floor")!;
     const collider = meshes.find((m) => m.name === "floor_collider")!;
-    expect(floor.castShadow).toBe(true);
+    // A thin floor that casts would shadow itself in stripes; the grey-box floor casts none either.
+    expect(floor.castShadow).toBe(false);
     expect(floor.receiveShadow).toBe(true);
     expect(collider.visible).toBe(false);
     expect(collectModelParts(scene).map((p) => p.name)).toEqual(["floor"]);

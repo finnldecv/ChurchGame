@@ -87,7 +87,7 @@ in Spec 37. They never loosen the plan: ≤ 100k triangles on screen (Super ligh
 | Class | Examples | Triangles | Materials | Atlas | File size (shipped) | Source of the limit |
 |---|---|---|---|---|---|---|
 | `area` | floor, walls, architecture | whole visible church ≤ 60k | ≤ 4 per area | shared 1024² | ≤ 1.5 MB per area | initial value |
-| `prop` | pew, bench, stand, boards | ≤ 12k all props visible | shared atlas | 1024² (one for all props) | ≤ 500 KB each | raised from 10k on 2026-12-24 (user; the kit props total 10.9k) |
+| `prop` | pew, bench, stand, boards | ≤ 20k all props and decor visible | shared atlas | 1024² (one for all props) | ≤ 500 KB each | raised from 10k to 12k, then to 20k on 2026-12-24 (user; kit props 10.9k plus decor 7.8k) |
 | `decor` | trees, lanterns, planters | counted with props | shared atlas | 1024² | ≤ 300 KB each | initial value |
 | `avatar` | base body, outfits | ≤ 5k each; ≤ 30k for all rigged near ones | 1 | 512² | ≤ 400 KB | plan §6 (5k, 1 material, 512²); 30k initial |
 | `fx` | candle glow, sparkles | ≤ 10k with props | 1 shared | none or tiny | ≤ 100 KB | initial value |
@@ -128,6 +128,13 @@ does not ship.
 | `prop-candle-stand` | prop | CC0, assembled by `assets:kits` from Kenney Furniture Kit 2.0 `table` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | `prop-welcome-board` | prop | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `pillar-wood`, `planks` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | `prop-prayer-wall` | prop | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `pillar-stone`, `planks` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `decor-fountain` | decor | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `fountain-round-detail` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `decor-tree` | decor | CC0, assembled by `assets:kits` from Kenney Nature Kit `tree_default` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `decor-lantern` | decor | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `lantern` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `decor-planter` | decor | CC0, assembled by `assets:kits` from Kenney Nature Kit `pot_large`, `plant_bush` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `decor-flower-bed` | decor | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `planks`; Kenney Nature Kit `flower_redA`, `flower_yellowA`, `flower_purpleA` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `area-courtyard` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `hedge-large`; Kenney Nature Kit `path_stone`, `grass`, `grass_leafs`, `plant_bush` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `area-garden` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `hedge-large`; Kenney Nature Kit `path_stone`, `grass`, `grass_leafs`, `plant_bush` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | Draco decoder (`public/assets/decoders/draco/`) | decoder | copied from `three/examples/jsm/libs/draco` by `npm run assets:build` | Apache-2.0 | 2026-12-21 |
 | Basis Universal transcoder (`public/assets/decoders/basis/`) | decoder | copied from `three/examples/jsm/libs/basis` by `npm run assets:build` | Apache-2.0 / MIT | 2026-12-21 |
 
@@ -140,7 +147,10 @@ does not ship.
   Quaternius, KayKit; Mixamo for clips). Recolour to the §2 palette and fit them to §3–§5 and §12–§13.
   Every pack asset gets a row in the table above before it ships; anything not CC0 (CC-BY, Mixamo) records
   its attribution terms in that row.
-- **The four area buildings (courtyard, nave, chapel, garden):** modelled in Blender to the §12 contract.
+- **Courtyard and garden (Spec 44, 2026-12-24):** kit-built like the furniture. Choices made by the user: flowers in the
+  soft swatches (`roseDust`, `goldPale`, `glassBluePale`), continuous stone walkways to the doors, warm stone fountain
+  with pale water, a light touch of greenery. No lantern glows: a decor file has one material.
+- **Nave and chapel:** modelled in Blender to the §12 contract, unless Spec 45 is approved (kit pieces).
   Owner of this work: **open, the user** until an artist is named (spec 38 default: the user signs off).
 - Sign-off of the art direction: the user.
 

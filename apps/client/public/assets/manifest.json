@@ -1,6 +1,55 @@
 {
   "v": 1,
   "assets": {
+    "area-courtyard": {
+      "url": "/assets/models/area-courtyard.a6cb3362.glb",
+      "bytes": 25040,
+      "triangles": 8072,
+      "class": "area",
+      "group": "initial"
+    },
+    "area-garden": {
+      "url": "/assets/models/area-garden.6db0a53f.glb",
+      "bytes": 31952,
+      "triangles": 9348,
+      "class": "area",
+      "group": "stream"
+    },
+    "decor-flower-bed": {
+      "url": "/assets/models/decor-flower-bed.08bcb317.glb",
+      "bytes": 12960,
+      "triangles": 2220,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-fountain": {
+      "url": "/assets/models/decor-fountain.3f24f2ee.glb",
+      "bytes": 6832,
+      "triangles": 1628,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-lantern": {
+      "url": "/assets/models/decor-lantern.cea28e91.glb",
+      "bytes": 1964,
+      "triangles": 158,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-planter": {
+      "url": "/assets/models/decor-planter.f43af3e8.glb",
+      "bytes": 1792,
+      "triangles": 100,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-tree": {
+      "url": "/assets/models/decor-tree.e9192b9c.glb",
+      "bytes": 1732,
+      "triangles": 114,
+      "class": "decor",
+      "group": "stream"
+    },
     "prop-bench": {
       "url": "/assets/models/prop-bench.ef1602cb.glb",
       "bytes": 1768,
