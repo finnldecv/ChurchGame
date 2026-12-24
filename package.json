@@ -19,6 +19,7 @@
     "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w @church/server\" \"npm run dev -w @church/client\"",
     "build": "npm run build --workspaces --if-present",
     "assets:kits": "tsx tools/asset-pipeline/kits/convert.ts",
+    "assets:avatar": "tsx tools/asset-pipeline/avatar/build.ts",
     "assets:build": "tsx tools/asset-pipeline/build.ts",
     "assets:check": "tsx tools/asset-pipeline/check.ts"
   },

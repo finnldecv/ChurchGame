@@ -29,6 +29,13 @@
       "class": "area",
       "group": "stream"
     },
+    "avatar-base": {
+      "url": "/assets/models/avatar-base.697bd87a.glb",
+      "bytes": 200864,
+      "triangles": 7464,
+      "class": "avatar",
+      "group": "stream"
+    },
     "decor-altar": {
       "url": "/assets/models/decor-altar.5f83e3f1.glb",
       "bytes": 1548,

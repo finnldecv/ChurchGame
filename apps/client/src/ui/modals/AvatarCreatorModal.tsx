@@ -143,7 +143,7 @@ export function AvatarCreatorModal() {
           value={outfitColor}
           onValueChange={setOutfitColor}
           disabled={connecting}
-          className="grid grid-cols-4 justify-items-center gap-2"
+          className="grid grid-cols-5 justify-items-center gap-2"
         >
           {OUTFIT_COLORS.map((color) => (
             <Swatch key={color.id} value={color.id} label={color.label} hex={color.hex} />

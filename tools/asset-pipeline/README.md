@@ -1,7 +1,7 @@
 # Asset pipeline (Spec 33)
 
 Turns raw GLB exports into the files the game ships. **Nobody edits `apps/client/public/assets/**`
-by hand and nobody edits `assets-src/**` by hand** (only `assets:kits` writes `export/`): change the source, run the build.
+by hand and nobody edits `assets-src/**` by hand** (only `assets:kits` and `assets:avatar` write `export/`): change the source, run the build.
 
 ## Where things go
 
@@ -27,8 +27,8 @@ The class comes from the folder. The name must be kebab-case and start with its 
 | `avatar` | 5,000     | 1         | 512 (*) | 400 KB    |
 | `fx`     | 10,000    | 1         | 256     | 100 KB    |
 
-(*) The avatar atlas is required and must be exactly 512x512; for the other classes the texture
-size is a maximum.
+(*) An avatar atlas is optional (without one it draws with vertex colors) but must be exactly
+512x512; for the other classes the texture size is a maximum.
 
 The table is `classes.ts`. The avatar is also checked against its contract (eight clips, three
 `outfit_N` meshes with `_OUTFIT_MASK`, bones, height), and every model against the shared layout.
@@ -47,10 +47,18 @@ The table is `classes.ts`. The avatar is also checked against its contract (eigh
 - An area has a `floor` mesh (slab and anything flat on it) and one mesh with the rest. The game casts no shadow from
   `floor`; thin ground detail in the other mesh comes out striped.
 
+## The avatar (Spec 48)
+
+`npm run assets:avatar` writes `assets-src/export/avatar/avatar-base.glb`. The skeleton and clips come
+from KayKit's CC0 packs in `assets-src/kits/characters/`; `avatar/meshes.ts` generates the head and the
+three outfits, colored by vertex colors, so no `toktx`. `avatar/build.ts` names the pack clip used for
+each game clip. Run `assets:build` after it.
+
 ## Commands (from the repo root)
 
 ```
 npm run assets:kits     # assets-src/kits -> assets-src/export
+npm run assets:avatar   # the avatar -> assets-src/export/avatar
 npm run assets:build    # read assets-src/export, write public/assets (run twice: same bytes)
 npm run assets:check    # budget and consistency check, exit 1 with one line per violation
 ```

@@ -117,6 +117,14 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Tests with a database and the Phase 4 regression (two clients sit, candle survives a restart, prayer prayed for by another): **not run**, the Docker daemon was not running.
   - **Not checked:** real art (none exists), real phones (none here), testers (none arranged), real audio (needs ears), screen reader (none used), remote CI (nothing pushed), Node 24 (machine has 26).
 
+- **48 Avatar with priest and nun outfits (2026-12-24):** `assets:avatar` builds `avatar-base.glb` from
+  KayKit's CC0 skeleton and clips plus generated meshes (Priest, Nun, Everyday). Vertex colors, no
+  texture; `assets:check` now accepts an untextured avatar. The creator preview loads the avatar before the join. The user still judges the look in game.
+  Checked in desktop Chromium: all three outfits in the creator; Priest walking and sitting on the courtyard
+  bench (on the seat; the short legs point forward and do not reach the floor). Not checked in game: run,
+  kneel, pray, wave, bow, Nun and Everyday outside the creator, a second player, a phone.
+  The outfit color now tints all three outfits (cassock, dress and veil included); a ninth swatch, Black.
+
 - **43 Kit furniture (2026-12-24, done, commit 4613daf):**
   - `npm run assets:kits` builds the five props from `assets-src/kits/`; pew, bench, candle stand, welcome board and prayer wall ship as models. No layout, collider, message or server change.
   - Each welcome board and prayer wall panel has a thin solid core, because the kit planks have gaps. Backrests are `woodDark` by a height trim.
@@ -166,6 +174,10 @@ Update this file after every meaningful implementation change. Keep entries shor
   - **Not checked:** every angle and position along the outer walls, the garden doorway, sitting in the pews, a real phone, low-end frame rate, flicker in motion by eye.
 
 ## Open Questions
+
+- **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Kneel, pray and bow use stand-in clips
+  (sit on floor, second idle, pick up): the user accepts them or supplies clips. Any player can look
+  like clergy, so others may take them for real clergy; no rule or notice covers this yet.
 
 Each spec used the default shown; change it by editing the spec before building that part.
 

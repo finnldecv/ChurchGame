@@ -119,13 +119,8 @@ describe("checkReport (one file against its class)", () => {
     ]);
   });
 
-  it("fails an avatar with no texture", () => {
-    expect(checkReport("models/avatar-base.glb", entry("avatar"), avatarReport([]))).toEqual([
-      {
-        file: "models/avatar-base.glb",
-        message: "has no texture, the avatar atlas must be 512x512",
-      },
-    ]);
+  it("passes an avatar with no texture: it draws with vertex colors", () => {
+    expect(checkReport("models/avatar-base.glb", entry("avatar"), avatarReport([]))).toEqual([]);
   });
 
   it("says the size is unknown when it cannot be read", () => {
