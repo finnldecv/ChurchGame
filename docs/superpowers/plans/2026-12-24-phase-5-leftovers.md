@@ -45,3 +45,17 @@ Run each and record numbers in the report:
 
 Start servers on spare ports (see "Gotchas" in the tracker) and stop only processes you started.
 Scripts and clones go in a temp folder, not in the repo.
+
+## Task 3: Fix the keyboard misses (Spec 42, units 5.34 and 5.35)
+
+Findings from Task 2 (details in its report, `task-2-report.md`); Spec 42: fix each miss, one change at a time.
+
+- F1: Tab sticks on the "Day" radio in Settings > Graphics (`SettingsModal.tsx` radio group vs. the dialog
+  focus loop). Tab must cycle through the whole dialog, forward and backward.
+- F2: the focused settings tab panel shows no focus (`Tabs.tsx`, `outline-none`). Show the same focus style
+  other controls use (theme tokens only).
+- F3: focus drops to `body` after "Post request", "I prayed for this" and "Collapse chat". Focus must stay
+  on a sensible control inside the same panel (collapse chat: the control that reopens it).
+
+A regression test per fix, next to the code, following the client's existing test style. Verify each fix in a
+real browser with the keyboard. No other behavior changes. If F1-F3 share a cause, fix it once.
