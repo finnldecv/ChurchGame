@@ -11,12 +11,13 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 2 Multiplayer core      | 09–14 | Done in code. Two-device walk-through open.                                                                 |
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
-| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; art missing. |
+| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture) built; 44–45 and avatar art missing. |
 | 6+ Accounts, moderation | -     | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
+- **Specs 44 and 45 (park, church building):** deferred by the user on 2026-12-24 to do later; not started. They use the converter from Spec 43 (`tools/asset-pipeline/kits/`, which will need a gable shape for 45) and replace Spec 39's modelling unit (5.25). Style choices already made: stone walls with wood posts, round arched windows, round tree (`tree_default`) and `hedge-large` boundaries. The round window is a real hole, so it needs a `glassBlue` pane behind it.
 2. **Spec 38 unit 5.24:** the user walks the four areas on all presets, day and evening, to confirm or tune `palette.ts` and the evening colors.
 3. **Spec 42:** real-device performance and Phase 5 verification (see "Not checked" under Phase 5).
 4. **Phase 3 unit 3.14:** hand checks (two-player walk-through, word lists, report row in the database, mute/block with three tabs, rate limit, accessibility).
@@ -113,9 +114,22 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Tests with a database and the Phase 4 regression (two clients sit, candle survives a restart, prayer prayed for by another): **not run**, the Docker daemon was not running.
   - **Not checked:** real art (none exists), real phones (none here), testers (none arranged), real audio (needs ears), screen reader (none used), remote CI (nothing pushed), Node 24 (machine has 26).
 
+- **43 Kit furniture (2026-12-24, done, not committed):**
+  - `npm run assets:kits` builds the five props from `assets-src/kits/`; pew, bench, candle stand, welcome board and prayer wall ship as models. No layout, collider, message or server change.
+  - Each welcome board and prayer wall panel has a thin solid core, because the kit planks have gaps. Backrests are `woodDark` by a height trim.
+  - Checked in Chromium (desktop, no database): two clients, sit in a pew and on a garden bench; holders line up under 12 injected candle flames; candle, prayer wall and welcome board prompts open; an empty manifest brings the grey-box back; no page errors.
+  - Draw calls / triangles with models (grey-box in brackets), spawn: Super light 29 / 11.7k (26 / 2.3k), Balanced 60 / 24.2k (53 / 4.7k), Beautiful 77 / 24.2k (70 / 4.7k). Nave: 23 / 9.7k (23 / 2.3k), 54 / 22.2k (50 / 4.6k), 71 / 22.2k (67 / 4.6k). 100 fps on this PC.
+  - **Not checked:** candles lit through the server (Docker not running, so no database), a real phone, frame rate on low-end hardware.
+
 ## Open Questions
 
 Each spec used the default shown; change it by editing the spec before building that part.
+
+**Specs 43–45**
+
+- Spec 43 (decided 2026-12-24): the limit for all visible props is raised to **12k triangles** (guide §5); the kit props total 10,926. The per-file checker limit stays 10k.
+- Spec 45: approve building the four areas from kit pieces with no lightmap? This changes `art-style-guide.md` §8 and §12, and the plan item "Model the church and props in Blender" (proposal: "Build the church and props models (kits or Blender)").
+- Spec 43: the user judges in game whether the boards built from planks and posts look right. Kit pieces are kept under `assets-src/kits/` (default).
 
 **Product and project**
 

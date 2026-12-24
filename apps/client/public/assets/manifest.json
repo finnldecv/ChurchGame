@@ -1,6 +1,42 @@
 {
   "v": 1,
-  "assets": {},
+  "assets": {
+    "prop-bench": {
+      "url": "/assets/models/prop-bench.ef1602cb.glb",
+      "bytes": 1768,
+      "triangles": 170,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-candle-stand": {
+      "url": "/assets/models/prop-candle-stand.f8afc400.glb",
+      "bytes": 2292,
+      "triangles": 504,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-pew": {
+      "url": "/assets/models/prop-pew.b89ab40e.glb",
+      "bytes": 2336,
+      "triangles": 510,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-prayer-wall": {
+      "url": "/assets/models/prop-prayer-wall.ff90e911.glb",
+      "bytes": 2888,
+      "triangles": 780,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-welcome-board": {
+      "url": "/assets/models/prop-welcome-board.bd00bc5a.glb",
+      "bytes": 2052,
+      "triangles": 292,
+      "class": "prop",
+      "group": "stream"
+    }
+  },
   "decoders": {
     "draco": "/assets/decoders/draco/",
     "basis": "/assets/decoders/basis/"

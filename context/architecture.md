@@ -291,6 +291,9 @@
   meshes with `uv1`; a mesh without `uv1` is skipped with one warning; lit meshes stop receiving the sun's shadow.
 - **Fit check.** `npm run assets:fit` (`tools/asset-pipeline/fit-check.ts`, logic in `game/assets/fitCheck.ts`)
   compares shipped GLBs with the layout: area floors within 5 cm, props within 10 cm, pew/bench seat height.
+- **Kit converter (Spec 43).** `npm run assets:kits` (`tools/asset-pipeline/kits/`) assembles models from the CC0 pieces
+  in `assets-src/kits/` into `assets-src/export/`: palette vertex colors, one material, no textures. The five furniture
+  props come from it; colliders and layout still come only from `shared`.
 - **Asset pipeline (Spec 33).** `tools/asset-pipeline/` (run with `tsx`; `@gltf-transform/*`, `draco3dgltf`, `sharp`, and
   `toktx` on the PATH for KTX2). `npm run assets:build` reads `assets-src/export/<class>/<name>.glb` and writes
   `public/assets/` (`models/<name>.<hash8>.glb`, `textures/`, `decoders/{draco,basis}` copied from `three`, `manifest.json`),
