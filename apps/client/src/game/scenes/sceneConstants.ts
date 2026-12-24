@@ -18,6 +18,8 @@ export const SHADOW_NORMAL_BIAS = 0.2;
 
 // Grey-box church. Walls are centered on the area edges.
 export const WALL_HEIGHT = 4;
+/** Nave, chapel and church front (Spec 46): two tiers of `WALL_HEIGHT`. */
+export const CHURCH_WALL_HEIGHT = 8;
 export const LOW_WALL_HEIGHT = 1.2;
 export const WALL_THICKNESS = 0.4;
 export const DOOR_WIDTH = 3;

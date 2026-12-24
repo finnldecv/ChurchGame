@@ -11,14 +11,15 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 2 Multiplayer core      | 09–14 | Done in code. Two-device walk-through open.                                                                 |
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
-| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park) and 45 (church) built; avatar art missing. |
+| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church) built; avatar art missing. |
 | 6+ Accounts, moderation | -     | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
-- **Spec 45 (church building): approved and in progress 2026-12-24** (units 5.42–5.44). This approves building from kit pieces with no lightmap (guide §8, §12). Style (user): stone walls with wood posts, round arched windows with a `glassBlue` pane, warm wood (`woodWarm`), round arches over the doorways, a `roseDust` aisle runner, a low gable on the church front.
+- **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height. Spec 47 (roof) follows it and is not started.
+- **Spec 45 (church building): built 2026-12-24** (units 5.42–5.44; see Completed). This approves building from kit pieces with no lightmap (guide §8, §12). Style (user): stone walls with wood posts, round arched windows with a `glassBlue` pane, warm wood (`woodWarm`), round arches over the doorways, a `roseDust` aisle runner, a low gable on the church front.
 2. **Spec 38 unit 5.24:** the user walks the four areas on all presets, day and evening, to confirm or tune `palette.ts` and the evening colors.
 3. **Spec 42:** real-device performance and Phase 5 verification (see "Not checked" under Phase 5).
 4. **Phase 3 unit 3.14:** hand checks (two-player walk-through, word lists, report row in the database, mute/block with three tabs, rate limit, accessibility).
@@ -143,6 +144,14 @@ Update this file after every meaningful implementation change. Keep entries shor
   - The evening interior is as dim as the evening courtyard: the Spec 36 mood, left for the palette walk.
   - **Not checked:** candles lit through the server (no database), walking every pew row and sitting in each, doorways on every preset, the chapel grey-box by eye, a real phone, low-end frame rate, flicker in motion by eye.
   - Proposed plan tick (the plan is not edited): "Model the church and props in Blender", reworded to "Build the church and props models (kits or Blender)".
+
+- **46 Taller church (2026-12-24, built; the user still walks it):**
+  - Nave, chapel and church front are 8 m in the models, grey-box and colliders (`CHURCH_WALL_HEIGHT`); the courtyard wings stay 4 m. Two 4 m tiers, upper windows above the lower ones, wall closed over each doorway, pillars 8.2 m, gable on top. No layout, shared, server or message change; no camera change.
+  - **One change the user should judge:** the taller walls left the whole evening nave floor in shadow (pew area about 20% darker at the same spot), so the evening `hemisphereIntensity` went from 0.55 to 0.7 (`lightingMoods.ts`). It also lifts the evening courtyard and garden. Measured after: pew area 43.9 against 44.6 before (0–255).
+  - Checks: typecheck, lint, test (1294 passed, 17 skipped), build, `assets:check` (15 assets), `assets:fit` pass. `format:check` flags only `ci.yml` (line endings, unchanged) and local `.playwright-mcp` output.
+  - Chromium (desktop, no database), all three presets, day and evening: courtyard-nave and nave-chapel doorways both ways, the gaps between the pew rows from the aisle to both sides. With the area models blocked, the grey-box is 8 m with 4 m wings and both doorways pass. No see-through seen against the nave wall.
+  - Draw calls / triangles (Spec 45 in brackets). Spawn: Super light 20–21 / 43.6k–44.3k (20 / 37.6k), Balanced 39 / 87.9k (39 / 75.9k), Beautiful 56 / 87.9k (56 / 76.0k). Nave: 15 / 32.2k (15 / 26.2k), 34 / 76.6k (34 / 64.6k), 51 / 76.6k (51 / 64.6k). Church models 22.1k triangles (limit 60k). Area files: courtyard 31.9 KB, nave 22.5 KB, chapel 10.2 KB (limit 1.5 MB). Initial download 4049.4 KB.
+  - **Not checked:** sitting in the pews, the garden doorway (unchanged), the camera at every wall and the steepest angle by hand, candles through the server (no database), a real phone, low-end frame rate, flicker in motion by eye.
 
 ## Open Questions
 

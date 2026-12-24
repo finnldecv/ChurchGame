@@ -1,7 +1,11 @@
 import { PLAYER_HEIGHT, WORLD_AREAS, type Rect } from "@church/shared";
 import { describe, expect, it } from "vitest";
 import { checkAssetFit } from "../../../apps/client/src/game/assets/fitCheck";
-import { DOOR_WIDTH, WALL_HEIGHT } from "../../../apps/client/src/game/scenes/sceneConstants";
+import {
+  CHURCH_WALL_HEIGHT,
+  DOOR_WIDTH,
+  WALL_HEIGHT,
+} from "../../../apps/client/src/game/scenes/sceneConstants";
 import { CLASS_LIMITS } from "../classes";
 import { planAsset } from "../plan";
 import { reportGlb } from "../report";
@@ -72,12 +76,28 @@ describe.each(doorways)("the doorway of $name", ({ name, rect, x, z, along }) =>
 describe("church walls", () => {
   it.each(["area-nave", "area-chapel"])("%s is as tall as the walls", async (name) => {
     const top = Math.max(...(await points(name)).map(([, y]) => y));
-    expect(top).toBeGreaterThanOrEqual(WALL_HEIGHT);
-    expect(top).toBeLessThanOrEqual(WALL_HEIGHT + 0.25);
+    expect(top).toBeGreaterThanOrEqual(CHURCH_WALL_HEIGHT);
+    expect(top).toBeLessThanOrEqual(CHURCH_WALL_HEIGHT + 0.25);
   });
 
   it("keeps the gable low", async () => {
     const top = Math.max(...(await points("area-courtyard")).map(([, y]) => y));
-    expect(top).toBeCloseTo(WALL_HEIGHT + 1, 2);
+    expect(top).toBeCloseTo(CHURCH_WALL_HEIGHT + 1, 2);
+  });
+
+  it("keeps the courtyard wings at the lower height", async () => {
+    // Local x beyond the nave corner pillars: only the wings, their end pillars and low hedges.
+    const wings = (await points("area-courtyard")).filter(([x]) => Math.abs(x) > 10.5);
+    const top = Math.max(...wings.map(([, y]) => y));
+    expect(top).toBeCloseTo(WALL_HEIGHT + 0.2, 2);
+  });
+
+  it.each(doorways)("closes the wall above the arch of $name", async ({ name, rect, x, z }) => {
+    const ox = (rect.minX + rect.maxX) / 2;
+    const oz = (rect.minZ + rect.maxZ) / 2;
+    const over = (await points(name)).filter(
+      ([px, y, pz]) => Math.hypot(px + ox - x, pz + oz - z) < DOOR_WIDTH / 2 && y > WALL_HEIGHT,
+    );
+    expect(Math.max(...over.map(([, y]) => y))).toBeGreaterThanOrEqual(CHURCH_WALL_HEIGHT);
   });
 });

@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   CHAPEL_LINES,
   CHAPEL_RUNS,
+  CHAPEL_UPPER_RUNS,
   FACADE_RUNS,
+  FACADE_UPPER_RUNS,
   NAVE_LINES,
   NAVE_RUNS,
+  NAVE_UPPER_RUNS,
   baysOf,
   naveWindowZs,
 } from "./churchWalls";
-import { COURTYARD_FACADE_LINE } from "./outdoorWalls";
+import { CHURCH_FRONT_LINE, FRONT_WING_LINES } from "./outdoorWalls";
 import { DOOR_WIDTH } from "./sceneConstants";
 import { buildWallSegments, type WallLine } from "./wallSegments";
 
@@ -34,9 +37,28 @@ describe("church walls", () => {
   it.each([
     ["nave", NAVE_RUNS, NAVE_LINES],
     ["chapel", CHAPEL_RUNS, CHAPEL_LINES],
-    ["facade", FACADE_RUNS, [COURTYARD_FACADE_LINE]],
+    ["facade", FACADE_RUNS, [CHURCH_FRONT_LINE, ...FRONT_WING_LINES]],
   ])("the %s model runs cover exactly the collider walls", (_, runs, lines) => {
     expect(solid([...runs])).toEqual(solid(segments(lines)));
+  });
+
+  it.each([
+    ["nave", NAVE_UPPER_RUNS, NAVE_LINES],
+    ["chapel", CHAPEL_UPPER_RUNS, CHAPEL_LINES],
+    ["facade", FACADE_UPPER_RUNS, [CHURCH_FRONT_LINE]],
+  ])("the %s upper runs cover the whole wall, doors too", (_, runs, lines) => {
+    expect(solid([...runs])).toEqual(solid([...lines]));
+  });
+
+  it("has upper windows exactly above the lower ones", () => {
+    const windows = (runs: typeof NAVE_RUNS) =>
+      runs.flatMap((run) =>
+        baysOf(run)
+          .filter((bay) => bay.window)
+          .map((bay) => `${run.along}:${run.fixed}:${bay.center}`),
+      );
+    expect(windows(NAVE_UPPER_RUNS)).toEqual(windows(NAVE_RUNS));
+    expect(windows(CHAPEL_UPPER_RUNS)).toEqual(windows(CHAPEL_RUNS));
   });
 
   it("puts a window in every second bay, symmetric in the run", () => {

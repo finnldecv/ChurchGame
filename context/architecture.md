@@ -302,6 +302,11 @@
   light shafts. A test keeps the model runs equal to the collider walls. The courtyard draws the church front, the nave
   the wall it shares with the chapel. The converter has one shape of its own besides boxes: `gable`. The sun uses
   `SHADOW_NORMAL_BIAS`, without which lit walls stripe themselves.
+- **Church height (Spec 46).** Nave, chapel and church front are `CHURCH_WALL_HEIGHT` (8 m); `WALL_HEIGHT` (4 m) is one
+  model tier, and still the height of the courtyard wings and the world boundary. `outdoorWalls.ts` splits the north
+  courtyard line into `CHURCH_FRONT_LINE` and `FRONT_WING_LINES`. `scenes/wallBoxes.ts` turns a wall line into the
+  boxes used by both the colliders and the grey-box; above 4 m it also closes the wall over each door (from 4 m up).
+  `churchWalls.ts` adds `*_UPPER_RUNS` for the second tier of the models.
 - **Asset pipeline (Spec 33).** `tools/asset-pipeline/` (run with `tsx`; `@gltf-transform/*`, `draco3dgltf`, `sharp`, and
   `toktx` on the PATH for KTX2). `npm run assets:build` reads `assets-src/export/<class>/<name>.glb` and writes
   `public/assets/` (`models/<name>.<hash8>.glb`, `textures/`, `decoders/{draco,basis}` copied from `three`, `manifest.json`),

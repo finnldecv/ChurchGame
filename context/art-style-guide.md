@@ -157,6 +157,9 @@ does not ship.
   in Blender, and **without a lightmap**. A later Blender model can replace any area file without code changes. Choices made
   by the user: stone walls with wood posts in `woodWarm`, round arched windows with a flat `glassBlue` pane, round arches
   over the doorways, a `roseDust` aisle runner, a low gable on the church front. The altar is a plain `stoneAltar` table.
+- **Church height (Spec 46, 2026-12-24):** the nave, chapel and church front are 8 m (the user's choice): two 4 m tiers
+  of the same kit pieces, so upper windows sit above the lower ones. Plain upper panels close the wall over each doorway.
+  Corner pillars 8.2 m; the gable sits on top of the 8 m wall. The courtyard wings beside the church stay 4 m.
 - Sign-off of the art direction: the user.
 
 ## 9. Not-invented list

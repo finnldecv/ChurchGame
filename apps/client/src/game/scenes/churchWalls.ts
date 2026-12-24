@@ -1,6 +1,6 @@
 import { WORLD_AREAS } from "@church/shared";
 import { DOOR_COURTYARD_NAVE_X, DOOR_NAVE_CHAPEL_Z } from "./doorways";
-import { COURTYARD_FACADE_LINE } from "./outdoorWalls";
+import { CHURCH_FRONT_LINE, FRONT_WING_LINES } from "./outdoorWalls";
 import { DOOR_WIDTH } from "./sceneConstants";
 import type { WallLine } from "./wallSegments";
 
@@ -83,15 +83,27 @@ export const CHAPEL_RUNS: readonly WallRun[] = [
   run(chapelEast, chapel.minZ, chapel.maxZ),
 ];
 
-const front = COURTYARD_FACADE_LINE;
+const front = CHURCH_FRONT_LINE;
+const [westWing, eastWing] = FRONT_WING_LINES as [WallLine, WallLine];
 const frontDoorFrom = DOOR_COURTYARD_NAVE_X - DOOR_WIDTH / 2;
 const frontDoorTo = DOOR_COURTYARD_NAVE_X + DOOR_WIDTH / 2;
 
 export const FACADE_RUNS: readonly WallRun[] = [
-  run(front, front.from, nave.minX),
-  run(front, nave.minX, frontDoorFrom, true),
-  run(front, frontDoorTo, nave.maxX, true),
-  run(front, nave.maxX, front.to),
+  run(westWing, westWing.from, westWing.to),
+  run(front, front.from, frontDoorFrom, true),
+  run(front, frontDoorTo, front.to, true),
+  run(eastWing, eastWing.from, eastWing.to),
+];
+
+// The upper tier of the 8 m walls (Spec 46): the same bays again, plus plain wall over each door.
+
+export const NAVE_UPPER_RUNS: readonly WallRun[] = [...NAVE_RUNS, run(east, doorFrom, doorTo)];
+
+export const CHAPEL_UPPER_RUNS: readonly WallRun[] = CHAPEL_RUNS;
+
+export const FACADE_UPPER_RUNS: readonly WallRun[] = [
+  ...FACADE_RUNS.filter((r) => r.from >= front.from && r.to <= front.to),
+  run(front, frontDoorFrom, frontDoorTo),
 ];
 
 /** Where along the wall (z) the windows of a nave side wall are. West is -1, east is 1. */

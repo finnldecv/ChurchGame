@@ -2,10 +2,14 @@ import { AreaModel } from "../../assets/AreaModel";
 import { AreaFloor } from "../AreaFloor";
 import { AreaWalls, type WallSpec } from "../AreaWalls";
 import { NAVE_LINES } from "../churchWalls";
-import { WALL_COLOR } from "../sceneConstants";
+import { CHURCH_WALL_HEIGHT, WALL_COLOR } from "../sceneConstants";
 
 // The south wall is the courtyard's north wall, so the nave does not draw it.
-const WALLS: readonly WallSpec[] = NAVE_LINES.map((line) => ({ line, color: WALL_COLOR }));
+const WALLS: readonly WallSpec[] = NAVE_LINES.map((line) => ({
+  line,
+  color: WALL_COLOR,
+  height: CHURCH_WALL_HEIGHT,
+}));
 
 export function Nave() {
   return (

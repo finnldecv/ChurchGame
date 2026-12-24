@@ -8,14 +8,22 @@ import type { WallLine } from "./wallSegments";
 const courtyard = WORLD_AREAS.courtyard;
 const garden = WORLD_AREAS.garden;
 
-/** The church facade: the tall north wall of the courtyard, with the doorway to the nave. */
-export const COURTYARD_FACADE_LINE: WallLine = {
+const nave = WORLD_AREAS.nave;
+
+/** The church front: the 8 m part of the courtyard's north wall, with the doorway to the nave. */
+export const CHURCH_FRONT_LINE: WallLine = {
   along: "x",
   fixed: courtyard.minZ,
-  from: courtyard.minX,
-  to: courtyard.maxX,
+  from: nave.minX,
+  to: nave.maxX,
   doors: [DOOR_COURTYARD_NAVE_X],
 };
+
+/** The rest of the north wall, on both sides of the church. It stays at the lower height. */
+export const FRONT_WING_LINES: readonly WallLine[] = [
+  { along: "x", fixed: courtyard.minZ, from: courtyard.minX, to: nave.minX },
+  { along: "x", fixed: courtyard.minZ, from: nave.maxX, to: courtyard.maxX },
+];
 
 export const COURTYARD_LOW_LINES: readonly WallLine[] = [
   {
