@@ -128,6 +128,14 @@ describe("checkReport (one file against its class)", () => {
     ]);
   });
 
+  it("says the size is unknown when it cannot be read", () => {
+    const bad = avatarReport([[512, 512]]);
+    bad.textures = [{ ...bad.textures[0]!, width: null, height: null }];
+    expect(messages(checkReport("a.glb", entry("avatar"), bad))).toContain(
+      'texture "atlas" is unknown size, the avatar atlas must be 512x512',
+    );
+  });
+
   it("passes a 512x512 avatar atlas", () => {
     expect(checkReport("a.glb", entry("avatar"), avatarReport([[512, 512]]))).toEqual([]);
   });

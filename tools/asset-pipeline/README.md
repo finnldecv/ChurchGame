@@ -24,8 +24,11 @@ The class comes from the folder. The name must be kebab-case and start with its 
 | `area`   | 60,000    | 4         | 1024    | 1.5 MB    |
 | `prop`   | 10,000    | 1         | 1024    | 500 KB    |
 | `decor`  | 10,000    | 1         | 1024    | 300 KB    |
-| `avatar` | 5,000     | 1         | 512     | 400 KB    |
+| `avatar` | 5,000     | 1         | 512 (*) | 400 KB    |
 | `fx`     | 10,000    | 1         | 256     | 100 KB    |
+
+(*) The avatar atlas is required and must be exactly 512x512; for the other classes the texture
+size is a maximum.
 
 The table is `classes.ts`. The avatar is also checked against its contract (eight clips, three
 `outfit_N` meshes with `_OUTFIT_MASK`, bones, height), and every model against the shared layout.

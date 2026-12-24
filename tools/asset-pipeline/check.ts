@@ -63,9 +63,11 @@ export function checkReport(
     const side = Math.max(texture.width ?? 0, texture.height ?? 0);
     if (atlas !== null) {
       if (texture.width !== atlas || texture.height !== atlas) {
-        add(
-          `texture "${texture.name}" is ${texture.width}x${texture.height}, the avatar atlas must be ${atlas}x${atlas}`,
-        );
+        const size =
+          texture.width === null || texture.height === null
+            ? "unknown size"
+            : `${texture.width}x${texture.height}`;
+        add(`texture "${texture.name}" is ${size}, the avatar atlas must be ${atlas}x${atlas}`);
       }
     } else if (side > limits.maxTextureSize) {
       add(
