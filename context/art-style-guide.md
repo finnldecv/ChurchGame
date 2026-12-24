@@ -272,8 +272,9 @@ One file, `avatar-base.glb` (class `avatar`). `npm run assets:fit` and the game 
 - **`sit`:** the game puts a seated avatar's origin on the seat surface (`SEAT_SURFACE_HEIGHT`, 0.45 m above the
   floor), so the clip's hips rest at the origin.
 - **Animation source:** own work, a licensed pack, or retargeted Mixamo clips. Record the licence in the table in
-  section 8. No keyframes are hand-written by the assistant. The current file
-  (Spec 48) takes its clips from KayKit; `kneel`, `pray` and `bow` are stand-ins.
+  section 8. The assistant writes no keyframes unless the user asks. The current file
+  (Spec 48) takes its clips from KayKit (`bow` is a stand-in), except `pray` and `kneel`, which the user
+  asked to have posed in code.
 - **Not in the file:** outfit colors. They are a shader tint on the masked parts (Spec 32). Style names are
   Priest, Nun and Everyday (Spec 48).
 

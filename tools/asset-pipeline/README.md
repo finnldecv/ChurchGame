@@ -52,7 +52,8 @@ The table is `classes.ts`. The avatar is also checked against its contract (eigh
 `npm run assets:avatar` writes `assets-src/export/avatar/avatar-base.glb`. The skeleton and clips come
 from KayKit's CC0 packs in `assets-src/kits/characters/`; `avatar/meshes.ts` generates the head and the
 three outfits, colored by vertex colors, so no `toktx`. `avatar/build.ts` names the pack clip used for
-each game clip. Run `assets:build` after it.
+each game clip; `avatar/poses.ts` poses `pray` and `kneel`, which the pack lacks, by the direction
+each limb points. Run `assets:build` after it.
 
 ## Commands (from the repo root)
 

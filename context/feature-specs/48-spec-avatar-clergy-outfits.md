@@ -25,7 +25,9 @@ nun outfits that every player may choose. Free sources only.
   everyday clothes. Colors and symbols: art guide section 9.
 - Contract: art guide section 13. Untextured (vertex colors), so no `toktx` is needed;
   `assets:check` allows that for the avatar.
-- Clips: idle, walk, run, sit and wave come from the pack; kneel, pray and bow are stand-ins.
+- Clips: idle, walk, run, sit and wave come from the pack; bow is a stand-in. `pray` (standing, hands
+  together, head bowed) and `kneel` (on both knees, hands together) are posed in code by
+  `avatar/poses.ts` (user, 2026-12-24: the pack stand-ins did not read as praying or kneeling).
   `sit` is moved as a whole onto the seat, where the game puts a seated avatar's origin.
 
 ## Outfit colors (user, 2026-12-24)
@@ -45,4 +47,4 @@ clothes. The user accepted the details below.
 
 ## Not included
 
-Crosses, a role restriction, hand-made keyframes.
+Crosses, a role restriction, hand-made keyframes beyond `pray` and `kneel`.

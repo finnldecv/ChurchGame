@@ -175,8 +175,8 @@ Update this file after every meaningful implementation change. Keep entries shor
 
 ## Open Questions
 
-- **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Kneel, pray and bow use stand-in clips
-  (sit on floor, second idle, pick up): the user accepts them or supplies clips. Any player can look
+- **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Bow uses a stand-in clip (pick up):
+  the user accepts it or supplies one. `pray` and `kneel` are posed in code (user asked, 2026-12-24). Any player can look
   like clergy, so others may take them for real clergy; no rule or notice covers this yet.
 
 Each spec used the default shown; change it by editing the spec before building that part.
