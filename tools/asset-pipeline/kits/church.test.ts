@@ -76,13 +76,13 @@ describe.each(doorways)("the doorway of $name", ({ name, rect, x, z, along }) =>
 describe("church walls", () => {
   it.each(["area-nave", "area-chapel"])("%s is as tall as the walls", async (name) => {
     const top = Math.max(...(await points(name)).map(([, y]) => y));
-    expect(top).toBeGreaterThanOrEqual(CHURCH_WALL_HEIGHT);
-    expect(top).toBeLessThanOrEqual(CHURCH_WALL_HEIGHT + 0.25);
+    // Nothing may stick up through the roof (Spec 47).
+    expect(top).toBeCloseTo(CHURCH_WALL_HEIGHT, 2);
   });
 
-  it("keeps the gable low", async () => {
+  it("leaves the gable to the roof", async () => {
     const top = Math.max(...(await points("area-courtyard")).map(([, y]) => y));
-    expect(top).toBeCloseTo(CHURCH_WALL_HEIGHT + 1, 2);
+    expect(top).toBeLessThanOrEqual(CHURCH_WALL_HEIGHT + 0.001);
   });
 
   it("keeps the courtyard wings at the lower height", async () => {

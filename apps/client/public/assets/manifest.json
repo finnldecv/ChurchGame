@@ -2,16 +2,16 @@
   "v": 1,
   "assets": {
     "area-chapel": {
-      "url": "/assets/models/area-chapel.f3e3c26e.glb",
-      "bytes": 10240,
+      "url": "/assets/models/area-chapel.0d9658c7.glb",
+      "bytes": 10236,
       "triangles": 3468,
       "class": "area",
       "group": "stream"
     },
     "area-courtyard": {
-      "url": "/assets/models/area-courtyard.1520ccc6.glb",
-      "bytes": 31904,
-      "triangles": 10432,
+      "url": "/assets/models/area-courtyard.c8210f05.glb",
+      "bytes": 31808,
+      "triangles": 10412,
       "class": "area",
       "group": "initial"
     },
@@ -23,8 +23,8 @@
       "group": "stream"
     },
     "area-nave": {
-      "url": "/assets/models/area-nave.184f975a.glb",
-      "bytes": 22540,
+      "url": "/assets/models/area-nave.853f91f6.glb",
+      "bytes": 22532,
       "triangles": 8060,
       "class": "area",
       "group": "stream"

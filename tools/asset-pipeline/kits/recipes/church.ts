@@ -23,7 +23,8 @@ import type { PaletteName } from "../../../../apps/client/src/game/scenes/palett
 import type { ColorMap, Part, Recipe } from "../types";
 
 // Spec 45. The church: walls of stone panels between wood posts with round arched windows, round
-// arches over the doorways, corner pillars and a low gable on the front. No symbol of any kind.
+// arches over the doorways and corner pillars. The gables and roofs are drawn by the client
+// (Spec 47). No symbol of any kind.
 // Style choices are the user's (2026-12-24).
 
 const WALL_COLORS: ColorMap = {
@@ -35,15 +36,15 @@ const PILLAR_COLORS: ColorMap = { townStone: "stoneWarmWhite", townStoneDark: "s
 
 /** The arch starts here; the opening below is fully clear (the player is 1.4 m). */
 const ARCH_FROM = 2.6;
-/** Corner pillars stand a little above their walls, so their tops never share a face. */
+/** Wing pillars stand a little above their walls, so their tops never share a face. */
 const PILLAR_RISE = 0.2;
+/** Pillars under a roof stop just short of the wall top, or they would poke through it. */
+const ROOFED_PILLAR_HEIGHT = CHURCH_WALL_HEIGHT - 0.1;
 const PILLAR_WIDTH = 0.45;
 /** The window opening of `wall-window-round`, as parts of the bay length and the wall height. */
 const PANE_WIDTH = 0.3;
 const PANE_FROM = 0.22;
 const PANE_HEIGHT = 0.56;
-const GABLE_WIDTH = 9;
-const GABLE_RISE = 1;
 
 interface Origin {
   x: number;
@@ -113,11 +114,11 @@ function arch(along: "x" | "z", fixed: number, door: number, origin: Origin): Pa
 function pillars(
   points: readonly (readonly [number, number])[],
   origin: Origin,
-  wallHeight: number = CHURCH_WALL_HEIGHT,
+  height: number = ROOFED_PILLAR_HEIGHT,
 ): Part[] {
   return points.map(([x, z]): Part => ({
     piece: "town/pillar-stone.glb",
-    size: [PILLAR_WIDTH, wallHeight + PILLAR_RISE, PILLAR_WIDTH],
+    size: [PILLAR_WIDTH, height, PILLAR_WIDTH],
     at: [x - origin.x, 0, z - origin.z],
     colors: PILLAR_COLORS,
   }));
@@ -134,23 +135,11 @@ const corners = (rect: Rect, z: readonly number[]) =>
 export function facade(): Part[] {
   const origin = originOf(courtyard);
   const z = courtyard.minZ;
-  const front = { along: "x", fixed: z } as const;
   return [
     ...tiers(FACADE_RUNS, FACADE_UPPER_RUNS, origin),
     ...arch("x", z, DOOR_COURTYARD_NAVE_X, origin),
     ...pillars(corners(nave, [z]), origin),
-    ...pillars(corners(courtyard, [z]), origin, WALL_HEIGHT),
-    {
-      gable: [GABLE_WIDTH, GABLE_RISE, WALL_THICKNESS],
-      at: on(front, DOOR_COURTYARD_NAVE_X, CHURCH_WALL_HEIGHT, origin),
-      color: "stoneWarmWhite",
-    },
-    // A wood beam under the gable, proud of both faces.
-    {
-      box: [GABLE_WIDTH, 0.14, WALL_THICKNESS + 0.04],
-      at: on(front, DOOR_COURTYARD_NAVE_X, CHURCH_WALL_HEIGHT - 0.07, origin),
-      color: "woodWarm",
-    },
+    ...pillars(corners(courtyard, [z]), origin, WALL_HEIGHT + PILLAR_RISE),
   ];
 }
 
