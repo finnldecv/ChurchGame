@@ -124,13 +124,21 @@ function PrayerWallBody() {
   const moreError = usePrayerWallStore((state) => state.moreError);
   const actionError = usePrayerWallStore((state) => state.actionError);
   const busyIds = usePrayerWallStore((state) => state.busyIds);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   return (
     <div className="flex flex-col gap-5">
       <ComposeBox />
 
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-serif text-lg font-semibold">Requests</h3>
+        {/* Takes focus when a request is deleted: the card and its buttons go away. */}
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="focus-visible:outline-border-focus font-serif text-lg font-semibold focus-visible:outline-2"
+        >
+          Requests
+        </h3>
         <Button variant="secondary" disabled={load === "loading"} onClick={() => void refresh()}>
           Refresh
         </Button>
@@ -164,7 +172,10 @@ function PrayerWallBody() {
               item={item}
               busy={busyIds.has(item.id)}
               onPray={(id) => void pray(id)}
-              onDelete={(id) => void remove(id)}
+              onDelete={(id) => {
+                headingRef.current?.focus();
+                void remove(id);
+              }}
             />
           ))}
         </ul>

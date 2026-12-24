@@ -14,7 +14,8 @@ const VARIANTS = {
 /**
  * A browser drops focus to the page body when the focused button gets `disabled`. So a button
  * that is disabled while it has focus keeps the focus: it uses `aria-disabled` and ignores
- * clicks, and becomes plainly `disabled` once focus leaves.
+ * clicks, and becomes plainly `disabled` once focus leaves. A window or tab switch blurs the
+ * button but leaves it the active element, so it keeps the focus then too.
  */
 export function Button({
   variant = "primary",
@@ -44,7 +45,7 @@ export function Button({
         onFocus?.(event);
       }}
       onBlur={(event) => {
-        setFocused(false);
+        if (document.activeElement !== event.currentTarget) setFocused(false);
         onBlur?.(event);
       }}
       {...rest}

@@ -32,6 +32,18 @@ describe("Button disabled while focused", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("keeps the held focus across a window or tab switch", () => {
+    render(<Button>Send</Button>);
+    act(() => findButton("Send").focus());
+    render(<Button disabled>Send</Button>);
+    // What a window switch does: a blur event while the button stays the active element.
+    act(() => {
+      findButton("Send").dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    });
+    expect(findButton("Send").disabled).toBe(false);
+    expect(document.activeElement).toBe(findButton("Send"));
+  });
+
   it("is plainly disabled once focus leaves, or when it never had focus", () => {
     render(<Button disabled>Send</Button>);
     expect(findButton("Send").disabled).toBe(true);
