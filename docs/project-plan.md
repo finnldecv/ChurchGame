@@ -328,15 +328,15 @@ that another player prays for.
 
 **Goal:** it looks and feels like a finished game.
 
-- [ ] Final art direction (see section 7): style guide, color palette
-- [ ] Model the church and props in Blender. Use baked lighting/lightmaps for the interior.
-- [ ] Rigged chibi-style avatar with animations: idle, walk, run, sit, kneel, pray, wave, bow
-- [ ] Outfit system (material color swaps + a few mesh variants)
-- [ ] Asset pipeline: `gltf-transform` script for Draco + KTX2 + texture resizing
-- [ ] UI design pass: HUD, chat, menus following `context/ui-context.md`
-- [ ] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling
-- [ ] Day/evening lighting (optional), particles (candle glow, dust in light beams)
-- [ ] Performance pass against the budget (section 6)
+- [ ] Final art direction (see section 7): style guide, color palette _(partly: guide and palette written in Spec 29, awaiting user review)_
+- [ ] Model the church and props in Blender. Use baked lighting/lightmaps for the interior. _(partly: loading code built in Spec 30 on fixtures; no real models yet)_
+- [ ] Rigged chibi-style avatar with animations: idle, walk, run, sit, kneel, pray, wave, bow _(partly: rig code built in Spec 31 on a fixture; no real avatar-base.glb yet; Spec 40)_
+- [ ] Outfit system (material color swaps + a few mesh variants) _(partly: code built in Spec 32 on a fixture; not run on a real model; Spec 41)_
+- [x] Asset pipeline: `gltf-transform` script for Draco + KTX2 + texture resizing
+- [x] UI design pass: HUD, chat, menus following `context/ui-context.md`
+- [x] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling
+- [x] Day/evening lighting (optional), particles (candle glow, dust in light beams)
+- [ ] Performance pass against the budget (section 6) _(partly: desktop checks run in Spec 37; real phone, real art and Slow 4G not verified; Spec 42)_
 
 **Done when:** a first-time visitor on a phone can load, customize, walk,
 sit and light a candle without help, and the art is consistent everywhere.
