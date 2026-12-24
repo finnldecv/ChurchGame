@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { hexToRgb, PALETTE, type PaletteName } from "../../../apps/client/src/game/scenes/palette";
 import { colorFamily, toHex } from "./colors";
 import { RECIPES } from "./recipes";
-import type { BoxPart, ColorMap, Part, PiecePart, Recipe, Vec3 } from "./types";
+import type { BoxPart, ColorMap, GablePart, Part, PiecePart, Recipe, Vec3 } from "./types";
 
 // `npm run assets:kits` (Spec 43): puts game models together from the CC0 kit pieces in
 // `assets-src/kits/` and writes them to `assets-src/export/`, the pipeline's input. One material,
@@ -278,8 +278,51 @@ function addBox(out: Soup, part: BoxPart): void {
   place(out, soup, [1, 1, 1], [0, 0, 0], part.rotY ?? 0, part.at);
 }
 
+function addGable(out: Soup, part: GablePart): void {
+  const [w, rise, d] = part.gable;
+  const x = w / 2;
+  const z = d / 2;
+  const soup = emptySoup();
+  faces(
+    soup,
+    [
+      [
+        [-x, 0, z],
+        [x, 0, z],
+        [0, rise, z],
+      ],
+      [
+        [x, 0, -z],
+        [-x, 0, -z],
+        [0, rise, -z],
+      ],
+      [
+        [x, 0, z],
+        [x, 0, -z],
+        [0, rise, -z],
+        [0, rise, z],
+      ],
+      [
+        [-x, 0, -z],
+        [-x, 0, z],
+        [0, rise, z],
+        [0, rise, -z],
+      ],
+      [
+        [-x, 0, -z],
+        [x, 0, -z],
+        [x, 0, z],
+        [-x, 0, z],
+      ],
+    ],
+    swatch(part.color),
+  );
+  place(out, soup, [1, 1, 1], [0, 0, 0], part.rotY ?? 0, part.at);
+}
+
 async function addPart(out: Soup, part: Part, kitsDir: string): Promise<void> {
   if ("piece" in part) await addPiece(out, part, kitsDir);
+  else if ("gable" in part) addGable(out, part);
   else addBox(out, part);
 }
 

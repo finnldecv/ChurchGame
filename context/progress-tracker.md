@@ -11,14 +11,14 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 2 Multiplayer core      | 09–14 | Done in code. Two-device walk-through open.                                                                 |
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
-| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture) and 44 (park) built; 45 and avatar art missing. |
+| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park) and 45 (church) built; avatar art missing. |
 | 6+ Accounts, moderation | -     | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
-- **Spec 45 (church building):** deferred by the user; not started. It will need a gable shape in the converter and replaces, with 44, Spec 39's modelling unit (5.25). Style choices already made: stone walls with wood posts, round arched windows. The round window is a real hole, so it needs a `glassBlue` pane behind it.
+- **Spec 45 (church building): approved and in progress 2026-12-24** (units 5.42–5.44). This approves building from kit pieces with no lightmap (guide §8, §12). Style (user): stone walls with wood posts, round arched windows with a `glassBlue` pane, warm wood (`woodWarm`), round arches over the doorways, a `roseDust` aisle runner, a low gable on the church front.
 2. **Spec 38 unit 5.24:** the user walks the four areas on all presets, day and evening, to confirm or tune `palette.ts` and the evening colors.
 3. **Spec 42:** real-device performance and Phase 5 verification (see "Not checked" under Phase 5).
 4. **Phase 3 unit 3.14:** hand checks (two-player walk-through, word lists, report row in the database, mute/block with three tabs, rate limit, accessibility).
@@ -132,6 +132,18 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Draw calls / triangles at spawn: Super light 25 / 29.7k, Balanced 49 / 60.1k, Beautiful 66 / 60.2k (with Spec 43 only: 29 / 11.7k, 60 / 24.2k, 77 / 24.2k). Initial download 4043.5 KB (models 26.4 KB).
   - **Not checked:** the other five garden benches, walking around every decor item (colliders are unchanged), flicker and camera against hedges by eye in motion, a real phone, low-end frame rate.
 
+- **45 Church from the kits (2026-12-24, built; the user still walks it):**
+  - `npm run assets:kits` also builds `area-nave`, `area-chapel`, `decor-altar` and the church front in `area-courtyard`. No collider, layout, message or server change. No lightmap.
+  - Style (user): stone walls with wood posts in `woodWarm`, round arched windows with a `glassBlue` pane, round arches over the doorways (from 2.6 m), `roseDust` aisle runner, low gable.
+  - Chapel: windows in the north and south walls, plain behind the candle stand. No windows in the nave wall shared with the chapel. The nave light shafts now start at the real windows.
+  - One change outside the recipes: the sun got a shadow normal bias (0.2), because lit walls striped themselves.
+  - Checks: typecheck, lint, test (1283 passed, 17 skipped), build, `assets:check` (15 assets), `assets:fit` pass. `format:check` flags only `ci.yml` (line endings, unchanged) and local `.playwright-mcp` output.
+  - Chromium (desktop, no database): walked the courtyard-nave, courtyard-garden and nave-chapel doorways both ways by keyboard; sat in one pew; a second player's name tag and chat bubble read against the walls; 12 injected candle flames glow clearly; an aborted nave file and a broken chapel file left the grey-box in the nave.
+  - Draw calls / triangles. Spawn, same day and evening: Super light 20 / 37.6k, Balanced 39 / 75.9k, Beautiful 56 / 76.0k. Nave (0, -23), day: 15 / 26.2k, 34 / 64.6k, 51 / 64.6k. The nave, chapel, courtyard and altar models total about 16k triangles. Initial download 4047.5 KB (models 29.9 KB).
+  - The evening interior is as dim as the evening courtyard: the Spec 36 mood, left for the palette walk.
+  - **Not checked:** candles lit through the server (no database), walking every pew row and sitting in each, doorways on every preset, the chapel grey-box by eye, a real phone, low-end frame rate, flicker in motion by eye.
+  - Proposed plan tick (the plan is not edited): "Model the church and props in Blender", reworded to "Build the church and props models (kits or Blender)".
+
 ## Open Questions
 
 Each spec used the default shown; change it by editing the spec before building that part.
@@ -140,7 +152,7 @@ Each spec used the default shown; change it by editing the spec before building 
 
 - Spec 44 (decided 2026-12-24): the limit for all visible props and decor is raised to **20k triangles** (guide §5); they total about 18.7k. The per-file checker limit stays 10k.
 - Spec 43 (decided 2026-12-24): the limit for all visible props is raised to **12k triangles** (guide §5); the kit props total 10,926. The per-file checker limit stays 10k.
-- Spec 45: approve building the four areas from kit pieces with no lightmap? This changes `art-style-guide.md` §8 and §12, and the plan item "Model the church and props in Blender" (proposal: "Build the church and props models (kits or Blender)").
+- Spec 45 (decided 2026-12-24): approved; nave, chapel and facade are built from kit pieces with no lightmap. Still proposed for the plan: reword "Model the church and props in Blender" to "Build the church and props models (kits or Blender)".
 - Spec 43: the user judges in game whether the boards built from planks and posts look right. Kit pieces are kept under `assets-src/kits/` (default).
 
 **Product and project**

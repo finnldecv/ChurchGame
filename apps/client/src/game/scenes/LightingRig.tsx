@@ -21,6 +21,7 @@ import { moodRuntime } from "./moodRuntime";
 import {
   SHADOW_CAMERA_EXTENT,
   SHADOW_CAMERA_FAR,
+  SHADOW_NORMAL_BIAS,
   SHADOW_CAMERA_NEAR,
   SUN_DIRECTION,
 } from "./sceneConstants";
@@ -146,6 +147,7 @@ export function LightingRig() {
         shadow-camera-bottom={-SHADOW_CAMERA_EXTENT}
         shadow-camera-near={SHADOW_CAMERA_NEAR}
         shadow-camera-far={SHADOW_CAMERA_FAR}
+        shadow-normalBias={SHADOW_NORMAL_BIAS}
       />
       <hemisphereLight ref={hemiRef} />
       <Sky ref={skyRef} sunPosition={SUN_POSITION} rayleigh={MOOD_VALUES.day.skyRayleigh} />

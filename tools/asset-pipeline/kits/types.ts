@@ -30,7 +30,16 @@ export interface BoxPart {
   color: PaletteName;
 }
 
-export type Part = PiecePart | BoxPart;
+/** A triangle of wall (width along x, peak in the middle): no kit piece has this shape. */
+export interface GablePart {
+  gable: Vec3;
+  /** Center of the bottom face. */
+  at: Vec3;
+  rotY?: number;
+  color: PaletteName;
+}
+
+export type Part = PiecePart | BoxPart | GablePart;
 
 export interface Recipe {
   /** Path under `assets-src/export/`, for example `prop/prop-pew.glb`. */

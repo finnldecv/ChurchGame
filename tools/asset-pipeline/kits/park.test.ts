@@ -105,7 +105,11 @@ describe.each(AREAS)("%s layout", (name) => {
     const points = await all(name);
     for (const edge of edges) {
       const blocking = points.filter(
-        ([x, y, z]) => Math.abs(x) < DOOR_WIDTH / 2 - 0.01 && Math.abs(z - edge) < 0.75 && y > 0.05,
+        ([x, y, z]) =>
+          Math.abs(x) < DOOR_WIDTH / 2 - 0.01 &&
+          Math.abs(z - edge) < 0.75 &&
+          y > 0.05 &&
+          y < 2.6 - 1e-6,
       );
       expect(blocking).toEqual([]);
     }

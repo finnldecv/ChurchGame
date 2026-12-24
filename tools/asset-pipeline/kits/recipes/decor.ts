@@ -121,4 +121,24 @@ function flowerBed(): Recipe {
   ]);
 }
 
-export const DECOR_RECIPES: Recipe[] = [fountain(), tree(), lantern(), planter(), flowerBed()];
+/** A plain stone table with nothing on it (art guide section 9). */
+function altar(): Recipe {
+  const { halfWidth, halfDepth, height } = itemOf("altar");
+  return decor("altar", [
+    {
+      piece: "furniture/table.glb",
+      size: [halfWidth * 2, height, halfDepth * 2],
+      at: [0, 0, 0],
+      colors: { wood: "stoneAltar" },
+    },
+  ]);
+}
+
+export const DECOR_RECIPES: Recipe[] = [
+  fountain(),
+  tree(),
+  lantern(),
+  planter(),
+  flowerBed(),
+  altar(),
+];

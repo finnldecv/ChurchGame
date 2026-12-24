@@ -1,13 +1,11 @@
 import { WORLD_AREAS, type Rect } from "@church/shared";
 import {
-  COURTYARD_FACADE_LINE,
   COURTYARD_LOW_LINES,
   GARDEN_LINES,
 } from "../../../../apps/client/src/game/scenes/outdoorWalls";
 import {
   DOOR_WIDTH,
   LOW_WALL_HEIGHT,
-  WALL_HEIGHT,
   WALL_THICKNESS,
 } from "../../../../apps/client/src/game/scenes/sceneConstants";
 import {
@@ -16,6 +14,7 @@ import {
 } from "../../../../apps/client/src/game/scenes/wallSegments";
 import type { PaletteName } from "../../../../apps/client/src/game/scenes/palette";
 import type { Part, Recipe } from "../types";
+import { facade } from "./church";
 
 // Spec 44. The two outdoor areas: a `floor` mesh and one mesh with the rest, origin at the area
 // center. Inside the walkable area everything is flat (there is no collider for it); hedges and
@@ -68,17 +67,6 @@ function hedges(line: WallLine, rect: Rect, extend: boolean): Part[] {
       };
     });
   });
-}
-
-/** The church facade until Spec 45: the same plain wall as the grey-box, with its doorway. */
-function facade(rect: Rect): Part[] {
-  const origin = center(rect);
-  const line = COURTYARD_FACADE_LINE;
-  return buildWallSegments(line, DOOR_WIDTH).map(({ from, to }) => ({
-    box: [to - from, WALL_HEIGHT, WALL_THICKNESS],
-    at: [(from + to) / 2 - origin.x, 0, line.fixed - origin.z],
-    color: "stoneWarmWhite",
-  }));
 }
 
 /** A straight walkway along the middle (x = 0), from local z `from` to `to`. */
@@ -202,7 +190,7 @@ export const AREA_RECIPES: Recipe[] = [
     // From the church door, past the spawn point, to the garden door.
     walkway(-halfDepth(courtyard), halfDepth(courtyard), "stoneLow"),
     [
-      ...facade(courtyard),
+      ...facade(),
       // The south line meets the garden's strips at the corners: it must not run past them.
       ...COURTYARD_LOW_LINES.flatMap((line) => hedges(line, courtyard, false)),
       ...greenery(courtyard, COURTYARD_TUFTS),

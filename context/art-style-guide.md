@@ -110,7 +110,7 @@ Initial download stays ≤ 15 MB with the courtyard first (plan §6).
 ## 7. Lighting mood
 
 - Day: warm sun (`sunWarm`), soft sky (`sky`) as fog and hemisphere fill, gentle shadows.
-- Interior: baked light plus candle glow; glass casts soft blue shafts (Spec 30/36, optional).
+- Interior: realtime light (a baked lightmap is optional, Spec 45) plus candle glow; glass casts soft blue shafts (Spec 30/36, optional).
 - Candle glow (`candleGlow`) must stay readable against the chapel colors; verified at Spec 29 and
   again at Spec 36.
 - Evening (Spec 36, optional) is a second mood built from the same palette, not new colors.
@@ -133,8 +133,11 @@ does not ship.
 | `decor-lantern` | decor | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `lantern` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | `decor-planter` | decor | CC0, assembled by `assets:kits` from Kenney Nature Kit `pot_large`, `plant_bush` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | `decor-flower-bed` | decor | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `planks`; Kenney Nature Kit `flower_redA`, `flower_yellowA`, `flower_purpleA` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
-| `area-courtyard` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `hedge-large`; Kenney Nature Kit `path_stone`, `grass`, `grass_leafs`, `plant_bush` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `area-courtyard` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `hedge-large`; Kenney Nature Kit `path_stone`, `grass`, `grass_leafs`, `plant_bush`; church front from Fantasy Town Kit `wall`, `wall-window-round`, `wall-arch-top`, `pillar-stone` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | `area-garden` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `hedge-large`; Kenney Nature Kit `path_stone`, `grass`, `grass_leafs`, `plant_bush` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `area-nave` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `wall`, `wall-window-round`, `wall-arch-top`, `pillar-stone` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `area-chapel` | area | CC0, assembled by `assets:kits` from Kenney Fantasy Town Kit 2.0 `wall`, `wall-window-round`, `pillar-stone` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
+| `decor-altar` | decor | CC0, assembled by `assets:kits` from Kenney Furniture Kit 2.0 `table` (https://kenney.nl) | CC0 1.0 | 2026-12-24 |
 | Draco decoder (`public/assets/decoders/draco/`) | decoder | copied from `three/examples/jsm/libs/draco` by `npm run assets:build` | Apache-2.0 | 2026-12-21 |
 | Basis Universal transcoder (`public/assets/decoders/basis/`) | decoder | copied from `three/examples/jsm/libs/basis` by `npm run assets:build` | Apache-2.0 / MIT | 2026-12-21 |
 
@@ -150,8 +153,10 @@ does not ship.
 - **Courtyard and garden (Spec 44, 2026-12-24):** kit-built like the furniture. Choices made by the user: flowers in the
   soft swatches (`roseDust`, `goldPale`, `glassBluePale`), continuous stone walkways to the doors, warm stone fountain
   with pale water, a light touch of greenery. No lantern glows: a decor file has one material.
-- **Nave and chapel:** modelled in Blender to the §12 contract, unless Spec 45 is approved (kit pieces).
-  Owner of this work: **open, the user** until an artist is named (spec 38 default: the user signs off).
+- **Nave, chapel and church front (Spec 45, approved 2026-12-24):** assembled from kit pieces by `assets:kits`, not modelled
+  in Blender, and **without a lightmap**. A later Blender model can replace any area file without code changes. Choices made
+  by the user: stone walls with wood posts in `woodWarm`, round arched windows with a flat `glassBlue` pane, round arches
+  over the doorways, a `roseDust` aisle runner, a low gable on the church front. The altar is a plain `stoneAltar` table.
 - Sign-off of the art direction: the user.
 
 ## 9. Not-invented list
@@ -222,7 +227,8 @@ shows up in `npm test`.
   `seat_surface` at the height `SEAT_SURFACE_HEIGHT` (0.45 m, within 3 cm).
 - Decor: `decor-fountain|tree|lantern|planter|flower-bed|altar.glb`, pivot centered on the floor. Cuboid kinds
   (planter, flower bed, altar) also match their footprint in `decor.ts`.
-- Interior areas (nave, chapel) carry a second UV set (`TEXCOORD_1`) and one 1024 lightmap (KTX2) listed in the manifest.
+- Interior areas (nave, chapel) **may** carry a second UV set (`TEXCOORD_1`) and one 1024 lightmap (KTX2) listed in the
+  manifest. The kit-built areas have neither (Spec 45).
 - `*_collider` meshes are ignored (hidden); colliders come from `shared`.
 
 ## 13. Avatar contract (Spec 31)

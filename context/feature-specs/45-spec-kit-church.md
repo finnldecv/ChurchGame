@@ -5,7 +5,7 @@
 | **Phase**      | 5 — Art, polish & mobile (`docs/project-plan.md` §5)                         |
 | **Units**      | 5.42 Nave and altar, 5.43 Chapel, 5.44 Facade and final walk                 |
 | **Estimate**   | ≈ 3–5 days                                                                   |
-| **Status**     | Draft, waiting for the user's approval                                       |
+| **Status**     | Approved and built 2026-12-24; the user still walks the church              |
 | **Depends on** | Spec 43 (converter), Spec 44 (courtyard model)                               |
 | **Blocks**     | Spec 42                                                                      |
 

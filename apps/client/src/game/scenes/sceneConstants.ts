@@ -13,6 +13,8 @@ export const GROUND_COLOR = LIGHT_COLORS.ground;
 export const SHADOW_CAMERA_EXTENT = GROUND_SIZE / 2;
 export const SHADOW_CAMERA_NEAR = 1;
 export const SHADOW_CAMERA_FAR = 200;
+/** Lifts the shadow lookup off the surface (m), or lit walls stripe themselves (shadow acne). */
+export const SHADOW_NORMAL_BIAS = 0.2;
 
 // Grey-box church. Walls are centered on the area edges.
 export const WALL_HEIGHT = 4;

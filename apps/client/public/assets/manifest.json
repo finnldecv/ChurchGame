@@ -1,10 +1,17 @@
 {
   "v": 1,
   "assets": {
+    "area-chapel": {
+      "url": "/assets/models/area-chapel.0547a174.glb",
+      "bytes": 6796,
+      "triangles": 1988,
+      "class": "area",
+      "group": "stream"
+    },
     "area-courtyard": {
-      "url": "/assets/models/area-courtyard.a6cb3362.glb",
-      "bytes": 25040,
-      "triangles": 8072,
+      "url": "/assets/models/area-courtyard.99d7df8d.glb",
+      "bytes": 29924,
+      "triangles": 9692,
       "class": "area",
       "group": "initial"
     },
@@ -13,6 +20,20 @@
       "bytes": 31952,
       "triangles": 9348,
       "class": "area",
+      "group": "stream"
+    },
+    "area-nave": {
+      "url": "/assets/models/area-nave.acb23dc0.glb",
+      "bytes": 13332,
+      "triangles": 4296,
+      "class": "area",
+      "group": "stream"
+    },
+    "decor-altar": {
+      "url": "/assets/models/decor-altar.5f83e3f1.glb",
+      "bytes": 1548,
+      "triangles": 120,
+      "class": "decor",
       "group": "stream"
     },
     "decor-flower-bed": {

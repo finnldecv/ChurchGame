@@ -296,6 +296,12 @@
   props, five decor kinds and the courtyard and garden come from it (Spec 44); colliders and layout still come only
   from `shared`. The outdoor wall lines live in `game/scenes/outdoorWalls.ts`, read by the colliders and the recipes.
   A model's `floor` mesh casts no shadow (`prepareModel`); anything flat on the ground belongs in it.
+- **Church walls (Spec 45).** The nave, chapel, church front and altar are kit-built too, with no lightmap.
+  `game/scenes/churchWalls.ts` holds the collider wall lines of the nave and chapel, the runs the models cut into
+  bays (window in every second bay) and the nave window positions, which `effects/shaftLayout.ts` reads for the
+  light shafts. A test keeps the model runs equal to the collider walls. The courtyard draws the church front, the nave
+  the wall it shares with the chapel. The converter has one shape of its own besides boxes: `gable`. The sun uses
+  `SHADOW_NORMAL_BIAS`, without which lit walls stripe themselves.
 - **Asset pipeline (Spec 33).** `tools/asset-pipeline/` (run with `tsx`; `@gltf-transform/*`, `draco3dgltf`, `sharp`, and
   `toktx` on the PATH for KTX2). `npm run assets:build` reads `assets-src/export/<class>/<name>.glb` and writes
   `public/assets/` (`models/<name>.<hash8>.glb`, `textures/`, `decoders/{draco,basis}` copied from `three`, `manifest.json`),
