@@ -12,12 +12,12 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
 | 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
-| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live Clerk sign-up not yet checked. Specs 50–53 not built.            |
+| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Specs 50–53 not built.            |
 | 7+ Events, admin, launch | -    | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
-0. **Spec 49: check a real sign-up.** Needs a Clerk development instance (email code): `CLERK_SECRET_KEY` in `apps/server/.env`, `VITE_CLERK_PUBLISHABLE_KEY` in `apps/client/.env`, database up and `npm run db:deploy -w @church/server`. Then two browser profiles: light a candle and post a prayer as a guest, sign up, sign in on the second; then sign out. Spec 50 is next.
+0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. Spec 50 is next.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -296,6 +296,8 @@ Each spec used the default shown; change it by editing the spec before building 
 - `npm run dev` fails if another dev server holds :2567 or Vite's lock. For checks use `PORT`, `CLIENT_ORIGIN`, `VITE_SERVER_URL` and `vite --port N --bypass-lock`.
 - Playwright offline emulation applies to the whole browser. Run the server with `apps/server` as the working directory (`tsx` needs its `tsconfig` for decorators).
 - Use `127.0.0.1`, not `localhost`, in `DATABASE_URL` on Windows.
+- The server `dev` script uses `node --watch`, not `tsx watch`: under `concurrently` on Windows, `tsx watch` hung the server at the first lazy import (the database client).
+- Clerk tokens live 60 s: a PC clock that runs fast makes the server refuse them (`session token refused`). Sync the clock.
 
 **Phase 6 (user, 2026-12-25)**
 

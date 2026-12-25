@@ -15,7 +15,7 @@ Church Online: a browser-based 3D social space (virtual church) with real-time m
 Run from the repo root:
 
 ```
-npm run dev            # server (tsx watch, :2567) + client (vite, :5173) via concurrently
+npm run dev            # server (node --watch, :2567) + client (vite, :5173) via concurrently
 npm test               # vitest run (all three projects: shared, client, server)
 npm run typecheck      # tsc --noEmit in each workspace
 npm run lint           # eslint .
