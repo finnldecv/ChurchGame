@@ -144,9 +144,11 @@ modal is retitled "Sign in" and shows Clerk's form inline (themed with the color
   comes from `areaAt` of the local position every 500 ms (`game/player/useAreaTracker.ts`, `stores/areaStore.ts`
   writes only on a change); labels are `settings/areaLabels.ts` (Courtyard, Nave, Chapel, Garden: wording still open).
   A `role="group"` named "Your character", **not** a live region (the area would chatter). Hidden before the join,
-  while the creator is open and without a name. At 375 px it is at most `100% - 9.5rem` wide, clear of the top-right buttons.
-- **Top-right:** icon buttons: Profile, People and Settings are built. Notice board/events (Phase 7), friends (Phase 6) and help
-  (no content yet, nothing invented) are not.
+  while the creator is open and without a name. At 375 px it is at most `100% - 9.5rem` wide; it sits below the top-right buttons.
+- **Top-right:** icon buttons: Profile, People, Friends and Settings are built. Notice board/events (Phase 7) and help
+  (no content yet, nothing invented) are not. Friends shows only when accounts are configured. Under 640 px the gap
+  between the buttons is 4 px and the connection pill is at most `100% - 13.5rem` wide, wrapping long text, so four
+  buttons fit beside it at 375 px.
 - **Bottom-left:** chat panel (collapsible, translucent `--bg-hud`) with an
   input. On mobile it collapses into a chat button, and the joystick takes
   this corner.
@@ -220,6 +222,12 @@ modal is retitled "Sign in" and shows Clerk's form inline (themed with the color
 - **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons
   (bottom sheet under 640 px) listing the hall: name, a "Muted"/"Blocked" text badge and Mute /
   Unmute and Block / Unblock buttons (Block asks once inline) and a Report button. Esc closes it.
+  Signed-in players also get "Add friend" on rows they have not blocked (Spec 53).
+- **Friends panel (Spec 53):** `UserPlus` button, the same popover and bottom sheet as People (only one of the two
+  is open). The button shows the number of waiting requests (also in its accessible name). A guest reads "Sign in to
+  add friends." Signed in: "Refresh", then "Requests" (Accept / Decline), "Your friends" ("Hall N" and Join, or "Not
+  here"; Remove asks once inline) and "Sent" (Cancel). Focus moves to Close when a row goes away. Results and join
+  failures are toasts with the fixed lines in `settings/friendText.ts`. Names are plain text.
 - **Report modal (Spec 18):** `ui/modals/ReportModal.tsx`, the shared `Modal` (full-screen sheet under
   640 px, `rounded-3xl` card up to 420 px wide). "Report {name}", five reasons as native radios (44 px
   rows, nothing preselected), a one-line note that a few recent chat messages are sent, Cancel and

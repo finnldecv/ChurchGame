@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { sendFriendRequest } from "../../net/friendSender";
+import { useAuthStore } from "../../stores/authStore";
 import { useBlockListStore } from "../../stores/blockListStore";
 import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { useRemotePlayersStore } from "../../stores/remotePlayersStore";
@@ -27,6 +29,8 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
   const entries = useBlockListStore((state) => state.entries);
   const setMode = useBlockListStore((state) => state.setMode);
   const remove = useBlockListStore((state) => state.remove);
+  // Friends are for accounts (Spec 53). The server checks again.
+  const signedIn = useAuthStore((state) => state.status === "signedIn");
   const closeRef = useRef<HTMLButtonElement>(null);
   // The row waiting for "Block?" to be confirmed.
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
@@ -139,6 +143,15 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
+                  {signedIn && row.mode !== "block" && (
+                    <Button
+                      variant="secondary"
+                      aria-label={`Add ${row.name} as a friend`}
+                      onClick={() => sendFriendRequest(row.id)}
+                    >
+                      Add friend
+                    </Button>
+                  )}
                   {row.mode !== "block" && (
                     <Button
                       variant="secondary"

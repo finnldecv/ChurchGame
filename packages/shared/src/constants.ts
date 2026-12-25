@@ -137,3 +137,12 @@ export const SIT_RATE_LIMIT_BURST = 3;
 export const AUDIO_STORAGE_KEY = "church.audio";
 /** Distance in m beyond which a lit candle is silent. The crackle fades from 1 to 0 over it. */
 export const CANDLE_CRACKLE_RADIUS = 8;
+
+/** Friends (Spec 53). */
+export const FRIENDS_MAX = 100;
+/** Requests one player may have waiting for an answer. */
+export const FRIEND_PENDING_SENT_MAX = 20;
+export const FRIEND_REQUEST_LIMIT_COUNT = 3;
+export const FRIEND_REQUEST_LIMIT_WINDOW_SECONDS = 600;
+export const FRIEND_READS_PER_MINUTE_PER_IP = 60;
+export const FRIEND_WRITES_PER_MINUTE_PER_IP = 30;

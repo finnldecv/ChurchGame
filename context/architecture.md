@@ -378,14 +378,35 @@
   closed is handled by the reconnect path (Spec 14).
 - `ui/hud/useKeyboardInset` publishes `--keyboard-inset` from `visualViewport`.
 
+- **Friends (Spec 53).** Both sides must be signed-in accounts. **Asking** is a room message, because
+  only the room knows who a session is: `friendRequest` `{ targetId: session id }` → zod → both account
+  ids from `client.auth` → `services/friendService.ts` (3 per 10 min per user) → `friendRequestResult`
+  `{ ok, reason? }` to the sender only. If either side blocks the other the answer is `ok` and nothing is
+  stored. Asking someone who already asked you accepts theirs. Limits: 100 friends, 20 sent and waiting.
+  **Everything else is REST** (`api/friends.ts`, paths in `shared/friends.ts`): `GET /api/friends`,
+  `POST /api/friends/:id/accept`, `DELETE /api/friends/:id` (decline, cancel, remove: the row is
+  deleted), `POST /api/friends/:id/hall`. Account only (a guest is `403`), own rows only (others are
+  `404`), 60 reads and 30 writes per minute per IP. Items are `{ id, name, userKey, status, incoming,
+  hall? }`: no user ids, emails or room ids.
+  **Presence** (`services/presenceService.ts`) is in memory: room, hall and blocked keys per joined
+  account session, updated on join, `blockList` and leave (a dropped player keeps their place for the
+  grace window). Like the candle registry it needs **one server process**. A friend's `hall` is given
+  only for an accepted friendship when both are in a hall, both block lists have arrived and neither
+  blocks the other; the hall route answers the same way and also returns the `roomId`.
+  **Switching halls** (client, `net/hallSwitch.ts` and `connection.ts`): the friend's room is joined by
+  id first and the old room is left only once that worked, so a full hall or a friend who has gone
+  leaves the player where they are. The old room's listeners are removed before the new one is wired.
+  The list is fetched when the panel opens, on "Refresh", after a change and on entering a hall (for
+  the count on the button); never on a timer.
+
 ## Storage Model
 
 - **PostgreSQL (via Prisma)**: Long-lived data. `User` (guest or account,
   role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
   (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
-  request), `Report`, `DailyVerse`, `Visit` (one per user and UTC day), `Badge`. Post-MVP: `Event`.
+  request), `Report`, `DailyVerse`, `Visit` (one per user and UTC day), `Badge`, `Friendship`. Post-MVP: `Event`.
   **`Report` (Spec 18), the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24), `User`
-  (Spec 49), `Avatar` (Spec 50), `Visit` and `Badge` (Spec 51) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
+  (Spec 49), `Avatar` (Spec 50), `Visit` and `Badge` (Spec 51), `Friendship` (Spec 53) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
   the `@prisma/adapter-pg` driver adapter and a generated client in `src/generated/prisma`
   (git-ignored; `npm run db:generate -w @church/server`).
   **`User` (migration `add_users`):** `id`, `authProviderId` (unique, null for a guest), `displayName` (the name of the
@@ -420,6 +441,9 @@
   a badge is awarded, on a profile read and on a check of a locked item, so a reward added later reaches people
   who already have the badge. A free item needs no database; a locked one stays locked without it. The join
   check is in `onAuth` (`invalid_avatar`), the candle check in `handleLightCandle` (`locked`).
+  **`Friendship` (Spec 53, migration `add_friendship`):** `id`, `userLowId`, `userHighId` (the pair in
+  order, unique), `requestedById`, `status` (`pending | accepted`), `createdAt`. One row per pair,
+  whichever side asked; both user keys cascade. `services/friendStore.ts`.
   **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
   override would be a Phase 7 migration. (2) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
   enum, so a new value needs no migration. (3) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle

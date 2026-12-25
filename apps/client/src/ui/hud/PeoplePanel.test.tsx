@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAuthStore } from "../../stores/authStore";
 import { useBlockListStore } from "../../stores/blockListStore";
 import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { useRemotePlayersStore } from "../../stores/remotePlayersStore";
 import { cleanup, findButton, render } from "../testing/render";
 import { PeoplePanel } from "./PeoplePanel";
 
+const sendFriendRequest = vi.hoisted(() => vi.fn());
 vi.mock("../../net/blockListSender", () => ({ sendBlockList: vi.fn() }));
+vi.mock("../../net/friendSender", () => ({ sendFriendRequest }));
 
 const press = (name: string) =>
   act(() => {
@@ -56,5 +59,33 @@ describe("PeoplePanel focus", () => {
     expect(onClose).not.toHaveBeenCalled();
     act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("PeoplePanel add friend", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useBlockListStore.setState({ entries: [] });
+    useRemotePlayersStore.getState().clear();
+    useHiddenPlayersStore.getState().clear();
+    useAuthStore.getState().reset();
+    useRemotePlayersStore.getState().add({ id: "a", name: "Anna", userKey: "key-a" });
+  });
+  afterEach(cleanup);
+
+  it("is offered to signed-in players only, and sends the session id", () => {
+    render(<PeoplePanel onClose={() => {}} />);
+    expect(() => findButton("Add Anna as a friend")).toThrow();
+    act(() => useAuthStore.setState({ status: "signedIn" }));
+    press("Add Anna as a friend");
+    expect(sendFriendRequest).toHaveBeenCalledWith("a");
+  });
+
+  it("is not offered for a blocked player", () => {
+    useAuthStore.setState({ status: "signedIn" });
+    render(<PeoplePanel onClose={() => {}} />);
+    press("Block Anna");
+    press("Block");
+    expect(() => findButton("Add Anna as a friend")).toThrow();
   });
 });

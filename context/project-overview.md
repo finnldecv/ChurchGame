@@ -105,7 +105,8 @@ The full plan, with phases and timeline, is in `docs/project-plan.md`.
 - Persistent profile: avatar, unlocked items
 - Visit streaks, two badges ("7 days in a row", "Lit 10 candles", shown only to the player), unlockable
   outfits and candle styles
-- Friends list and "join friend's hall"
+- Friends list and "join friend's hall": between signed-in players only, asked from the People panel and
+  accepted by the other side
 
 ### Events (post-MVP)
 

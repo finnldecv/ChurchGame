@@ -262,6 +262,7 @@ describe("ChurchRoom", () => {
         guestId: expect.any(String),
         name: "Guest",
         avatar: DEFAULT_AVATAR,
+        isAccount: false,
       });
       const player = room.state.players.get(client.sessionId)!;
       expect(JSON.stringify(player.toJSON())).not.toContain(serverClient!.auth.guestId);

@@ -21,3 +21,4 @@ export * from "./profile";
 export * from "./streak";
 export * from "./badges";
 export * from "./unlocks";
+export * from "./friends";

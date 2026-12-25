@@ -12,12 +12,12 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
 | 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
-| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Spec 51 (visit streak and badges) built and checked as a guest. Spec 52 (unlockables) built with an empty reward list. Spec 53 written, not built. |
+| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Spec 51 (visit streak and badges) built and checked as a guest. Spec 52 (unlockables) built with an empty reward list. Spec 53 (friends, friend's hall, verification) built and checked 2026-12-25. |
 | 7+ Events, admin, launch | -    | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
-0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). Spec 53 (friends and phase verification) is next.
+0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). **Spec 53 (friends, friend's hall, Phase 6 verification) done 2026-12-25** (see Completed). Left for Phase 6: the gaps listed there, then the user's acceptance.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -233,6 +233,41 @@ Update this file after every meaningful implementation change. Keep entries shor
     Deploy client and server together: an older server refuses a `lightCandle` with `styleId`. The plan's
     "Unlockable outfits and candle styles" item stays unticked until then.
 
+- **53 Friends, friend's hall and Phase 6 verification (2026-12-25, done):** units 6.10–6.12.
+  - `Friendship` table (migration `add_friendship`); `friendRequest` message; `services/friendService.ts`,
+    `presenceService.ts`; four `/api/friends` routes; Friends panel, "Add friend" in the People panel;
+    `net/hallSwitch.ts` (join first, then leave). `withTimeout` moved out of `identity.ts` to share it.
+  - Decisions where the spec was silent:
+    - The request limit is per user, so changing hall does not reset it.
+    - A hall is shown only when both block lists have reached the server, and the viewer is in a hall too.
+    - The panel also lists "Sent" requests with Cancel (the spec's screen row omits them, its REST row has cancel).
+    - The list is also fetched on entering a hall, so the button can show the count.
+    - No Friends button when accounts are not configured.
+    - A full friends list answers `RATE_LIMITED` (429), as the prayer wall's daily limit does.
+    - Joining a friend who is in your room says so and does nothing.
+    - At 375 px the button gap is smaller and the connection pill wraps (four buttons).
+  - Checks: clean `npm ci` of the working tree without `.env`, then every CI step on an empty database: 1586 tests
+    passed, none skipped; `format:check` flags only `ci.yml` (CRLF in this checkout; the committed file passes).
+    A database with the Phase 4 schema and old rows migrated forward, and an empty one; no schema drift.
+  - Chromium with the Clerk development instance (users `spec53-a/b/c+clerk_test`; clock tolerance widened for the
+    run and reverted, the PC clock is still about 100 s fast; 2-player halls):
+    - **Phase 6 "done when":** guest, public candle, sign up, sign in on a second browser profile: same name, look,
+      7-day streak, badge and candle ("yours"). The six earlier visit days were seeded in the database.
+    - Request, repeat, accept, decline/cancel (component tests), remove, join across halls (also while seated),
+      full hall, friend gone, same hall; block hides both halls and the route answers 404; unblock restores it.
+    - No token 401, guest 403 on routes and `not_member` by script; other users' ids 404 (tests); 150 reads in
+      parallel gave 60 then 429. No secret or email in the built bundle or server logs.
+    - Keyboard and 375 px for the panel; guest play with no Clerk keys and no database.
+  - Download 4090.7 KB of 15000 (Spec 37: 4040.6). Load 3.3 s on 9 Mbps/100 ms (3.1), 12.4 s on Slow 4G (12.3,
+    the known miss).
+  - **Not checked:** a second physical device, a real phone, a screen reader, sign-out in the browser, a friend's
+    hall after a network drop, Node 24 (machine has 26), remote CI (nothing pushed). Specs 49–52 "definition of
+    done" boxes are left unticked: not every unit check in them was re-run.
+  - **Seen, older than this spec, not changed:**
+    - Spawn slots are picked by player count, so after someone leaves the next joiner can stand inside another.
+    - A join into a hall that already has someone often logs one `move rejected (too_fast)`.
+    - With `DATABASE_URL` in `apps/server/.env`, room tests write rows to the development database.
+
 ## Open Questions
 
 - **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Bow uses a stand-in clip (pick up):
@@ -290,11 +325,15 @@ Each spec used the default shown; change it by editing the spec before building 
 - Spec 49 (built with these defaults): Clerk sign-in methods (email code, set in the Clerk dashboard); **minimum age for accounts (answer before public release)**; guest data is not merged into an existing account; account deletion waits for Phase 8.
 - Spec 51 (built with these defaults): streak day is UTC; no pop-up when a badge is earned; no further badges.
 - Spec 52: **which outfit and candle styles, from which badge, made by whom, under which licence?** No default; the reward list ships empty. Should any reward be for accounts only (default: no)?
-- Spec 53: no setting to hide your hall from friends; blocking does not remove a friendship; 100 friends, 20 pending.
+- Spec 53 (built with these defaults): no setting to hide your hall from friends; blocking does not remove a
+  friendship; 100 friends, 20 pending. **To confirm:** showing sent requests (a crafted client that asks someone who
+  blocked them sees no "Sent" row; the server's hidden-player list already tells it that much).
 - Decided 2026-12-25: Phase 6 starts before Phase 3 unit 3.14 and the Phase 5 real-device check (both still open).
 
 ### Proposals for `docs/project-plan.md` (protected; edited only when the user asks: Phase 5 ticks and notes)
 
+- §5 Phase 6: tick the friends and "join friend's hall" items and the "done when" (Spec 53); leave "Unlockable
+  outfits and candle styles" open until reward art ships.
 - §4.4: add a `Badge` row (userId, badgeId, earnedAt); tick "Visit streak + simple badges" (Spec 51).
 - §4.4: `User` has no `isGuest` column (a guest is `authProviderId == null`) (Spec 49).
 - Tick Phase 0–2 checkboxes after their manual checks; Phase 3 after unit 3.14; Phase 4 (verified by script); do **not** tick Phase 5 until the real-device "done when" is shown. Tick "Final art direction" only after the palette walk.

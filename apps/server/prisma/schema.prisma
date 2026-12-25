@@ -1,6 +1,6 @@
 // Phase 3 (Spec 18): Report. Phase 4 (Spec 24): Candle, PrayerRequest, PrayerAck, DailyVerse.
 // Phase 6 (Spec 49): User, and the foreign keys to it. Spec 50: Avatar. Later specs add the rest
-// of plan §4.4. Spec 51: Visit, Badge. Spec 52: Candle.styleId.
+// of plan §4.4. Spec 51: Visit, Badge. Spec 52: Candle.styleId. Spec 53: Friendship.
 // Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
 
 generator client {
@@ -33,6 +33,26 @@ model User {
   avatar         Avatar?
   visits         Visit[]
   badges         Badge[]
+  friendsAsLow   Friendship[]    @relation("friendLow")
+  friendsAsHigh  Friendship[]    @relation("friendHigh")
+}
+
+/// A friend request or friendship between two accounts (Spec 53). One row per pair, whichever side
+/// asked: `userLowId` sorts before `userHighId`. A declined or removed one is deleted.
+model Friendship {
+  id            String   @id @default(uuid())
+  userLowId     String
+  userLow       User     @relation("friendLow", fields: [userLowId], references: [id], onDelete: Cascade)
+  userHighId    String
+  userHigh      User     @relation("friendHigh", fields: [userHighId], references: [id], onDelete: Cascade)
+  /// `userLowId` or `userHighId`.
+  requestedById String
+  /// pending | accepted.
+  status        String   @default("pending")
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userLowId, userHighId])
+  @@index([userHighId])
 }
 
 /// The look a player last joined with (Spec 50). The name is `User.displayName`. Ids are the ones in

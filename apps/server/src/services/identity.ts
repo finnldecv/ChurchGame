@@ -1,6 +1,7 @@
 import { authTokenSchema } from "@church/shared";
 import { verifyGuestToken } from "./guestToken";
 import { isBanned, type UserService } from "./userService";
+import { LOOKUP_TIMEOUT_MS, withTimeout } from "./withTimeout";
 
 /** A session token's account id, or null when the sign-in provider refuses it. Never throws. */
 export type VerifyAccountToken = (token: string) => Promise<string | null>;
@@ -14,9 +15,6 @@ export interface IdentityService {
   resolve(token: unknown): Promise<Identity>;
 }
 
-/** A database that does not answer must not hold up a join or a request for longer than this. */
-const LOOKUP_TIMEOUT_MS = 2000;
-
 interface Options {
   secret: string;
   users: UserService;
@@ -28,14 +26,6 @@ interface Options {
 
 const INVALID: Identity = { ok: false, reason: "invalid_token" };
 const UNAVAILABLE: Identity = { ok: false, reason: "account_unavailable" };
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new Error("timeout")), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
 
 export function createIdentityService({
   secret,

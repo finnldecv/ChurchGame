@@ -10,6 +10,7 @@ import {
   hiddenPlayersSchema,
   reportResultSchema,
   displayNameSchema,
+  friendRequestResultSchema,
   positionCorrectionSchema,
   sitRejectedSchema,
   type Avatar,
@@ -20,6 +21,7 @@ import { useBlockListStore } from "../stores/blockListStore";
 import { useCandleStore } from "../stores/candleStore";
 import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
+import { useFriendStore } from "../stores/friendStore";
 import { useHiddenPlayersStore } from "../stores/hiddenPlayersStore";
 import { usePlayerStore } from "../stores/playerStore";
 import { showToast } from "../stores/toastStore";
@@ -34,9 +36,13 @@ import { startCandleMirror, stopCandleMirror } from "./candles";
 import { ensureTodaysVerse } from "./verseApi";
 import { setChatSend } from "./chatSender";
 import { setEmoteSend } from "./emoteSender";
+import { setFriendRequestSend } from "./friendSender";
+import { refreshFriends, requestFriendHall } from "./friendsApi";
+import { switchHall } from "./hallSwitch";
 import { startOwnEmote } from "./ownEmote";
 import { startOwnSeat } from "./ownSeat";
 import { SIT_REJECTED_MESSAGES } from "../settings/interactionLabels";
+import { friendRequestText } from "../settings/friendText";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { clearSavedAvatar, saveAvatar } from "./avatarChoice";
@@ -82,9 +88,15 @@ async function ensureToken(): Promise<string> {
   return token;
 }
 
-function joinWithToken(name: string, avatar: Avatar): Promise<Room> {
+/** `roomId` names a friend's room; without it the server picks a hall with space. */
+function joinWithToken(name: string, avatar: Avatar, roomId?: string): Promise<Room> {
   return joinWithIdentity(
-    (token) => client.joinOrCreate(ROOM_NAME, { token, name, avatar } satisfies JoinOptions),
+    (token) => {
+      const options = { token, name, avatar } satisfies JoinOptions;
+      return roomId === undefined
+        ? client.joinOrCreate(ROOM_NAME, options)
+        : client.joinById(roomId, options);
+    },
     {
       accountToken: authSession.freshAccountToken,
       guestToken: ensureToken,
@@ -213,6 +225,14 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     const result = candleResultSchema.safeParse(payload);
     if (result.success) useCandleStore.getState().receive(result.data);
   });
+  setFriendRequestSend((targetId) => active.send(MESSAGE.friendRequest, { targetId }));
+  active.onMessage(MESSAGE.friendRequestResult, (payload: unknown) => {
+    const result = friendRequestResultSchema.safeParse(payload);
+    if (!result.success) return;
+    showToast(friendRequestText(result.data));
+    // Asking someone who had asked us accepts theirs: the count may have changed.
+    if (result.data.ok) void refreshFriends();
+  });
   setReportSend((targetId, reason) => active.send(MESSAGE.report, { targetId, reason }));
   active.onMessage(MESSAGE.reportResult, (payload: unknown) => {
     const result = reportResultSchema.safeParse(payload);
@@ -254,6 +274,8 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     if (room === active) void restoreAfterReconnect(active, sender);
   });
   active.onLeave(() => {
+    // Another room has taken over (a hall switch): nothing of ours is this one's to clear.
+    if (room !== undefined && room !== active) return;
     clearReconnectToken();
     // Still the current room: nobody asked to leave, so the connection is lost for good.
     const unexpected = room === active;
@@ -268,6 +290,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     stopOwnSeat = undefined;
     setBlockListSend(undefined);
     setReportSend(undefined);
+    setFriendRequestSend(undefined);
     setCandleSend(undefined);
     useReportStore.getState().close();
     stopRemotePlayers();
@@ -301,6 +324,8 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   startCandleMirror(active);
   // Always sent, even when empty: the reply tells us who has blocked us.
   sendBlockList(savedList());
+  // So the Friends button can show waiting requests. A guest asks nothing.
+  void refreshFriends();
   useConnectionStore
     .getState()
     .setConnected(active.roomId, active.sessionId, readHall(active.state));
@@ -349,6 +374,52 @@ export function joinChurch(name: string, avatar: Avatar): Promise<void> {
   if (joining) return joining;
   if (room) return Promise.resolve();
   joining = join(name, avatar).finally(() => {
+    joining = undefined;
+  });
+  return joining;
+}
+
+/** Moves from the current room to `joined`, which is ready, and leaves the old one. */
+function adopt(from: Room, joined: Room, spawn: OwnPose): void {
+  // The mirrors and handlers of the old room go first, so nothing late from it reaches a store.
+  stopOwnEmote?.();
+  stopOwnEmote = undefined;
+  stopOwnSeat?.();
+  stopOwnSeat = undefined;
+  stopRemotePlayers();
+  stopCandleMirror();
+  from.removeAllListeners();
+  attach(joined, spawn, true);
+  void from.leave().catch(() => undefined);
+}
+
+async function moveToFriend(from: Room, friendshipId: string): Promise<void> {
+  const { displayName, avatar } = usePlayerStore.getState();
+  const failure = await switchHall({
+    requestHall: () => requestFriendHall(friendshipId),
+    currentRoomId: from.roomId,
+    join: async (roomId) => {
+      const joined = await joinWithToken(displayName, avatar, roomId);
+      try {
+        const spawn = await waitForOwnPose(joined);
+        // The connection we were leaving was lost meanwhile: that already shows "Rejoin".
+        if (room !== from) throw new Error("left during the switch");
+        return { joined, spawn };
+      } catch (error) {
+        abandon(joined);
+        throw error;
+      }
+    },
+    adopt: ({ joined, spawn }) => adopt(from, joined, spawn),
+  });
+  if (failure) showToast(failure);
+}
+
+/** Goes to the hall an accepted friend is in (Spec 53). Where that is, the server says. */
+export function joinFriendHall(friendshipId: string): Promise<void> {
+  if (joining) return joining;
+  if (!room) return Promise.resolve();
+  joining = moveToFriend(room, friendshipId).finally(() => {
     joining = undefined;
   });
   return joining;
@@ -405,6 +476,7 @@ export async function leaveChurch(): Promise<void> {
   stopOwnSeat = undefined;
   setBlockListSend(undefined);
   setReportSend(undefined);
+  setFriendRequestSend(undefined);
   setCandleSend(undefined);
   useReportStore.getState().close();
   stopRemotePlayers();
@@ -433,5 +505,6 @@ if (typeof window !== "undefined") {
 export async function signOutAccount(): Promise<void> {
   await leaveChurch();
   clearToken();
+  useFriendStore.getState().reset();
   await authSession.signOut();
 }
