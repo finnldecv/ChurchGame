@@ -18,7 +18,7 @@ Update this file after every meaningful implementation change. Keep entries shor
 ## In Progress / Next Up
 
 0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). **Spec 53 (friends, friend's hall, Phase 6 verification) done 2026-12-25** (see Completed). Left for Phase 6: the gaps listed there, then the user's acceptance.
-- **Fixes for the problems seen in Spec 53:** Specs 54 (spawn on a free slot) and 55 (teleport send hold) done 2026-12-25 (see Completed). Spec 56 (test database isolation) done 2026-12-25 (see Completed); its remote CI check waits for a push.
+- **Fixes for the problems seen in Spec 53:** Specs 54 (spawn on a free slot) and 55 (teleport send hold) done 2026-12-25 (see Completed). Spec 56 (test database isolation) done 2026-12-25 (see Completed); remote CI passed.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -292,7 +292,7 @@ Update this file after every meaningful implementation change. Keep entries shor
     pass; a temporary test on the committed (old) sender sent the origin flagged `teleport`, as §2 describes.
     Browser checks not re-run.
 
-- **56 Tests never use the development database (2026-12-25, done locally):** unit F.3.
+- **56 Tests never use the development database (2026-12-25, done):** unit F.3.
   - `apps/server/vitest.config.ts` and `src/testSetup.ts` (`DATABASE_URL = TEST_DATABASE_URL ?? ""`); the root
     config lists `apps/server` as a project; CI sets `TEST_DATABASE_URL`. No production code change.
   - Development rows (`User|Candle|Report|PrayerRequest|Friendship`):
@@ -303,7 +303,9 @@ Update this file after every meaningful implementation change. Keep entries shor
     `church_test`. CI-like run (`CI=1`, fixture seed): 1594 passed, none skipped. `CI=1` without the variable
     fails and names it.
   - Rows written by earlier runs are still in the development database (not removed, spec default).
-  - **Not checked:** remote CI (nothing pushed).
+  - Remote CI passed on commit 4a5c53b (207 test files, none skipped). The first run failed on a timing fault
+    in `ChurchRoom.seats.test.ts` (a 1 m move judged over about 110 ms), older than this spec; the test now
+    ages the accepted pose instead of sleeping.
 
 ## Open Questions
 
