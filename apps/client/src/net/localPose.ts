@@ -26,7 +26,12 @@ export function resumeLocalSends(): void {
   active?.resume();
 }
 
-/** The local body was teleported to `target` (feet position), e.g. a respawn. */
-export function notifyLocalTeleport(target: { x: number; y: number; z: number }): void {
-  active?.expectPose(target, true);
+/** The local body jumps on its own (a respawn): the next send is flagged as a teleport. */
+export function notifyLocalTeleport(): void {
+  active?.expectPose(true);
+}
+
+/** The local body has been moved, so sends held for a teleport carry on. */
+export function notifyTeleportApplied(): void {
+  active?.teleportApplied();
 }

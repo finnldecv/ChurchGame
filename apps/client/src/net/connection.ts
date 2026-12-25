@@ -176,8 +176,8 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
   stopOwnEmote = startOwnEmote(active);
   stopOwnSeat?.();
   stopOwnSeat = startOwnSeat(active);
-  // The server's last accepted pose is the truth: go back to it, hold sends until we arrive.
-  sender.expectPose(pose, false);
+  // The server's last accepted pose is the truth: go back to it, hold sends until the body is moved.
+  sender.expectPose(false);
   usePlayerStore.getState().setCorrection({ ...pose });
   useConnectionStore
     .getState()
@@ -200,7 +200,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   // `sit` pauses our pose sends first: a `move` still in flight must not reach the server after the
   // seat was granted (it would stand us up). The seat's `positionCorrection` ends the pause; a
   // refusal does it in the `sitRejected` handler below. `stand` needs no pause: the exit correction
-  // holds sends until the body arrives.
+  // holds sends until the body is moved.
   setSeatSend({
     sit: (furnitureId) => {
       pauseLocalSends();
@@ -261,7 +261,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     const correction = positionCorrectionSchema.safeParse(payload);
     if (!correction.success) return;
     // Hold our own sends until the body is back, then carry on from there.
-    sender.expectPose(correction.data, false);
+    sender.expectPose(false);
     usePlayerStore.getState().setCorrection({ ...correction.data });
   });
   active.onDrop(() => {
@@ -317,8 +317,8 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   // Spawn first, then connected: Player teleports before input is enabled.
   usePlayerStore.getState().setCorrection(null);
   usePlayerStore.getState().setSpawn({ x: spawn.x, y: spawn.y, z: spawn.z });
-  // Sends start once the body has reached the spawn point.
-  sender.expectPose(spawn, teleport);
+  // Sends start once the body has been moved to the spawn point.
+  sender.expectPose(teleport);
   setActiveSender(sender);
   startRemotePlayers(active);
   startCandleMirror(active);

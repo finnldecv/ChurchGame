@@ -18,7 +18,7 @@ Update this file after every meaningful implementation change. Keep entries shor
 ## In Progress / Next Up
 
 0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). **Spec 53 (friends, friend's hall, Phase 6 verification) done 2026-12-25** (see Completed). Left for Phase 6: the gaps listed there, then the user's acceptance.
-- **Fixes for the problems seen in Spec 53:** Spec 54 (spawn on a free slot) done 2026-12-25 (see Completed); its browser check needs Spec 55 (teleport send hold), which is not committed yet. Spec 56 (test database isolation) is written, not started.
+- **Fixes for the problems seen in Spec 53:** Specs 54 (spawn on a free slot) and 55 (teleport send hold) done 2026-12-25 (see Completed). Spec 56 (test database isolation) is written, not started.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -265,7 +265,6 @@ Update this file after every meaningful implementation change. Keep entries shor
     hall after a network drop, Node 24 (machine has 26), remote CI (nothing pushed). Specs 49–52 "definition of
     done" boxes are left unticked: not every unit check in them was re-run.
   - **Seen, older than this spec, not changed:**
-    - A join into a hall that already has someone often logs one `move rejected (too_fast)`.
     - With `DATABASE_URL` in `apps/server/.env`, room tests write rows to the development database.
 
 - **54 Spawn on a free slot (2026-12-25, done):** unit F.1.
@@ -274,8 +273,27 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Checks: typecheck, lint, tests without a database (1560 passed, 32 skipped), build pass; `format:check` flags only
     `ci.yml` (line endings) and local `.playwright-mcp` output.
   - Chromium (no database), join A and B, A leaves, C joins: failed at first (the Spec 55 bug put C back on top of
-    B); **passed with Spec 55 applied**, five rounds, C 0.95 m from B each time.
+    B); **passed after Spec 55**, five rounds, C 0.95 m from B each time.
   - **Not checked:** database tests, CI (nothing pushed).
+
+- **55 No stale pose after a teleport (2026-12-25, done):** unit F.2.
+  - The sender holds after `expectPose` until `teleportApplied` (2 s fallback), called by `useSpawnTeleport` and
+    `useRespawn` through `net/localPose.ts`. `ARRIVAL_RADIUS` and the target argument are gone. No server change.
+  - Sender tests seen failing first.
+  - Browser counts of `move rejected` before → after (joiner on a slot 0.95 m from the spawn, no database):
+    - Three tabs, no throttling, 10 such joins: **7 → 0** (the joiner stood inside the other player in 3 of 5
+      rounds → 0).
+    - Two tabs, 4× CPU, 10 joins: 1 → 0. 6×: 0 → 0. A fresh tab per join, 4×: 0 → 0. These two-tab runs rarely
+      trigger the bug, so the three-tab run is the real evidence.
+  - Other paths after the change, 2-player halls, no rejection: bench sit and stand, respawn (body forced outside
+    the world), reconnect (socket closed with 4010), friend's-hall switch (only the friend lookup and its token
+    stubbed; not run with real accounts).
+  - Checks: typecheck, lint, tests without a database (1562 passed, 32 skipped), build pass; `format:check` flags
+    only `ci.yml` (line endings) and local `.playwright-mcp` output.
+  - **Not checked:** database tests, a real device, a real network loss, CI (nothing pushed).
+  - Re-checked 2026-12-25 against the spec: diff matches; typecheck, lint, tests (1562 passed, 32 skipped), build
+    pass; a temporary test on the committed (old) sender sent the origin flagged `teleport`, as §2 describes.
+    Browser checks not re-run.
 
 ## Open Questions
 

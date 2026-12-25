@@ -80,6 +80,10 @@
   `[SPAWN_POINT.y - 1, SPAWN_POINT.y + 5]`. A rejected move leaves the state
   unchanged and the server sends that client `positionCorrection`
   `{ x, y, z, rotY }` (its last accepted pose), which the client teleports to.
+  **After a teleport the client sends nothing until the body is moved** (Spec 55): for a spawn, a
+  correction, a reconnect or a respawn the sender holds until `teleportApplied` (called by the
+  code that moves the body, through `net/localPose.ts`), with a 2 s fallback. It does not guess
+  from the distance, so a jump of any length never sends the old pose.
   Messages above `MOVE_MESSAGES_PER_SECOND_LIMIT` are dropped with no reply.
   **The server does no wall collision** (accepted for a non-competitive game,
   plan §4.3); do not add server physics.
