@@ -1,5 +1,7 @@
 import { Room, ServerError, matchMaker, type Client, type Delayed } from "@colyseus/core";
 import {
+  ACCOUNT_UNAVAILABLE_MESSAGE,
+  BANNED_MESSAGE,
   BLOCK_LIST_MESSAGES_BURST,
   CANDLE_EXPIRY_CHECK_SECONDS,
   CANDLE_LOAD_TIMEOUT_MS,
@@ -36,14 +38,16 @@ import {
   moveMessageSchema,
   seatById,
   seatsOfFurniture,
+  freeSpawnPosition,
+  friendRequestMessageSchema,
   sitMessageSchema,
-  spawnPositionFor,
   standMessageSchema,
   type Avatar,
   type CandleFailure,
   type CandleResult,
   type ChatMessage,
   type EmoteName,
+  type FriendRequestResult,
   type HiddenPlayers,
   type ChatRejected,
   type PositionCorrection,
@@ -54,13 +58,24 @@ import {
 import { config } from "../config";
 import { createBlockLists } from "../services/blockLists";
 import { deriveUserKey } from "../services/userKey";
-import { verifyGuestToken } from "../services/guestToken";
+import type { IdentityService } from "../services/identity";
+import { identity, users } from "../services/users";
+import { profiles } from "../services/profiles";
+import type { ProfileService } from "../services/profileService";
+import { badges } from "../services/badges";
+import type { BadgeService } from "../services/badgeService";
+import { unlocks } from "../services/unlocks";
+import type { UnlockService } from "../services/unlockService";
+import type { UserService } from "../services/userService";
 import { deliverChat } from "../services/chatDelivery";
 import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
 import { createChatHistory } from "../services/chatHistory";
 import { candles } from "../services/candles";
 import type { CandleService } from "../services/candleService";
 import { reports } from "../services/reports";
+import { friends, presence } from "../services/friends";
+import type { FriendService } from "../services/friendService";
+import type { PresenceService } from "../services/presenceService";
 import type { ReportService } from "../services/reportService";
 import { validateMove } from "../services/movementValidator";
 import { moderation } from "../services/moderation";
@@ -79,6 +94,8 @@ interface AuthData {
   guestId: string;
   name: string;
   avatar: Avatar;
+  /** Signed in, not a guest. Only accounts can be friends. */
+  isAccount: boolean;
 }
 
 /** Last accepted pose of a client and when it was accepted (server clock, ms). */
@@ -98,8 +115,27 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   /** Chat rules (length, rate, slow mode, duplicates). A field so tests can set slow mode. */
   chatGuard: ChatGuard = moderation.chatGuard;
 
+  /** Decides who a join token belongs to. A field so tests can use an in-memory user store. */
+  identity: IdentityService = identity;
+  /** Makes a guest's user row on join. Swapped together with `identity`. */
+  users: Pick<UserService, "ensureUser"> = users;
+  /** Saves the name and look of an accepted join. A field so tests can use an in-memory store. */
+  profiles: Pick<ProfileService, "save"> = profiles;
+  /** Records visits and awards badges. A field so tests can use an in-memory store. */
+  progress: Pick<BadgeService, "recordVisit" | "evaluate"> = badges;
+  /** Says what a player has unlocked. A field so tests can use a test reward list. */
+  unlocks: Pick<UnlockService, "allows"> = unlocks;
+
   /** Stores reports. A field so tests can use an in-memory store instead of the database. */
   reportService: ReportService = reports;
+
+  /** The friend rules. A field so tests can use an in-memory store. */
+  friendService: Pick<FriendService, "request"> = friends;
+  /**
+   * Which accounts are in which hall, app-wide. Swapped together with `friendService`. (Not
+   * `presence`: Colyseus rooms already have one.)
+   */
+  friendPresence: PresenceService = presence;
 
   /** The app-wide candle registry. Swap it with `attachCandles` (tests give a room their own). */
   candleService: CandleService = candles;
@@ -179,41 +215,64 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   /**
-   * Runs before onJoin. The result is read back as `client.auth`. `guestId` is never synced;
-   * `name` is the normalized, validated display name and `avatar` the validated avatar (or the
-   * default when none was sent). The client's raw copies are never used.
+   * Runs before onJoin. The result is read back as `client.auth`. `guestId` is the `User.id` and
+   * is never synced; `name` is the normalized, validated display name and `avatar` the validated
+   * avatar (or the default when none was sent). The client's raw copies are never used.
    */
-  override onAuth(client: Client, options: unknown): AuthData {
+  override async onAuth(client: Client, options: unknown): Promise<AuthData> {
     const parsed = joinOptionsSchema.safeParse(options);
     if (!parsed.success) {
       // Only the avatar is wrong: a code of its own, so the client keeps its token.
       const onlyAvatar = parsed.error.issues.every((issue) => issue.path[0] === "avatar");
-      if (
-        onlyAvatar &&
-        verifyGuestToken(
-          (options as { token?: unknown } | null | undefined)?.token,
-          config.GUEST_TOKEN_SECRET,
-        )
-      ) {
+      if (onlyAvatar) {
+        await this.authenticate(client, (options as { token?: unknown } | null | undefined)?.token);
         console.info(`join refused (invalid avatar) ${client.sessionId}`);
         throw new ServerError(400, INVALID_AVATAR_MESSAGE);
       }
       throw new ServerError(401, INVALID_TOKEN_MESSAGE);
     }
-    const guest = verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET);
-    if (!guest) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    const { userId: guestId, isAccount } = await this.authenticate(client, parsed.data.token);
     // Zod first (done above), then the word filter. A masked name is not a name, so refuse it.
     // Never log the name.
     if (this.filterText(parsed.data.name).flagged) {
       console.info(`join refused (name not allowed) ${client.sessionId}`);
       throw new ServerError(400, NAME_NOT_ALLOWED_MESSAGE);
     }
-    // TODO(phase-6): reject banned users here once the User table (bannedUntil) exists.
+    const avatar = parsed.data.avatar ?? DEFAULT_AVATAR;
+    if (!(await this.unlocks.allows(guestId, "outfitStyle", avatar.outfitStyle))) {
+      console.info(`join refused (locked outfit) ${client.sessionId}`);
+      throw new ServerError(400, INVALID_AVATAR_MESSAGE);
+    }
+    // A guest gets their row on the first join with a database. Not awaited: joining never
+    // depends on it, and whatever refers to the row makes it first anyway.
+    void this.users.ensureUser(guestId).catch((error: unknown) => {
+      console.warn(`user row not made (${error instanceof Error ? error.name : "error"})`);
+    });
     return {
-      guestId: guest.guestId,
+      guestId,
       name: parsed.data.name,
-      avatar: parsed.data.avatar ?? DEFAULT_AVATAR,
+      avatar,
+      isAccount,
     };
+  }
+
+  /** Who is behind a token, or the refusal the client maps to a fixed message. */
+  private async authenticate(
+    client: Client,
+    token: unknown,
+  ): Promise<{ userId: string; isAccount: boolean }> {
+    const result = await this.identity.resolve(token);
+    if (!result.ok) {
+      if (result.reason === "account_unavailable") {
+        throw new ServerError(503, ACCOUNT_UNAVAILABLE_MESSAGE);
+      }
+      throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    }
+    if (result.banned) {
+      console.info(`join refused (banned) ${client.sessionId}`);
+      throw new ServerError(403, BANNED_MESSAGE);
+    }
+    return result;
   }
 
   override async onCreate() {
@@ -229,6 +288,9 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     );
     this.onMessage(MESSAGE.report, (client, payload: unknown) =>
       this.handleReport(client, payload),
+    );
+    this.onMessage(MESSAGE.friendRequest, (client, payload: unknown) =>
+      this.handleFriendRequest(client, payload),
     );
     this.onMessage(MESSAGE.blockList, (client, payload: unknown) =>
       this.handleBlockList(client, payload),
@@ -291,14 +353,15 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       entry.ownerName = candle.ownerName;
       entry.ownerKey = candle.ownerKey;
       entry.intention = candle.publicIntention;
+      entry.styleId = candle.styleId;
       entry.expiresAt = candle.expiresAt;
       this.state.candles.set(candle.slotId, entry);
     }
   }
 
   /**
-   * validate payload → rate limit → player exists → slot known and in range → candle service →
-   * reply to the sender. The owner, name and time are the server's. The state change reaches every
+   * validate payload → rate limit → player exists → slot known and in range → style unlocked →
+   * candle service → reply to the sender. The owner, name and time are the server's. The state change reaches every
    * room through the service's subscription. Never logs the text.
    */
   private async handleLightCandle(client: Client, payload: unknown) {
@@ -319,6 +382,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     if (distanceToInteractable(last.x, last.z, slot) > slot.reach + INTERACT_SERVER_SLACK) {
       return reply("too_far");
     }
+    const { styleId } = parsed.data;
+    if (!(await this.unlocks.allows(auth.guestId, "candleStyle", styleId))) return reply("locked");
 
     const outcome = await this.candleService.light({
       guestId: auth.guestId,
@@ -326,8 +391,15 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       slotId: slot.id,
       intention: parsed.data.intention,
       isPublic: parsed.data.isPublic,
+      styleId,
     });
     reply(outcome.ok ? undefined : outcome.reason);
+    // After the reply: the candle never waits for, or fails with, a badge.
+    if (outcome.ok) {
+      void this.progress.evaluate(auth.guestId).catch((error: unknown) => {
+        console.warn(`badges not updated (${error instanceof Error ? error.name : "error"})`);
+      });
+    }
   }
 
   /**
@@ -516,6 +588,10 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     if (!parsed.success) return;
     if (!this.blockListLimiter.allow(client.sessionId)) return;
     this.blockLists.set(client.sessionId, parsed.data.entries);
+    this.friendPresence.setBlocked(
+      this.presenceKey(client),
+      this.blockLists.blockedKeys(client.sessionId),
+    );
     // The first list after joining also repeats a non-empty hidden set: the join-time send may
     // have come before the client was listening for it.
     const first = !this.listed.has(client.sessionId);
@@ -555,6 +631,34 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     });
     // The client may have left while the write was running.
     reply(outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason });
+  }
+
+  /**
+   * validate payload → resolve both players from server data → friend service (which rate limits)
+   * → reply to the sender only. The client sends a session id; account ids never come from it.
+   */
+  private async handleFriendRequest(client: Client, payload: unknown) {
+    const parsed = friendRequestMessageSchema.safeParse(payload);
+    if (!parsed.success) return;
+    const from = client.auth as AuthData | undefined;
+    if (!from) return;
+    const { targetId } = parsed.data;
+    const to = this.clients.find((other) => other.sessionId === targetId)?.auth as
+      AuthData | undefined;
+    const outcome = await this.friendService.request({
+      from: { userId: from.guestId, isAccount: from.isAccount },
+      to: to ? { userId: to.guestId, isAccount: to.isAccount } : null,
+      blocked: this.blockLists.hiddenFor(client.sessionId).includes(targetId),
+    });
+    const result: FriendRequestResult = outcome.ok
+      ? { ok: true }
+      : { ok: false, reason: outcome.reason };
+    client.send(MESSAGE.friendRequestResult, result);
+  }
+
+  /** Session ids are only unique within a room. */
+  private presenceKey(client: Client): string {
+    return `${this.roomId}:${client.sessionId}`;
   }
 
   /** Sends `hiddenPlayers` to each client whose set differs from what it was last sent. */
@@ -625,13 +729,31 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     player.bodyPreset = auth.avatar.bodyPreset;
     player.outfitColor = auth.avatar.outfitColor;
     player.outfitStyle = auth.avatar.outfitStyle;
-    const spawn = spawnPositionFor(this.state.players.size);
+    // The joiner is not in `players` yet. Walked, seated and reconnecting players all count.
+    const spawn = freeSpawnPosition([...this.state.players.values()]);
     player.x = spawn.x;
     player.y = spawn.y;
     player.z = spawn.z;
     player.anim = "idle";
     this.state.players.set(client.sessionId, player);
+    // Saved from what `onAuth` validated and moderated, never from the raw options. Not awaited:
+    // playing never depends on it. The name is not logged.
+    void this.profiles.save(auth.guestId, auth.name, auth.avatar).catch((error: unknown) => {
+      console.warn(`profile not saved (${error instanceof Error ? error.name : "error"})`);
+    });
+    // A visit is an accepted join; a reconnect does not come through here. Not awaited either.
+    void this.progress.recordVisit(auth.guestId).catch((error: unknown) => {
+      console.warn(`visit not recorded (${error instanceof Error ? error.name : "error"})`);
+    });
     this.blockLists.join(client.sessionId, player.userKey);
+    if (auth.isAccount) {
+      this.friendPresence.enter(this.presenceKey(client), {
+        userId: auth.guestId,
+        userKey: player.userKey,
+        roomId: this.roomId,
+        hall: this.state.hall,
+      });
+    }
     // Someone here may have this guest on their saved list: the new session id must be hidden.
     this.syncHiddenPlayers();
     this.accepted.set(client.sessionId, {
@@ -688,6 +810,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     this.chatReplyLimiter.forget(client.sessionId);
     this.rejectionLogLimiter.forget(client.sessionId);
     this.blockLists.forget(client.sessionId);
+    this.friendPresence.leave(this.presenceKey(client));
     this.blockListLimiter.forget(client.sessionId);
     this.reportLimiter.forget(client.sessionId);
     this.candleLimiter.forget(client.sessionId);

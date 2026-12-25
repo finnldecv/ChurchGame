@@ -1,4 +1,5 @@
 import { Callbacks, type Room } from "@colyseus/sdk";
+import { candleStyleFor } from "@church/shared";
 import { z } from "zod";
 import { useCandleStore, type ClientCandle } from "../stores/candleStore";
 
@@ -11,6 +12,11 @@ const candleSchema = z.object({
   ownerName: z.string(),
   ownerKey: z.string(),
   intention: z.string(),
+  // An unknown style (a newer server) or none (an older one) is drawn as the classic candle.
+  styleId: z
+    .unknown()
+    .optional()
+    .transform((id): string => candleStyleFor(id).id),
   expiresAt: z.number().finite(),
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GUEST_TOKEN_MAX_LENGTH } from "./constants";
+import { AUTH_TOKEN_MAX_LENGTH } from "./constants";
 import { joinOptionsSchema } from "./joinOptions";
 
 describe("joinOptionsSchema", () => {
@@ -11,7 +11,7 @@ describe("joinOptionsSchema", () => {
   it("rejects a missing, empty or oversized token", () => {
     expect(joinOptionsSchema.safeParse({ name: "Guest" }).success).toBe(false);
     expect(joinOptionsSchema.safeParse({ token: "", name: "Guest" }).success).toBe(false);
-    const long = "a".repeat(GUEST_TOKEN_MAX_LENGTH + 1);
+    const long = "a".repeat(AUTH_TOKEN_MAX_LENGTH + 1);
     expect(joinOptionsSchema.safeParse({ token: long, name: "Guest" }).success).toBe(false);
   });
 

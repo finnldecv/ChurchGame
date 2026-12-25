@@ -12,6 +12,8 @@ export class Candle extends Schema {
   @type("string") ownerKey = "";
   /** The public intention (filtered), or "" for a private candle or one with no text. */
   @type("string") intention = "";
+  /** A candle style id from shared/candles.ts (Spec 52). */
+  @type("string") styleId = "classic";
   /** When it goes out: ms since the epoch, UTC. */
   @type("number") expiresAt = 0;
 }

@@ -1,13 +1,14 @@
 import { WORLD_AREAS } from "@church/shared";
+import { naveWindowZs } from "../scenes/churchWalls";
 
 // Where the nave's light shafts and dust are (Spec 36). Pure data and math, no Three.js.
-// The shafts start at the nave windows. Until the Spec 30 model names its window empties, the
-// windows are three per side wall; swap `NAVE_WINDOWS` for the model's empties when they exist.
+// The shafts start at the windows of the nave walls (`scenes/churchWalls.ts`).
 
 const nave = WORLD_AREAS.nave;
 
-export const WINDOW_HEIGHT = 3.4;
-export const WINDOW_WIDTH = 1.4;
+/** The window end of a shaft: the middle of the upper half of a window. */
+export const WINDOW_HEIGHT = 2.8;
+export const WINDOW_WIDTH = 1;
 /** How far in from the wall a shaft reaches the floor. */
 const SHAFT_REACH = 4.5;
 /** Dust lives between the floor and this height. */
@@ -23,7 +24,10 @@ export interface Shaft {
   phase: number;
 }
 
-const WINDOW_ZS = [-24, -35, -46] as const;
+/** Rows that have a window in both side walls, from the north end. */
+const SHARED_ZS = naveWindowZs(-1).filter((z) => naveWindowZs(1).includes(z));
+/** Near the pews first, so a low preset lights the part of the nave people sit in. */
+const WINDOW_ZS = [SHARED_ZS[2]!, SHARED_ZS[1]!, SHARED_ZS[0]!];
 
 /** The nave's stained-glass windows, west and east, in the order the preset counts take them. */
 export const NAVE_SHAFTS: readonly Shaft[] = WINDOW_ZS.flatMap((z, row) =>

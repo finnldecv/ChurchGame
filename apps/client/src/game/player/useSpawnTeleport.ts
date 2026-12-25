@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import type { EcctrlHandle } from "ecctrl";
 import { PLAYER_HEIGHT } from "@church/shared";
+import { notifyTeleportApplied } from "../../net/localPose";
 import { useMoveTargetStore } from "../../stores/moveTargetStore";
 import { usePlayerStore } from "../../stores/playerStore";
 
@@ -43,11 +44,17 @@ export function useSpawnTeleport(ecctrl: RefObject<EcctrlHandle | null>) {
     const { spawn, correction } = usePlayerStore.getState();
     if (spawn !== appliedSpawn.current) {
       appliedSpawn.current = spawn;
-      if (spawn) teleportBody(handle, spawn, 0);
+      if (spawn) {
+        teleportBody(handle, spawn, 0);
+        notifyTeleportApplied();
+      }
     }
     if (correction !== appliedCorrection.current) {
       appliedCorrection.current = correction;
-      if (correction) teleportBody(handle, correction, correction.rotY);
+      if (correction) {
+        teleportBody(handle, correction, correction.rotY);
+        notifyTeleportApplied();
+      }
     }
   });
 }

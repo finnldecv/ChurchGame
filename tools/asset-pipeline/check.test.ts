@@ -50,6 +50,18 @@ const entry = (
   group: "stream" as const,
 });
 
+const avatarReport = (textures: [number, number][], over: Partial<GlbReport> = {}) =>
+  report({
+    textures: textures.map(([width, height]) => ({
+      name: "atlas",
+      mimeType: "image/ktx2",
+      width,
+      height,
+    })),
+    extensionsUsed: ["KHR_draco_mesh_compression", "KHR_texture_basisu"],
+    ...over,
+  });
+
 describe("checkReport (one file against its class)", () => {
   it("passes a file inside its limits", () => {
     expect(checkReport("x.glb", entry("prop"), report())).toEqual([]);
@@ -88,8 +100,39 @@ describe("checkReport (one file against its class)", () => {
   });
 
   it("leaves the avatar's triangles and materials to its contract", () => {
-    const rigged = report({ triangles: 9000, materials: 3 });
+    const rigged = avatarReport([[512, 512]], { triangles: 9000, materials: 3 });
     expect(checkReport("a.glb", entry("avatar", rigged), rigged)).toEqual([]);
+  });
+
+  it.each([
+    [256, 256],
+    [512, 256],
+    [256, 512],
+    [1024, 1024],
+  ])("fails a %ix%i avatar atlas, naming the file and both sizes", (width, height) => {
+    const bad = avatarReport([[width, height]]);
+    expect(checkReport("models/avatar-base.glb", entry("avatar"), bad)).toEqual([
+      {
+        file: "models/avatar-base.glb",
+        message: `texture "atlas" is ${width}x${height}, the avatar atlas must be 512x512`,
+      },
+    ]);
+  });
+
+  it("passes an avatar with no texture: it draws with vertex colors", () => {
+    expect(checkReport("models/avatar-base.glb", entry("avatar"), avatarReport([]))).toEqual([]);
+  });
+
+  it("says the size is unknown when it cannot be read", () => {
+    const bad = avatarReport([[512, 512]]);
+    bad.textures = [{ ...bad.textures[0]!, width: null, height: null }];
+    expect(messages(checkReport("a.glb", entry("avatar"), bad))).toContain(
+      'texture "atlas" is unknown size, the avatar atlas must be 512x512',
+    );
+  });
+
+  it("passes a 512x512 avatar atlas", () => {
+    expect(checkReport("a.glb", entry("avatar"), avatarReport([[512, 512]]))).toEqual([]);
   });
 });
 
@@ -123,6 +166,15 @@ describe("checkAssets (a built set)", () => {
     expect(text).toMatch(/missing animation clip: bow/);
     expect(text).toMatch(/2 materials, exactly 1/);
     expect(text).toContain("avatar-base.");
+  });
+
+  it("reports an avatar with a 256x256 atlas by file", async () => {
+    const set = await buildFixtureSet({
+      "avatar/avatar-base.glb": await makeAvatarGlb({ atlasSize: 256 }),
+    });
+    expect(messages((await run(set)).violations)).toMatch(
+      /avatar-base\.[0-9a-f]{8}\.glb: texture "avatar-atlas" is 256x256, the avatar atlas must be 512x512/,
+    );
   });
 
   it("reports an avatar without the outfit mask attribute", async () => {

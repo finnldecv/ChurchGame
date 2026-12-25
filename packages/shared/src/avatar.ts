@@ -37,6 +37,7 @@ export const OUTFIT_COLORS = [
   { id: "indigo", label: "Indigo", hex: "#4A5E9A" },
   { id: "plum", label: "Plum", hex: "#7D5A8C" },
   { id: "ivory", label: "Ivory", hex: "#EDE3CF" },
+  { id: "black", label: "Black", hex: "#3D3D46" },
 ] as const satisfies readonly OutfitColor[];
 
 export interface OutfitStyle {
@@ -46,12 +47,12 @@ export interface OutfitStyle {
 
 /**
  * Outfit styles: mesh variants of the rigged avatar. Ids are neutral and stable (never reused or
- * renamed); labels are placeholders until the real names are decided (a content decision).
+ * renamed); the labels are the user's (Spec 48).
  */
 export const OUTFIT_STYLES = [
-  { id: "outfit-1", label: "Style 1" },
-  { id: "outfit-2", label: "Style 2" },
-  { id: "outfit-3", label: "Style 3" },
+  { id: "outfit-1", label: "Priest" },
+  { id: "outfit-2", label: "Nun" },
+  { id: "outfit-3", label: "Everyday" },
 ] as const satisfies readonly OutfitStyle[];
 
 export type BodyPresetId = (typeof BODY_PRESETS)[number]["id"];

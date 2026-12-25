@@ -5,6 +5,8 @@ import {
   CANDLE_LIFETIME_HOURS,
   CANDLE_LIFETIME_MS,
   CANDLE_SLOT_IDS,
+  CANDLE_STYLES,
+  candleStyleFor,
   candleSlotNumber,
   isCandleSlotId,
   lightCandleSchema,
@@ -20,12 +22,18 @@ describe("lightCandleSchema", () => {
       slotId: SLOT,
       intention: "",
       isPublic: false,
+      styleId: "classic",
     });
   });
 
   it("keeps a public flag with text", () => {
     const parsed = lightCandleSchema.parse({ slotId: SLOT, intention: "For Mum", isPublic: true });
-    expect(parsed).toEqual({ slotId: SLOT, intention: "For Mum", isPublic: true });
+    expect(parsed).toEqual({
+      slotId: SLOT,
+      intention: "For Mum",
+      isPublic: true,
+      styleId: "classic",
+    });
   });
 
   it("treats a public flag with no text (or only spaces) as private", () => {
@@ -34,7 +42,14 @@ describe("lightCandleSchema", () => {
       slotId: SLOT,
       intention: "",
       isPublic: false,
+      styleId: "classic",
     });
+  });
+
+  it("accepts a known style only", () => {
+    expect(lightCandleSchema.parse({ slotId: SLOT, styleId: "classic" }).styleId).toBe("classic");
+    expect(lightCandleSchema.safeParse({ slotId: SLOT, styleId: "golden" }).success).toBe(false);
+    expect(lightCandleSchema.safeParse({ slotId: SLOT, styleId: 1 }).success).toBe(false);
   });
 
   it("trims and collapses whitespace", () => {
@@ -63,6 +78,14 @@ describe("lightCandleSchema", () => {
     expect(lightCandleSchema.safeParse({ slotId: "" }).success).toBe(false);
     expect(lightCandleSchema.safeParse({ slotId: "s".repeat(65) }).success).toBe(false);
     expect(lightCandleSchema.safeParse(null).success).toBe(false);
+  });
+});
+
+describe("candle styles", () => {
+  it("has the classic candle only, and reads an unknown id as classic", () => {
+    expect(CANDLE_STYLES.map((style) => style.id)).toEqual(["classic"]);
+    expect(candleStyleFor("from-a-later-version").id).toBe("classic");
+    expect(candleStyleFor(undefined).id).toBe("classic");
   });
 });
 

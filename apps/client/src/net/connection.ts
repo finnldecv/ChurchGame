@@ -2,7 +2,6 @@ import { Client, type Room } from "@colyseus/sdk";
 import {
   DEFAULT_AVATAR,
   INVALID_AVATAR_MESSAGE,
-  INVALID_TOKEN_MESSAGE,
   MESSAGE,
   ROOM_NAME,
   chatMessageSchema,
@@ -11,6 +10,7 @@ import {
   hiddenPlayersSchema,
   reportResultSchema,
   displayNameSchema,
+  friendRequestResultSchema,
   positionCorrectionSchema,
   sitRejectedSchema,
   type Avatar,
@@ -21,21 +21,28 @@ import { useBlockListStore } from "../stores/blockListStore";
 import { useCandleStore } from "../stores/candleStore";
 import { useChatStore } from "../stores/chatStore";
 import { useConnectionStore } from "../stores/connectionStore";
+import { useFriendStore } from "../stores/friendStore";
 import { useHiddenPlayersStore } from "../stores/hiddenPlayersStore";
 import { usePlayerStore } from "../stores/playerStore";
 import { showToast } from "../stores/toastStore";
 import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { useReportStore } from "../stores/reportStore";
 import { requestGuestToken } from "./api";
+import { joinWithIdentity } from "./authJoin";
+import { authSession } from "./authSession";
 import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setCandleSend } from "./candleSender";
 import { startCandleMirror, stopCandleMirror } from "./candles";
 import { ensureTodaysVerse } from "./verseApi";
 import { setChatSend } from "./chatSender";
 import { setEmoteSend } from "./emoteSender";
+import { setFriendRequestSend } from "./friendSender";
+import { refreshFriends, requestFriendHall } from "./friendsApi";
+import { switchHall } from "./hallSwitch";
 import { startOwnEmote } from "./ownEmote";
 import { startOwnSeat } from "./ownSeat";
 import { SIT_REJECTED_MESSAGES } from "../settings/interactionLabels";
+import { friendRequestText } from "../settings/friendText";
 import { joinErrorMessage } from "./joinError";
 import { netConfig } from "./config";
 import { clearSavedAvatar, saveAvatar } from "./avatarChoice";
@@ -81,23 +88,22 @@ async function ensureToken(): Promise<string> {
   return token;
 }
 
-function isInvalidToken(error: unknown): boolean {
-  return error instanceof Error && error.message === INVALID_TOKEN_MESSAGE;
-}
-
-async function joinWithToken(name: string, avatar: Avatar): Promise<Room> {
-  const options: JoinOptions = { token: await ensureToken(), name, avatar };
-  try {
-    return await client.joinOrCreate(ROOM_NAME, options);
-  } catch (error) {
-    if (!isInvalidToken(error)) throw error;
-    // The stored token is old or tampered with: replace it and try once more.
-    clearToken();
-    return client.joinOrCreate(ROOM_NAME, {
-      ...options,
-      token: await ensureToken(),
-    } satisfies JoinOptions);
-  }
+/** `roomId` names a friend's room; without it the server picks a hall with space. */
+function joinWithToken(name: string, avatar: Avatar, roomId?: string): Promise<Room> {
+  return joinWithIdentity(
+    (token) => {
+      const options = { token, name, avatar } satisfies JoinOptions;
+      return roomId === undefined
+        ? client.joinOrCreate(ROOM_NAME, options)
+        : client.joinById(roomId, options);
+    },
+    {
+      accountToken: authSession.freshAccountToken,
+      guestToken: ensureToken,
+      dropGuestToken: clearToken,
+      link: authSession.relink,
+    },
+  );
 }
 
 /** Resolves with our own server-held pose, waiting for the first state if needed. */
@@ -170,8 +176,8 @@ async function restoreAfterReconnect(active: Room, sender: MovementSender): Prom
   stopOwnEmote = startOwnEmote(active);
   stopOwnSeat?.();
   stopOwnSeat = startOwnSeat(active);
-  // The server's last accepted pose is the truth: go back to it, hold sends until we arrive.
-  sender.expectPose(pose, false);
+  // The server's last accepted pose is the truth: go back to it, hold sends until the body is moved.
+  sender.expectPose(false);
   usePlayerStore.getState().setCorrection({ ...pose });
   useConnectionStore
     .getState()
@@ -194,7 +200,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   // `sit` pauses our pose sends first: a `move` still in flight must not reach the server after the
   // seat was granted (it would stand us up). The seat's `positionCorrection` ends the pause; a
   // refusal does it in the `sitRejected` handler below. `stand` needs no pause: the exit correction
-  // holds sends until the body arrives.
+  // holds sends until the body is moved.
   setSeatSend({
     sit: (furnitureId) => {
       pauseLocalSends();
@@ -218,6 +224,14 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   active.onMessage(MESSAGE.candleResult, (payload: unknown) => {
     const result = candleResultSchema.safeParse(payload);
     if (result.success) useCandleStore.getState().receive(result.data);
+  });
+  setFriendRequestSend((targetId) => active.send(MESSAGE.friendRequest, { targetId }));
+  active.onMessage(MESSAGE.friendRequestResult, (payload: unknown) => {
+    const result = friendRequestResultSchema.safeParse(payload);
+    if (!result.success) return;
+    showToast(friendRequestText(result.data));
+    // Asking someone who had asked us accepts theirs: the count may have changed.
+    if (result.data.ok) void refreshFriends();
   });
   setReportSend((targetId, reason) => active.send(MESSAGE.report, { targetId, reason }));
   active.onMessage(MESSAGE.reportResult, (payload: unknown) => {
@@ -247,7 +261,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     const correction = positionCorrectionSchema.safeParse(payload);
     if (!correction.success) return;
     // Hold our own sends until the body is back, then carry on from there.
-    sender.expectPose(correction.data, false);
+    sender.expectPose(false);
     usePlayerStore.getState().setCorrection({ ...correction.data });
   });
   active.onDrop(() => {
@@ -260,6 +274,8 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     if (room === active) void restoreAfterReconnect(active, sender);
   });
   active.onLeave(() => {
+    // Another room has taken over (a hall switch): nothing of ours is this one's to clear.
+    if (room !== undefined && room !== active) return;
     clearReconnectToken();
     // Still the current room: nobody asked to leave, so the connection is lost for good.
     const unexpected = room === active;
@@ -274,6 +290,7 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
     stopOwnSeat = undefined;
     setBlockListSend(undefined);
     setReportSend(undefined);
+    setFriendRequestSend(undefined);
     setCandleSend(undefined);
     useReportStore.getState().close();
     stopRemotePlayers();
@@ -300,13 +317,15 @@ function attach(active: Room, spawn: OwnPose, teleport: boolean): void {
   // Spawn first, then connected: Player teleports before input is enabled.
   usePlayerStore.getState().setCorrection(null);
   usePlayerStore.getState().setSpawn({ x: spawn.x, y: spawn.y, z: spawn.z });
-  // Sends start once the body has reached the spawn point.
-  sender.expectPose(spawn, teleport);
+  // Sends start once the body has been moved to the spawn point.
+  sender.expectPose(teleport);
   setActiveSender(sender);
   startRemotePlayers(active);
   startCandleMirror(active);
   // Always sent, even when empty: the reply tells us who has blocked us.
   sendBlockList(savedList());
+  // So the Friends button can show waiting requests. A guest asks nothing.
+  void refreshFriends();
   useConnectionStore
     .getState()
     .setConnected(active.roomId, active.sessionId, readHall(active.state));
@@ -355,6 +374,52 @@ export function joinChurch(name: string, avatar: Avatar): Promise<void> {
   if (joining) return joining;
   if (room) return Promise.resolve();
   joining = join(name, avatar).finally(() => {
+    joining = undefined;
+  });
+  return joining;
+}
+
+/** Moves from the current room to `joined`, which is ready, and leaves the old one. */
+function adopt(from: Room, joined: Room, spawn: OwnPose): void {
+  // The mirrors and handlers of the old room go first, so nothing late from it reaches a store.
+  stopOwnEmote?.();
+  stopOwnEmote = undefined;
+  stopOwnSeat?.();
+  stopOwnSeat = undefined;
+  stopRemotePlayers();
+  stopCandleMirror();
+  from.removeAllListeners();
+  attach(joined, spawn, true);
+  void from.leave().catch(() => undefined);
+}
+
+async function moveToFriend(from: Room, friendshipId: string): Promise<void> {
+  const { displayName, avatar } = usePlayerStore.getState();
+  const failure = await switchHall({
+    requestHall: () => requestFriendHall(friendshipId),
+    currentRoomId: from.roomId,
+    join: async (roomId) => {
+      const joined = await joinWithToken(displayName, avatar, roomId);
+      try {
+        const spawn = await waitForOwnPose(joined);
+        // The connection we were leaving was lost meanwhile: that already shows "Rejoin".
+        if (room !== from) throw new Error("left during the switch");
+        return { joined, spawn };
+      } catch (error) {
+        abandon(joined);
+        throw error;
+      }
+    },
+    adopt: ({ joined, spawn }) => adopt(from, joined, spawn),
+  });
+  if (failure) showToast(failure);
+}
+
+/** Goes to the hall an accepted friend is in (Spec 53). Where that is, the server says. */
+export function joinFriendHall(friendshipId: string): Promise<void> {
+  if (joining) return joining;
+  if (!room) return Promise.resolve();
+  joining = moveToFriend(room, friendshipId).finally(() => {
     joining = undefined;
   });
   return joining;
@@ -411,6 +476,7 @@ export async function leaveChurch(): Promise<void> {
   stopOwnSeat = undefined;
   setBlockListSend(undefined);
   setReportSend(undefined);
+  setFriendRequestSend(undefined);
   setCandleSend(undefined);
   useReportStore.getState().close();
   stopRemotePlayers();
@@ -430,4 +496,15 @@ if (typeof window !== "undefined") {
     clearReconnectToken();
     void room.leave().catch(() => undefined);
   });
+}
+
+/**
+ * Signs out (Spec 49): leaves the hall, forgets the guest token and ends the session. The next
+ * join is a new guest. For shared computers.
+ */
+export async function signOutAccount(): Promise<void> {
+  await leaveChurch();
+  clearToken();
+  useFriendStore.getState().reset();
+  await authSession.signOut();
 }

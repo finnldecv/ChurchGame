@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CANDLE_SLOT_IDS } from "@church/shared";
 import { closeTestDb, openTestDb, testDbEnabled, type TestDbScope } from "./testDb";
 
-// Runs only when DATABASE_URL is set (always in CI). It needs the migrations applied.
+// Runs only when TEST_DATABASE_URL is set (always in CI). It needs the migrations applied.
 describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
   let scope: TestDbScope;
 
@@ -21,6 +21,7 @@ describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
     expect(store.available()).toBe(true);
     const now = Date.UTC(2026, 11, 18, 12, 0, 0);
     const slotId = CANDLE_SLOT_IDS[0]!;
+    await scope.users("live", "old");
     const live = {
       id: crypto.randomUUID(),
       ownerGuestId: scope.id("live"),
@@ -28,6 +29,7 @@ describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
       slotId,
       intention: "for peace",
       isPublic: true,
+      styleId: "classic",
       litAt: now - 1000,
       expiresAt: now + 60_000,
     };
@@ -47,6 +49,20 @@ describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
       row.ownerGuestId.startsWith(scope.prefix),
     );
     expect(mine).toEqual([live]);
+
+    // A row written without a style (before Spec 52) reads as classic.
+    const before = { ...live, id: crypto.randomUUID(), slotId: CANDLE_SLOT_IDS[1]! };
+    await scope.db.candle.create({
+      data: {
+        ...before,
+        styleId: undefined, // the column's default
+        litAt: new Date(before.litAt),
+        expiresAt: new Date(before.expiresAt),
+      },
+    });
+    const loaded = (await store.loadActive(now)).find((row) => row.id === before.id);
+    expect(loaded?.styleId).toBe("classic");
+    await scope.db.candle.delete({ where: { id: before.id } });
 
     // The expired row stays in the table.
     const rows = await scope.db.candle.findMany({

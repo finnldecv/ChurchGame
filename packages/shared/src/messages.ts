@@ -7,8 +7,9 @@ import { REPORT_FAILURES, reportReasonSchema } from "./report";
 
 /**
  * Message names. Client → server: `move`, `chat`, `emote`, `blockList`, `report`, `sit`, `stand`,
- * `lightCandle`. Server → client: `positionCorrection`, `chatMessage`, `chatRejected`,
- * `hiddenPlayers`, `reportResult`, `sitRejected`, `candleResult`.
+ * `lightCandle`, `friendRequest`. Server → client: `positionCorrection`, `chatMessage`, `chatRejected`,
+ * `hiddenPlayers`, `reportResult`, `sitRejected`, `candleResult`,
+ * `friendRequestResult`. The friend payloads are in `friends.ts`.
  */
 export const MESSAGE = {
   move: "move",
@@ -26,6 +27,8 @@ export const MESSAGE = {
   sitRejected: "sitRejected",
   lightCandle: "lightCandle",
   candleResult: "candleResult",
+  friendRequest: "friendRequest",
+  friendRequestResult: "friendRequestResult",
 } as const;
 
 export type MessageName = (typeof MESSAGE)[keyof typeof MESSAGE];

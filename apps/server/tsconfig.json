@@ -6,5 +6,5 @@
     "useDefineForClassFields": false,
     "types": ["node"]
   },
-  "include": ["src", "prisma/seed.ts", "tsup.config.ts"]
+  "include": ["src", "prisma/seed.ts", "tsup.config.ts", "vitest.config.ts"]
 }

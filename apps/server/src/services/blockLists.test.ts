@@ -81,3 +81,17 @@ describe("createBlockLists", () => {
     expect(lists.hiddenFor("zzz")).toEqual([]);
   });
 });
+
+describe("blockedKeys", () => {
+  it("gives the blocked keys only, not the muted ones", () => {
+    const lists = createBlockLists();
+    lists.join("a", "key-aaaaaaaaaaaaaaaaaa");
+    const blocked = "key-bbbbbbbbbbbbbbbbbb";
+    lists.set("a", [
+      { key: blocked, mode: "block" },
+      { key: "key-cccccccccccccccccc", mode: "mute" },
+    ]);
+    expect([...lists.blockedKeys("a")]).toEqual([blocked]);
+    expect(lists.blockedKeys("nobody").size).toBe(0);
+  });
+});

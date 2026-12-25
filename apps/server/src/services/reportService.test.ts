@@ -8,7 +8,15 @@ const T0 = 1_000_000_000;
 function setup() {
   const store = createMemoryReportStore();
   let now = T0;
-  const service = createReportService({ store, now: () => now });
+  const users = { ensured: [] as string[], down: false };
+  const service = createReportService({
+    store,
+    ensureUser: async (guestId) => {
+      if (users.down) throw new Error("down");
+      users.ensured.push(guestId);
+    },
+    now: () => now,
+  });
   const history = createChatHistory(50);
   const advance = (ms: number) => {
     now += ms;
@@ -22,7 +30,7 @@ function setup() {
     history,
     ...over,
   });
-  return { store, service, history, advance, base, now: () => now };
+  return { store, users, service, history, advance, base, now: () => now };
 }
 
 describe("reportService", () => {
@@ -143,5 +151,24 @@ describe("reportService", () => {
     store.failWrites = false;
     expect((await service.report(base())).ok).toBe(true);
     expect(store.records).toHaveLength(1);
+  });
+});
+
+describe("users", () => {
+  it("makes a user row for the reporter and the target before writing", async () => {
+    const { users, service, base } = setup();
+    expect(await service.report(base())).toEqual({ ok: true });
+    expect(users.ensured).toEqual(["g-ann", base().target!.guestId]);
+  });
+
+  it("is unavailable, writes nothing and does not count, when the rows cannot be made", async () => {
+    const { store, users, service, base } = setup();
+    users.down = true;
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await service.report(base())).toEqual({ ok: false, reason: "unavailable" });
+    expect(store.records).toHaveLength(0);
+    users.down = false;
+    expect(await service.report(base())).toEqual({ ok: true });
+    error.mockRestore();
   });
 });

@@ -40,6 +40,14 @@ export const GUEST_TOKEN_REQUESTS_PER_MINUTE = 10;
 /** Upper bound on a token string, so join options stay small. */
 export const GUEST_TOKEN_MAX_LENGTH = 512;
 
+// Accounts (Spec 49).
+/** Longest token accepted on join and in the bearer header: a session token is longer than 512. */
+export const AUTH_TOKEN_MAX_LENGTH = 4096;
+export const ACCOUNT_LINKS_PER_MINUTE_PER_IP = 10;
+
+/** `GET /api/profile` reads per minute from one IP (Spec 50). */
+export const PROFILE_READS_PER_MINUTE_PER_IP = 60;
+
 // Presence and reconnect (Spec 14).
 
 /**
@@ -129,3 +137,12 @@ export const SIT_RATE_LIMIT_BURST = 3;
 export const AUDIO_STORAGE_KEY = "church.audio";
 /** Distance in m beyond which a lit candle is silent. The crackle fades from 1 to 0 over it. */
 export const CANDLE_CRACKLE_RADIUS = 8;
+
+/** Friends (Spec 53). */
+export const FRIENDS_MAX = 100;
+/** Requests one player may have waiting for an answer. */
+export const FRIEND_PENDING_SENT_MAX = 20;
+export const FRIEND_REQUEST_LIMIT_COUNT = 3;
+export const FRIEND_REQUEST_LIMIT_WINDOW_SECONDS = 600;
+export const FRIEND_READS_PER_MINUTE_PER_IP = 60;
+export const FRIEND_WRITES_PER_MINUTE_PER_IP = 30;

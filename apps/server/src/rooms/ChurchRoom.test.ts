@@ -7,6 +7,7 @@ import {
   MAX_PLAYERS_PER_ROOM,
   MESSAGE,
   NAME_NOT_ALLOWED_MESSAGE,
+  PLAYER_RADIUS,
   MOVE_MESSAGES_PER_SECOND_LIMIT,
   ROOM_NAME,
   WORLD_AREAS,
@@ -133,7 +134,7 @@ describe("ChurchRoom", () => {
       });
     });
 
-    it("uses spawnPositionFor with the current player count", async () => {
+    it("gives each joiner the first free spawn slot", async () => {
       const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
       const a = await colyseus.connectTo(room, validOptions("Ann"));
       const b = await colyseus.connectTo(room, validOptions("Bob"));
@@ -141,6 +142,19 @@ describe("ChurchRoom", () => {
       const pb = room.state.players.get(b.sessionId)!;
       expect({ x: pa.x, y: pa.y, z: pa.z }).toEqual(spawnPositionFor(0));
       expect({ x: pb.x, y: pb.y, z: pb.z }).toEqual(spawnPositionFor(1));
+    });
+
+    it("does not spawn a joiner inside a player left behind by someone leaving", async () => {
+      const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+      const a = await colyseus.connectTo(room, validOptions("Ann"));
+      const b = await colyseus.connectTo(room, validOptions("Bob"));
+      await a.leave();
+      await vi.waitFor(() => expect(room.state.players.size).toBe(1));
+
+      const c = await colyseus.connectTo(room, validOptions("Cat"));
+      const pb = room.state.players.get(b.sessionId)!;
+      const pc = room.state.players.get(c.sessionId)!;
+      expect(Math.hypot(pc.x - pb.x, pc.z - pb.z)).toBeGreaterThanOrEqual(2 * PLAYER_RADIUS);
     });
   });
 
@@ -262,6 +276,7 @@ describe("ChurchRoom", () => {
         guestId: expect.any(String),
         name: "Guest",
         avatar: DEFAULT_AVATAR,
+        isAccount: false,
       });
       const player = room.state.players.get(client.sessionId)!;
       expect(JSON.stringify(player.toJSON())).not.toContain(serverClient!.auth.guestId);

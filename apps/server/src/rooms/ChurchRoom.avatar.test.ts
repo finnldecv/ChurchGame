@@ -8,9 +8,13 @@ import {
   INVALID_TOKEN_MESSAGE,
   MESSAGE,
   ROOM_NAME,
+  type Unlock,
 } from "@church/shared";
 import { config } from "../config";
 import { issueGuestToken } from "../services/guestToken";
+import { createMemoryProfileStore } from "../services/profileStore";
+import { createMemoryProgressStore } from "../services/progressStore";
+import { createUnlockService } from "../services/unlockService";
 import { ChurchRoom } from "./ChurchRoom";
 
 // Own port: the other room tests use 2570 to 2575 (and the emote ones above).
@@ -34,6 +38,49 @@ describe("ChurchRoom avatars", () => {
 
   afterAll(async () => {
     await colyseus.shutdown();
+  });
+
+  // A test list: the shipped one is empty.
+  const LOCKED_STYLE: readonly Unlock[] = [
+    { itemId: "outfit-3", kind: "outfitStyle", badgeId: "streak-7" },
+  ];
+  const locked = { bodyPreset: "man", outfitColor: "gold", outfitStyle: "outfit-3" };
+
+  async function lockedRoom() {
+    const room = await colyseus.createRoom<ChurchRoom>(ROOM_NAME);
+    room.autoDispose = false;
+    const progress = createMemoryProgressStore();
+    room.unlocks = createUnlockService({
+      progress,
+      profiles: createMemoryProfileStore(),
+      unlocks: LOCKED_STYLE,
+    });
+    const { token, guestId } = issueGuestToken(config.GUEST_TOKEN_SECRET);
+    const join = (avatar?: unknown) =>
+      colyseus.connectTo(room, { token, name: "Ann", ...(avatar ? { avatar } : {}) });
+    return { room, progress, guestId, join };
+  }
+
+  it("refuses a locked outfit style as an unusable avatar, with no Player", async () => {
+    const { room, join } = await lockedRoom();
+    await expect(join(locked)).rejects.toThrow(INVALID_AVATAR_MESSAGE);
+    expect(room.state.players.size).toBe(0);
+  });
+
+  it("accepts it once the badge is earned", async () => {
+    const { room, progress, guestId, join } = await lockedRoom();
+    await progress.addBadges(guestId, ["streak-7"], 0);
+    const client = await join(locked);
+    expect(room.state.players.get(client.sessionId)!.outfitStyle).toBe("outfit-3");
+  });
+
+  it("with the database down refuses the locked style but not a free one", async () => {
+    const { room, progress, guestId, join } = await lockedRoom();
+    await progress.addBadges(guestId, ["streak-7"], 0);
+    progress.offline = true;
+    await expect(join(locked)).rejects.toThrow(INVALID_AVATAR_MESSAGE);
+    await join();
+    expect(room.state.players.size).toBe(1);
   });
 
   it("uses the default avatar when none is sent", async () => {

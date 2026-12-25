@@ -16,6 +16,8 @@ export interface BlockLists {
   /** The client sent its whole list. Bad entries, its own key and the excess are dropped. */
   set(sessionId: string, raw: readonly unknown[]): void;
   forget(sessionId: string): void;
+  /** The user keys that session blocks (not those it only mutes). */
+  blockedKeys(sessionId: string): ReadonlySet<string>;
   /** Chat from `senderId` may go to `recipientId`. Unknown ids are treated as not blocked. */
   canReceiveChat(recipientId: string, senderId: string): boolean;
   /** Session ids with a block in either direction to `sessionId`, sorted. */
@@ -39,6 +41,10 @@ export function createBlockLists(): BlockLists {
     },
     forget(sessionId) {
       entries.delete(sessionId);
+    },
+    blockedKeys(sessionId) {
+      const list = entries.get(sessionId)?.list ?? new Map();
+      return new Set([...list].filter(([, mode]) => mode === "block").map(([key]) => key));
     },
     canReceiveChat(recipientId, senderId) {
       const recipient = entries.get(recipientId);

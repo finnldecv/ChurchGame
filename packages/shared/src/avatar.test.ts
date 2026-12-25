@@ -20,13 +20,15 @@ describe("avatar data", () => {
     expect(new Set(OUTFIT_STYLES.map((s) => s.id)).size).toBe(OUTFIT_STYLES.length);
   });
 
-  it("has three neutral outfit styles with labels", () => {
+  it("has three outfit styles with neutral ids and labels", () => {
     expect(OUTFIT_STYLES.map((s) => s.id)).toEqual(["outfit-1", "outfit-2", "outfit-3"]);
     for (const style of OUTFIT_STYLES) expect(style.label.length).toBeGreaterThan(0);
   });
 
-  it("has 8 colors with valid hex values and labels", () => {
-    expect(OUTFIT_COLORS).toHaveLength(8);
+  it("has 9 colors with valid hex values and labels, black last", () => {
+    expect(OUTFIT_COLORS).toHaveLength(9);
+    // Last: the palette is indexed by position, so the earlier ones must not move.
+    expect(OUTFIT_COLORS.at(-1)?.id).toBe("black");
     for (const color of OUTFIT_COLORS) {
       expect(color.hex).toMatch(/^#[0-9A-F]{6}$/);
       expect(color.label.length).toBeGreaterThan(0);

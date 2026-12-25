@@ -9,6 +9,7 @@ export const CANDLE_FAILURE_MESSAGES: Record<CandleFailure, string> = {
   unknown_slot: "That candle spot isn't available.",
   rate_limited: "Please wait a moment before lighting another candle.",
   unavailable: "Candles can't be lit right now. Please try again later.",
+  locked: "You haven't unlocked that candle yet.",
 };
 
 export const CANDLE_PRIVATE_NOTE = "Private: other players can't see it.";

@@ -5,6 +5,7 @@ import { Chapel } from "./areas/Chapel";
 import { Courtyard } from "./areas/Courtyard";
 import { Garden } from "./areas/Garden";
 import { Nave } from "./areas/Nave";
+import { ChurchRoof } from "./ChurchRoof";
 import { Decor } from "./Decor";
 import { GroundCollider } from "./GroundCollider";
 
@@ -23,6 +24,7 @@ export function Church() {
       <Courtyard />
       <Nave />
       <Chapel />
+      <ChurchRoof />
       <Garden />
       <Decor />
     </>

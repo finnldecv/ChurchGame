@@ -94,3 +94,26 @@ export function spawnPositionFor(index: number): { x: number; y: number; z: numb
   const slot = SPAWN_SLOTS[i]!;
   return { x: slot.x, y: SPAWN_POINT.y, z: slot.z };
 }
+
+/**
+ * The first spawn slot with nobody closer than two body radii (planar), so a joiner does not
+ * appear inside another player. When every slot is taken, the one whose nearest player is
+ * farthest away, so a join never fails because of spawning.
+ */
+export function freeSpawnPosition(occupied: readonly { x: number; z: number }[]): {
+  x: number;
+  y: number;
+  z: number;
+} {
+  let best = 0;
+  let bestGap = -1;
+  for (const [index, slot] of SPAWN_SLOTS.entries()) {
+    const gap = Math.min(...occupied.map((p) => Math.hypot(p.x - slot.x, p.z - slot.z)));
+    if (gap >= 2 * PLAYER_RADIUS) return spawnPositionFor(index);
+    if (gap > bestGap) {
+      best = index;
+      bestGap = gap;
+    }
+  }
+  return spawnPositionFor(best);
+}

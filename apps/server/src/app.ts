@@ -1,11 +1,19 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { API_ERROR_CODE, HEALTH_PATH } from "@church/shared";
+import { createAccountRouter } from "./api/account";
+import { createFriendsRouter } from "./api/friends";
 import { createGuestRouter } from "./api/guest";
 import { createPrayerWallRouter } from "./api/prayerWall";
+import { createProfileRouter } from "./api/profile";
 import { createVerseRouter } from "./api/verse";
 import { config } from "./config";
+import { friends } from "./services/friends";
 import { prayerWall } from "./services/prayerWall";
+import { profiles } from "./services/profiles";
+import { badges } from "./services/badges";
+import { unlocks } from "./services/unlocks";
+import { identity, users, verifyAccountToken } from "./services/users";
 import { verses } from "./services/verses";
 
 export function createApp() {
@@ -18,8 +26,11 @@ export function createApp() {
   });
 
   app.use(createGuestRouter({ secret: config.GUEST_TOKEN_SECRET }));
-  app.use(createPrayerWallRouter({ secret: config.GUEST_TOKEN_SECRET, service: prayerWall }));
+  app.use(createAccountRouter({ secret: config.GUEST_TOKEN_SECRET, users, verifyAccountToken }));
+  app.use(createPrayerWallRouter({ identity, service: prayerWall }));
   app.use(createVerseRouter({ service: verses }));
+  app.use(createProfileRouter({ identity, service: profiles, progress: badges, unlocks }));
+  app.use(createFriendsRouter({ identity, service: friends }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });

@@ -43,7 +43,7 @@ describe("ChurchRoom report", () => {
     room.filterText = createTextFilter({ words: ["blorp"], substrings: [] });
     room.chatGuard = createChatGuard({ slowModeSeconds: () => 0 });
     const store = createMemoryReportStore();
-    room.reportService = createReportService({ store });
+    room.reportService = createReportService({ store, ensureUser: async () => {} });
     const ids = { ann: guest("Ann"), bob: guest("Bob"), cy: guest("Cy") };
     const a = await colyseus.connectTo(room, ids.ann.options);
     const b = await colyseus.connectTo(room, ids.bob.options);

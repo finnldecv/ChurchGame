@@ -80,6 +80,12 @@ export const WALL_COLORS = {
   low: PALETTE.stoneLow,
 } as const;
 
+/** The pitched roofs and their gable ends (Spec 47). */
+export const ROOF_COLORS = {
+  slope: PALETTE.woodWarm,
+  gable: PALETTE.stoneWarmWhite,
+} as const;
+
 /** Furniture grey-box colors (Spec 22). The front face of a board differs from its back. */
 export const FURNITURE_COLORS = {
   wood: PALETTE.woodWarm,

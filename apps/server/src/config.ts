@@ -23,6 +23,11 @@ const envSchema = z
         .regex(/^postgres(ql)?:\/\//, "must be a postgresql:// URL")
         .optional(),
     ),
+    // Clerk secret key (Spec 49). Without it, accounts are off and everyone plays as a guest.
+    CLERK_SECRET_KEY: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().startsWith("sk_", "must be a Clerk secret key").optional(),
+    ),
     // Languages whose word lists the moderation filter loads. Each needs a `<code>.txt` file.
     MODERATION_LANGUAGES: z
       .string()

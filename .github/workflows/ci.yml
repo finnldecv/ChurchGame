@@ -24,6 +24,8 @@ jobs:
     env:
       # A throwaway database in the service container above. Not a secret.
       DATABASE_URL: postgresql://church:church_ci_password@127.0.0.1:5432/church
+      # Tests see only this one (Spec 56). The same throwaway database.
+      TEST_DATABASE_URL: postgresql://church:church_ci_password@127.0.0.1:5432/church
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

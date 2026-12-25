@@ -7,6 +7,7 @@ const candle = (slotId: string, id = "c1", intention = ""): ClientCandle => ({
   ownerName: "Ann",
   ownerKey: "key-ann",
   intention,
+  styleId: "classic",
   expiresAt: 1,
 });
 

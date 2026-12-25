@@ -1,9 +1,19 @@
-import { CANDLE_INTENTION_MAX_LENGTH, candleSlotNumber, type CandleFailure } from "@church/shared";
+import {
+  CANDLE_INTENTION_MAX_LENGTH,
+  CANDLE_STYLES,
+  DEFAULT_CANDLE_STYLE,
+  candleSlotNumber,
+  type CandleFailure,
+  type LightCandleMessage,
+} from "@church/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { sendLightCandle } from "../../net/candleSender";
+import { refreshProfile } from "../../net/profileApi";
 import { CANDLE_REPLY_TIMEOUT_MS, useCandleStore } from "../../stores/candleStore";
+import { useProfileStore } from "../../stores/profileStore";
 import { Button } from "../components/Button";
 import { Modal } from "../components/Modal";
+import { RadioCard, RadioGroup } from "../components/RadioGroup";
 import {
   CANDLE_COUNTER_FROM,
   CANDLE_FAILURE_MESSAGES,
@@ -11,6 +21,7 @@ import {
   CANDLE_PUBLIC_NOTE,
   candleSlotLabel,
 } from "./candleText";
+import { hasRewards, unlockChoices } from "./unlockChoices";
 
 /**
  * Light a candle: an optional intention, private unless the player ticks the box. Opened from the
@@ -53,6 +64,9 @@ function CandleForm({ slotId }: { slotId: string }) {
   const result = useCandleStore((state) => state.result);
   const [intention, setIntention] = useState("");
   const [isPublic, setIsPublic] = useState(false);
+  const [styleId, setStyleId] = useState<string>(DEFAULT_CANDLE_STYLE);
+  const unlockedItems = useProfileStore((state) => state.profile?.unlockedItems);
+  const styles = unlockChoices("candleStyle", CANDLE_STYLES, unlockedItems ?? []);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const fieldId = useId();
   const noteId = useId();
@@ -60,11 +74,21 @@ function CandleForm({ slotId }: { slotId: string }) {
   // Focus goes to the intention field when the modal opens.
   useEffect(() => fieldRef.current?.focus(), []);
 
+  // What is unlocked matters only once there is a candle to earn.
+  useEffect(() => {
+    if (hasRewards("candleStyle")) void refreshProfile();
+  }, []);
+
   function submit() {
     if (pending) return;
     const store = useCandleStore.getState();
     store.setPending(true);
-    const sent = sendLightCandle({ slotId, intention, isPublic });
+    const sent = sendLightCandle({
+      slotId,
+      intention,
+      isPublic,
+      styleId: styleId as LightCandleMessage["styleId"],
+    });
     if (!sent) store.fail();
   }
 
@@ -81,6 +105,24 @@ function CandleForm({ slotId }: { slotId: string }) {
       }}
     >
       <p className="text-text-muted text-sm">{candleSlotLabel(candleSlotNumber(slotId))}</p>
+      {styles.length > 1 && (
+        <RadioGroup
+          label="Candle style"
+          value={styleId}
+          onValueChange={setStyleId}
+          disabled={pending}
+        >
+          {styles.map((style) => (
+            <RadioCard
+              key={style.id}
+              value={style.id}
+              label={style.label}
+              disabled={style.lockedNote !== undefined}
+              note={style.lockedNote}
+            />
+          ))}
+        </RadioGroup>
+      )}
       <div className="flex flex-col gap-1">
         <label htmlFor={fieldId} className="font-semibold">
           Intention (optional)

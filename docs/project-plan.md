@@ -328,15 +328,15 @@ that another player prays for.
 
 **Goal:** it looks and feels like a finished game.
 
-- [ ] Final art direction (see section 7): style guide, color palette
-- [ ] Model the church and props in Blender. Use baked lighting/lightmaps for the interior.
-- [ ] Rigged chibi-style avatar with animations: idle, walk, run, sit, kneel, pray, wave, bow
-- [ ] Outfit system (material color swaps + a few mesh variants)
-- [ ] Asset pipeline: `gltf-transform` script for Draco + KTX2 + texture resizing
-- [ ] UI design pass: HUD, chat, menus following `context/ui-context.md`
-- [ ] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling
-- [ ] Day/evening lighting (optional), particles (candle glow, dust in light beams)
-- [ ] Performance pass against the budget (section 6)
+- [ ] Final art direction (see section 7): style guide, color palette _(partly: guide and palette written in Spec 29, style decided in Spec 38; in-game palette and evening colors await the user)_
+- [x] Model the church and props in Blender. Use baked lighting/lightmaps for the interior. _(built from asset kits instead of Blender, with no lightmap, in Specs 43–47; the user still walks and accepts the church)_
+- [x] Rigged chibi-style avatar with animations: idle, walk, run, sit, kneel, pray, wave, bow _(built in Spec 48; bow is a stand-in clip; only walk and sit checked in game)_
+- [x] Outfit system (material color swaps + a few mesh variants) _(Spec 32, on the real avatar since Spec 48: Priest, Nun, Everyday; Nun and Everyday not checked in game outside the creator)_
+- [x] Asset pipeline: `gltf-transform` script for Draco + KTX2 + texture resizing
+- [x] UI design pass: HUD, chat, menus following `context/ui-context.md`
+- [x] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling _(built in Spec 35; no real-phone run)_
+- [x] Day/evening lighting (optional), particles (candle glow, dust in light beams) _(built in Spec 36; evening colors await the user; effect cost not measured on a phone)_
+- [ ] Performance pass against the budget (section 6) _(partly: desktop checks run in Spec 37; real phone, real art and Slow 4G not verified; Spec 42)_
 
 **Done when:** a first-time visitor on a phone can load, customize, walk,
 sit and light a candle without help, and the art is consistent everywhere.

@@ -1,6 +1,119 @@
 {
   "v": 1,
-  "assets": {},
+  "assets": {
+    "area-chapel": {
+      "url": "/assets/models/area-chapel.0d9658c7.glb",
+      "bytes": 10236,
+      "triangles": 3468,
+      "class": "area",
+      "group": "stream"
+    },
+    "area-courtyard": {
+      "url": "/assets/models/area-courtyard.c8210f05.glb",
+      "bytes": 31808,
+      "triangles": 10412,
+      "class": "area",
+      "group": "initial"
+    },
+    "area-garden": {
+      "url": "/assets/models/area-garden.6db0a53f.glb",
+      "bytes": 31952,
+      "triangles": 9348,
+      "class": "area",
+      "group": "stream"
+    },
+    "area-nave": {
+      "url": "/assets/models/area-nave.853f91f6.glb",
+      "bytes": 22532,
+      "triangles": 8060,
+      "class": "area",
+      "group": "stream"
+    },
+    "avatar-base": {
+      "url": "/assets/models/avatar-base.0af82cb5.glb",
+      "bytes": 167040,
+      "triangles": 7464,
+      "class": "avatar",
+      "group": "stream"
+    },
+    "decor-altar": {
+      "url": "/assets/models/decor-altar.5f83e3f1.glb",
+      "bytes": 1548,
+      "triangles": 120,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-flower-bed": {
+      "url": "/assets/models/decor-flower-bed.08bcb317.glb",
+      "bytes": 12960,
+      "triangles": 2220,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-fountain": {
+      "url": "/assets/models/decor-fountain.3f24f2ee.glb",
+      "bytes": 6832,
+      "triangles": 1628,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-lantern": {
+      "url": "/assets/models/decor-lantern.cea28e91.glb",
+      "bytes": 1964,
+      "triangles": 158,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-planter": {
+      "url": "/assets/models/decor-planter.f43af3e8.glb",
+      "bytes": 1792,
+      "triangles": 100,
+      "class": "decor",
+      "group": "stream"
+    },
+    "decor-tree": {
+      "url": "/assets/models/decor-tree.e9192b9c.glb",
+      "bytes": 1732,
+      "triangles": 114,
+      "class": "decor",
+      "group": "stream"
+    },
+    "prop-bench": {
+      "url": "/assets/models/prop-bench.ef1602cb.glb",
+      "bytes": 1768,
+      "triangles": 170,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-candle-stand": {
+      "url": "/assets/models/prop-candle-stand.f8afc400.glb",
+      "bytes": 2292,
+      "triangles": 504,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-pew": {
+      "url": "/assets/models/prop-pew.b89ab40e.glb",
+      "bytes": 2336,
+      "triangles": 510,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-prayer-wall": {
+      "url": "/assets/models/prop-prayer-wall.ff90e911.glb",
+      "bytes": 2888,
+      "triangles": 780,
+      "class": "prop",
+      "group": "stream"
+    },
+    "prop-welcome-board": {
+      "url": "/assets/models/prop-welcome-board.bd00bc5a.glb",
+      "bytes": 2052,
+      "triangles": 292,
+      "class": "prop",
+      "group": "stream"
+    }
+  },
   "decoders": {
     "draco": "/assets/decoders/draco/",
     "basis": "/assets/decoders/basis/"

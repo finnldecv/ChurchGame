@@ -39,6 +39,9 @@ function GraphicsTab() {
                 name="graphics-preset"
                 value={id}
                 checked={selected}
+                // One tab stop, as the browser does it. The dialog's focus loop does not know
+                // that, and would take the last unchecked radio for the end of the dialog.
+                tabIndex={selected ? 0 : -1}
                 onChange={(event) => {
                   const next = parsePreset(event.target.value);
                   if (next) setPreset(next);
@@ -78,6 +81,7 @@ function GraphicsTab() {
                   name="lighting-mood"
                   value={id}
                   checked={selected}
+                  tabIndex={selected ? 0 : -1}
                   onChange={(event) => {
                     const next = parseLighting(event.target.value);
                     if (next) setLighting(next);

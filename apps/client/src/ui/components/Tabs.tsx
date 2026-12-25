@@ -27,7 +27,11 @@ export function Tabs({ items, defaultId }: TabsProps) {
         ))}
       </RadixTabs.List>
       {items.map((item) => (
-        <RadixTabs.Content key={item.id} value={item.id} className="outline-none">
+        <RadixTabs.Content
+          key={item.id}
+          value={item.id}
+          className="focus-visible:outline-border-focus focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
           {item.content}
         </RadixTabs.Content>
       ))}

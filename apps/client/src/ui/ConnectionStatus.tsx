@@ -6,12 +6,12 @@ export function ConnectionStatus() {
   const connectionLost = useConnectionStore((state) => state.connectionLost);
 
   return (
-    <div className="pointer-events-none absolute top-[calc(0.75rem+var(--safe-top))] left-[calc(0.75rem+var(--safe-left))] z-(--z-hud)">
+    <div className="pointer-events-none absolute top-[calc(0.75rem+var(--safe-top))] left-[calc(0.75rem+var(--safe-left))] z-(--z-hud) max-sm:max-w-[calc(100%-13.5rem-var(--safe-left)-var(--safe-right))]">
       {/* A live region, so the change is announced and does not rely on color alone. */}
       <div
         role="status"
         aria-live="polite"
-        className="bg-bg-hud text-text-inverse flex items-center gap-3 rounded-full px-4 py-2 text-sm"
+        className="bg-bg-hud text-text-inverse flex items-center gap-3 rounded-2xl px-4 py-2 text-sm"
       >
         {status === "connected" ? (
           <span>{hall === undefined ? "Connected" : `Connected · Hall ${hall}`}</span>

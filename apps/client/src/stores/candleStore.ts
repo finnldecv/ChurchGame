@@ -12,6 +12,8 @@ export interface ClientCandle {
   /** The owner's userKey, to hide the text of a muted or blocked owner. */
   ownerKey: string;
   intention: string;
+  /** A candle style id this version knows. */
+  styleId: string;
   /** Ms since the epoch (server clock). */
   expiresAt: number;
 }

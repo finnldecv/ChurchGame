@@ -21,17 +21,17 @@ hardcoded hex values.
 | Page background (loading) | `--bg-base`               | `#1F1A16`                 |
 | Surface (panels, modals)  | `--bg-surface`            | `#FBF6EC`                 |
 | Surface muted (inputs)    | `--bg-surface-muted`      | `#F1E8D8`                 |
-| HUD translucent surface   | `--bg-hud`                | `rgba(43, 33, 24, 0.55)`  |
+| HUD translucent surface   | `--bg-hud`                | `rgba(43, 33, 24, 0.7)`   |
 | Modal backdrop            | `--bg-overlay`            | `rgba(31, 26, 22, 0.45)`  |
 | Primary text              | `--text-primary`          | `#3A2E22`                 |
-| Muted text                | `--text-muted`            | `#7A6A58`                 |
+| Muted text                | `--text-muted`            | `#6F5F4D`                 |
 | Text on dark / HUD        | `--text-inverse`          | `#FBF6EC`                 |
 | Primary accent (gold)     | `--accent-primary`        | `#D9A441`                 |
 | Primary accent hover      | `--accent-primary-hover`  | `#C48F2E`                 |
 | Secondary accent (glass)  | `--accent-secondary`      | `#5B84B1`                 |
 | Candle glow               | `--accent-candle`         | `#FFC86B`                 |
 | Border                    | `--border-default`        | `#E3D6C1`                 |
-| Focus ring                | `--border-focus`          | `#D9A441`                 |
+| Focus ring                | `--border-focus`          | `#A87413`                 |
 | Error                     | `--state-error`           | `#C0483D`                 |
 | Success                   | `--state-success`         | `#4E8F5A`                 |
 | Warning                   | `--state-warning`         | `#D98E2B`                 |
@@ -41,11 +41,10 @@ tokens. The world's colors (sky, stone, wood, glass, greenery) are defined in
 `art-style-guide.md` and `apps/client/src/game/scenes/palette.ts`; the swatches that
 mirror a token (gold, glass blue, candle flame) must match it.
 
-**Contrast audit (Spec 29, 2026-12-21).** Most token pairs pass WCAG AA. Four fail and
-are *proposed* fixes, not applied: `--text-muted` on `--bg-surface-muted` (4.29),
-`--text-inverse` on the HUD pill over bright sky (3.39 over white, 4.07 over sky),
-and `--border-focus` on `--bg-surface` (2.09, needs 3). See `art-style-guide.md`
-section 11 for all numbers and the proposed values.
+**Contrast audit (Spec 29, 2026-12-21; fixes applied in Spec 38, 2026-12-22).** Four pairs
+failed WCAG AA and were fixed: `--text-muted` (now `#6F5F4D`), `--bg-hud` alpha (now 0.70),
+and `--border-focus` (now `#A87413`; the gold accent itself is unchanged). All pairs now
+pass. See `art-style-guide.md` section 11 for the numbers.
 
 ## Typography
 
@@ -73,6 +72,9 @@ section 11 for all numbers and the proposed values.
 | Color swatches, avatar badges   | `rounded-full` |
 
 ## Component Library
+
+- A `Button` that becomes disabled while focused uses `aria-disabled` (ignores clicks and submit) and keeps focus; it is plainly `disabled` once focus leaves.
+- Collapsing the chat from the keyboard moves focus to "Open chat"; a mouse collapse does not.
 
 Custom components built with Tailwind on top of **Radix UI primitives**
 (Dialog, Popover, Tabs, Slider, Tooltip) for accessibility. Reusable
@@ -116,6 +118,17 @@ opens, the body and color start from the player's last accepted look (Spec 21, l
 `church.avatar`; the default on a first visit). An edit is kept while a join fails and is retried,
 and a look the server refused resets to the default.
 
+Signed in (Spec 50), the account's name and look replace the device's once the profile arrives, without
+overwriting anything changed meanwhile. Until then the primary button reads "Loading your profile…"
+(`aria-disabled`, so it keeps focus). Signing out puts the device's choice back.
+
+Sign-in controls (Spec 49, `ui/auth/`; nothing shows without a publishable key). Under "Enter the church":
+a secondary button "Sign in or create account"; while loading or linking, a muted "Loading sign-in…" or
+"Signing in…" with "Play as guest"; after a failure, a fixed error line with "Try again" and "Play as guest";
+signed in, "Signed in" with "Sign out". All are inert while a join is in progress. While signing in, the same
+modal is retitled "Sign in" and shows Clerk's form inline (themed with the color and font tokens) above a
+"Back" button: a second pop-up would sit outside the dialog's focus loop.
+
 ## Layout Patterns
 
 - **Game screen:** full-viewport R3F canvas. All UI is laid over it with
@@ -131,9 +144,11 @@ and a look the server refused resets to the default.
   comes from `areaAt` of the local position every 500 ms (`game/player/useAreaTracker.ts`, `stores/areaStore.ts`
   writes only on a change); labels are `settings/areaLabels.ts` (Courtyard, Nave, Chapel, Garden: wording still open).
   A `role="group"` named "Your character", **not** a live region (the area would chatter). Hidden before the join,
-  while the creator is open and without a name. At 375 px it is at most `100% - 9.5rem` wide, clear of the top-right buttons.
-- **Top-right:** icon buttons: People and Settings are built. Notice board/events (Phase 7), friends (Phase 6) and help
-  (no content yet, nothing invented) are not.
+  while the creator is open and without a name. At 375 px it is at most `100% - 9.5rem` wide; it sits below the top-right buttons.
+- **Top-right:** icon buttons: Profile, People, Friends and Settings are built. Notice board/events (Phase 7) and help
+  (no content yet, nothing invented) are not. Friends shows only when accounts are configured. Under 640 px the gap
+  between the buttons is 4 px and the connection pill is at most `100% - 13.5rem` wide, wrapping long text, so four
+  buttons fit beside it at 375 px.
 - **Bottom-left:** chat panel (collapsible, translucent `--bg-hud`) with an
   input. On mobile it collapses into a chat button, and the joystick takes
   this corner.
@@ -192,9 +207,27 @@ and a look the server refused resets to the default.
   `--bg-overlay` backdrop and `backdrop-blur`. Full-screen sheet on mobile.
 - **Toasts / announcements:** top-center, auto-dismiss after 4 s, max 3 stacked
   (`ui/components/Toast.tsx`, `showToast(text)` from `stores/toastStore.ts`).
+- **Profile modal (Spec 50):** `ui/modals/ProfileModal.tsx`, opened by the Lucide `User` button, the shared
+  `Modal`, read only. Rows "Name", "Body", "Outfit style", "Outfit color" (labels, "Not saved yet" when empty),
+  "Days in a row" (Spec 51), then "Badges": the earned ones only, each with a decorative Lucide icon
+  (`CalendarDays` for "7 days in a row", `Flame` for "Lit 10 candles"; empty: "No badges yet."; no pop-up when
+  one is earned), then "Unlocked items" (Spec 52: by label; an id this version does
+  not know is skipped; empty: "Nothing unlocked yet."). A guest also sees "Sign in to keep your profile on other
+  devices." (only when accounts are configured). Loading: "Loading your profile…"; failure or no database:
+  "Your profile isn't available right now." Focus returns to the button.
+- **Unlockable choices (Spec 52):** a locked `RadioCard` is disabled and has a second line "Earn: <badge
+  label>" (part of its accessible name; arrow keys skip it). Used by "Outfit style" in the creator and by
+  "Candle style" in the candle modal, which appears only when there is more than one style. With the shipped
+  lists nothing is locked and the candle modal has no style group.
 - **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons
   (bottom sheet under 640 px) listing the hall: name, a "Muted"/"Blocked" text badge and Mute /
   Unmute and Block / Unblock buttons (Block asks once inline) and a Report button. Esc closes it.
+  Signed-in players also get "Add friend" on rows they have not blocked (Spec 53).
+- **Friends panel (Spec 53):** `UserPlus` button, the same popover and bottom sheet as People (only one of the two
+  is open). The button shows the number of waiting requests (also in its accessible name). A guest reads "Sign in to
+  add friends." Signed in: "Refresh", then "Requests" (Accept / Decline), "Your friends" ("Hall N" and Join, or "Not
+  here"; Remove asks once inline) and "Sent" (Cancel). Focus moves to Close when a row goes away. Results and join
+  failures are toasts with the fixed lines in `settings/friendText.ts`. Names are plain text.
 - **Report modal (Spec 18):** `ui/modals/ReportModal.tsx`, the shared `Modal` (full-screen sheet under
   640 px, `rounded-3xl` card up to 420 px wide). "Report {name}", five reasons as native radios (44 px
   rows, nothing preselected), a one-line note that a few recent chat messages are sent, Cancel and

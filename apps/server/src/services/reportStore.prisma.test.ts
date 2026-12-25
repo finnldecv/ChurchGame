@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-// Runs only when DATABASE_URL is set (always in CI). It needs the migration applied and
+// Runs only when TEST_DATABASE_URL is set (always in CI). It needs the migration applied and
 // `prisma generate` run. Local runs without a database skip it.
 const enabled = Boolean(process.env.DATABASE_URL);
 
@@ -17,6 +17,8 @@ describe.skipIf(!enabled)("Prisma report store", () => {
     const marker = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const store = createPrismaReportStore();
     expect(store.available()).toBe(true);
+    const ids = [`${marker}-reporter`, `${marker}-target`];
+    await db.user.createMany({ data: ids.map((id) => ({ id })) });
     try {
       await store.create({
         reporterGuestId: `${marker}-reporter`,
@@ -38,6 +40,7 @@ describe.skipIf(!enabled)("Prisma report store", () => {
       expect(Math.abs(row.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
     } finally {
       await db.report.deleteMany({ where: { targetGuestId: `${marker}-target` } });
+      await db.user.deleteMany({ where: { id: { in: ids } } });
     }
   });
 });

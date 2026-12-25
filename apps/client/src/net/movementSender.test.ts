@@ -95,25 +95,38 @@ describe("movement sender", () => {
       pose.anim = "walk";
       run(2, () => (pose.x += 0.05));
       expect(sent.length).toBe(before);
-      sender.expectPose({ x: pose.x, y: pose.y, z: pose.z }, false);
+      sender.expectPose(false);
+      sender.teleportApplied();
       run(0.5, () => (pose.x += 0.05));
       expect(sent.length).toBeGreaterThan(before);
     });
   });
 
   describe("expectPose", () => {
-    it("waits for the body to arrive, then sends one flagged teleport", () => {
+    it("holds a nearby teleport until it is applied, then sends the new position flagged", () => {
+      const { sent, sender, pose } = setup();
+      sender.expectPose(true);
+      // Still the old position, only 0.945 m from where the body is being sent.
+      sender.tick(0.1, pose);
+      expect(sent).toEqual([]);
+      sender.teleportApplied();
+      pose.x = 0.945;
+      sender.tick(0.1, pose);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ x: 0.95, teleport: true });
+    });
+
+    it("flags only the first send after the release", () => {
       const { sent, sender, pose, run } = setup();
       run(0.5);
-      sender.expectPose({ x: 0, y: 0, z: 0 }, true);
+      sender.expectPose(true);
       pose.x = 12;
       run(0.5);
-      expect(sent.length).toBe(1); // nothing from the old position
-      pose.x = 0.2;
+      expect(sent.length).toBe(1);
+      sender.teleportApplied();
       run(0.5);
-      expect(sent.length).toBe(2);
-      expect(sent[1]).toMatchObject({ teleport: true });
-      pose.x = 0.5;
+      expect(sent[1]).toMatchObject({ x: 12, teleport: true });
+      pose.x = 12.3;
       run(0.5);
       expect(sent[2]?.teleport).toBeUndefined();
     });
@@ -121,18 +134,33 @@ describe("movement sender", () => {
     it("does not flag a correction", () => {
       const { sent, sender, pose, run } = setup();
       run(0.5);
-      sender.expectPose({ x: 3, y: 0, z: 3 }, false);
+      sender.expectPose(false);
+      sender.teleportApplied();
       Object.assign(pose, { x: 3, z: 3 });
       run(0.5);
       expect(sent[1]?.teleport).toBeUndefined();
     });
 
     it("gives up waiting after the timeout", () => {
+      const { sent, sender, run } = setup();
+      sender.expectPose(true);
+      run(ARRIVAL_TIMEOUT_SECONDS - 0.5);
+      expect(sent).toEqual([]);
+      run(1);
+      expect(sent.length).toBe(1);
+    });
+
+    it("holds again after a pause that ends in a teleport", () => {
       const { sent, sender, pose, run } = setup();
-      sender.expectPose({ x: 0, y: 0, z: 0 }, true);
-      pose.x = 14;
-      run(ARRIVAL_TIMEOUT_SECONDS + 0.5);
-      expect(sent.length).toBeGreaterThan(0);
+      run(0.5);
+      sender.pause();
+      sender.expectPose(false);
+      run(0.5);
+      expect(sent.length).toBe(1);
+      sender.teleportApplied();
+      pose.x = 3;
+      run(0.5);
+      expect(sent.length).toBe(2);
     });
   });
 

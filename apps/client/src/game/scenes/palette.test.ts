@@ -9,6 +9,7 @@ import {
   LIGHT_COLORS,
   MOVE_MARKER_COLOR,
   PALETTE,
+  ROOF_COLORS,
   WALL_COLORS,
   blend,
   contrastRatio,
@@ -39,6 +40,7 @@ describe("PALETTE", () => {
       CANDLE_COLORS,
       EVENING_LIGHT_COLORS,
       SHAFT_COLORS,
+      ROOF_COLORS,
       { marker: MOVE_MARKER_COLOR },
     ];
     for (const table of roles) {

@@ -12,6 +12,7 @@ export const PRAYER_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   [API_ERROR_CODE.ownRequest]: "You can't pray for your own request here.",
   [API_ERROR_CODE.unavailable]:
     "The prayer wall isn't available right now. Please try again later.",
+  [API_ERROR_CODE.forbidden]: "This account can't post right now.",
 };
 
 export const PRAYER_NETWORK_MESSAGE =

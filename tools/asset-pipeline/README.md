@@ -1,7 +1,7 @@
 # Asset pipeline (Spec 33)
 
 Turns raw GLB exports into the files the game ships. **Nobody edits `apps/client/public/assets/**`
-by hand and nobody edits `assets-src/**` from code**: change the source, run the build.
+by hand and nobody edits `assets-src/**` by hand** (only `assets:kits` and `assets:avatar` write `export/`): change the source, run the build.
 
 ## Where things go
 
@@ -24,15 +24,42 @@ The class comes from the folder. The name must be kebab-case and start with its 
 | `area`   | 60,000    | 4         | 1024    | 1.5 MB    |
 | `prop`   | 10,000    | 1         | 1024    | 500 KB    |
 | `decor`  | 10,000    | 1         | 1024    | 300 KB    |
-| `avatar` | 5,000     | 1         | 512     | 400 KB    |
+| `avatar` | 5,000     | 1         | 512 (*) | 400 KB    |
 | `fx`     | 10,000    | 1         | 256     | 100 KB    |
+
+(*) An avatar atlas is optional (without one it draws with vertex colors) but must be exactly
+512x512; for the other classes the texture size is a maximum.
 
 The table is `classes.ts`. The avatar is also checked against its contract (eight clips, three
 `outfit_N` meshes with `_OUTFIT_MASK`, bones, height), and every model against the shared layout.
 
+## Models built from kits (Specs 43, 44)
+
+`npm run assets:kits` puts models together from the CC0 Kenney pieces in `assets-src/kits/<pack>/` (only the used
+`.glb` files, the town colormap and each `License.txt`) and writes `assets-src/export/`. Run `assets:build` after it.
+
+- A recipe (`kits/recipes/*.ts`) lists pieces with the size they are stretched to and the place of their floor center.
+  Tuning a model is a number change there. Never edit `assets-src/export/` by hand.
+- Every source color maps to a `PALETTE` swatch and becomes vertex color: no textures, so no `toktx`. Furniture and
+  nature colors go by material name; town colors are sampled from the colormap and grouped in `kits/colors.ts`. An
+  unknown color stops the build with its name.
+- One mesh per recipe entry, one lit material, same inputs give the same bytes.
+- An area has a `floor` mesh (slab and anything flat on it) and one mesh with the rest. The game casts no shadow from
+  `floor`; thin ground detail in the other mesh comes out striped.
+
+## The avatar (Spec 48)
+
+`npm run assets:avatar` writes `assets-src/export/avatar/avatar-base.glb`. The skeleton and clips come
+from KayKit's CC0 packs in `assets-src/kits/characters/`; `avatar/meshes.ts` generates the head and the
+three outfits, colored by vertex colors, so no `toktx`. `avatar/build.ts` names the pack clip used for
+each game clip; `avatar/poses.ts` poses `pray` and `kneel`, which the pack lacks, by the direction
+each limb points. Run `assets:build` after it.
+
 ## Commands (from the repo root)
 
 ```
+npm run assets:kits     # assets-src/kits -> assets-src/export
+npm run assets:avatar   # the avatar -> assets-src/export/avatar
 npm run assets:build    # read assets-src/export, write public/assets (run twice: same bytes)
 npm run assets:check    # budget and consistency check, exit 1 with one line per violation
 ```

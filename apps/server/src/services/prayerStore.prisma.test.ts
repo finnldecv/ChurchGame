@@ -2,12 +2,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeTestDb, openTestDb, testDbEnabled, type TestDbScope } from "./testDb";
 import type { StoredPrayerRequest } from "./prayerStore";
 
-// Runs only when DATABASE_URL is set (always in CI). It needs the migrations applied.
+// Runs only when TEST_DATABASE_URL is set (always in CI). It needs the migrations applied.
 describe.skipIf(!testDbEnabled)("Prisma prayer store", () => {
   let scope: TestDbScope;
 
   beforeAll(async () => {
     scope = await openTestDb();
+    await scope.users(
+      ...["create", "list-viewer", "list-other", "cursor-author", "count", "ack", "ack-guest"],
+      ...["ack-guest-2", "race", "race-single", "race-same", "del", "del-guest"],
+      ...Array.from({ length: 50 }, (_, i) => `race-${i}`),
+    );
   });
 
   afterAll(async () => {

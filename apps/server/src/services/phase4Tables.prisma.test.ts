@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeTestDb, openTestDb, testDbEnabled, type TestDbScope } from "./testDb";
 
-// Runs only when DATABASE_URL is set (always in CI). Needs the migration applied.
+// Runs only when TEST_DATABASE_URL is set (always in CI). Needs the migration applied.
 describe.skipIf(!testDbEnabled)("Phase 4 tables", () => {
   let t: TestDbScope;
   beforeAll(async () => {
     t = await openTestDb();
+    await t.users("c", "p1", "p2", "g", "g2");
   });
   afterAll(async () => {
     await t?.cleanup();

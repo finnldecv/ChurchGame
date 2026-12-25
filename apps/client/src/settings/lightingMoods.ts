@@ -56,7 +56,7 @@ export const LIGHTING_PARAMETERS: Record<LightingMood, LightingParameters> = {
     sunDirection: [55, 18, 25],
     hemisphereSky: EVENING_LIGHT_COLORS.hemisphereSky,
     hemisphereGround: EVENING_LIGHT_COLORS.hemisphereGround,
-    hemisphereIntensity: 0.55,
+    hemisphereIntensity: 0.7,
     fogColor: EVENING_LIGHT_COLORS.fog,
     lightmapScale: 0.7,
     lampScale: 1.6,

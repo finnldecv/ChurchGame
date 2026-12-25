@@ -1,5 +1,8 @@
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { sendFriendRequest } from "../../net/friendSender";
+import { useAuthStore } from "../../stores/authStore";
 import { useBlockListStore } from "../../stores/blockListStore";
 import { useHiddenPlayersStore } from "../../stores/hiddenPlayersStore";
 import { useRemotePlayersStore } from "../../stores/remotePlayersStore";
@@ -26,6 +29,9 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
   const entries = useBlockListStore((state) => state.entries);
   const setMode = useBlockListStore((state) => state.setMode);
   const remove = useBlockListStore((state) => state.remove);
+  // Friends are for accounts (Spec 53). The server checks again.
+  const signedIn = useAuthStore((state) => state.status === "signedIn");
+  const closeRef = useRef<HTMLButtonElement>(null);
   // The row waiting for "Block?" to be confirmed.
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
 
@@ -42,7 +48,8 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      // A layer on top (report dialog, emote wheel) already took this Esc.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       // A dialog on top (Settings) handles its own Esc.
       if (document.querySelector('[role="dialog"]')) return;
       onClose();
@@ -65,6 +72,19 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
     showToast(`${mode === "block" ? "Blocked" : "Muted"} ${row.name}`);
   }
 
+  // The pressed button is replaced by the next step, so move focus within the row.
+  function moveFocus(from: HTMLElement, action: "block" | "cancel", update: () => void) {
+    const rowElement = from.closest("li");
+    flushSync(update);
+    rowElement?.querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus();
+  }
+
+  // An unblocked person is off the list until the server says they are no longer hidden.
+  function unblock(from: HTMLElement, row: PersonRow) {
+    flushSync(() => apply(row, null));
+    if (!from.isConnected) closeRef.current?.focus();
+  }
+
   return (
     <section
       aria-label="People in this hall"
@@ -73,6 +93,7 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-serif text-lg font-semibold">People</h2>
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label="Close people"
@@ -102,14 +123,35 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
                 <div className="flex flex-col gap-2">
                   <p className="text-sm">They won't see you and you won't see them. Block?</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button onClick={() => apply(row, "block")}>Block</Button>
-                    <Button variant="secondary" onClick={() => setConfirmKey(null)}>
+                    <Button
+                      onClick={(event) =>
+                        moveFocus(event.currentTarget, "block", () => apply(row, "block"))
+                      }
+                    >
+                      Block
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      data-action="cancel"
+                      onClick={(event) =>
+                        moveFocus(event.currentTarget, "block", () => setConfirmKey(null))
+                      }
+                    >
                       Cancel
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
+                  {signedIn && row.mode !== "block" && (
+                    <Button
+                      variant="secondary"
+                      aria-label={`Add ${row.name} as a friend`}
+                      onClick={() => sendFriendRequest(row.id)}
+                    >
+                      Add friend
+                    </Button>
+                  )}
                   {row.mode !== "block" && (
                     <Button
                       variant="secondary"
@@ -122,9 +164,11 @@ export function PeoplePanel({ onClose }: PeoplePanelProps) {
                   <Button
                     variant="secondary"
                     aria-label={`${row.mode === "block" ? "Unblock" : "Block"} ${row.name}`}
-                    onClick={() =>
-                      row.mode === "block" ? apply(row, null) : setConfirmKey(row.userKey)
-                    }
+                    data-action="block"
+                    onClick={(event) => {
+                      if (row.mode === "block") return unblock(event.currentTarget, row);
+                      moveFocus(event.currentTarget, "cancel", () => setConfirmKey(row.userKey));
+                    }}
                   >
                     {row.mode === "block" ? "Unblock" : "Block"}
                   </Button>

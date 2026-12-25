@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import type { RefObject } from "react";
 import type { EcctrlHandle } from "ecctrl";
 import { SPAWN_POINT, WORLD_BOUNDS } from "@church/shared";
-import { notifyLocalTeleport } from "../../net/localPose";
+import { notifyLocalTeleport, notifyTeleportApplied } from "../../net/localPose";
 import { useMoveTargetStore } from "../../stores/moveTargetStore";
 import { PLAYER_SPAWN_POSITION } from "./spawn";
 
@@ -30,6 +30,7 @@ export function useRespawn(ecctrl: RefObject<EcctrlHandle | null>) {
     handle.body.setLinvel(ZERO_VELOCITY, true);
     handle.body.setAngvel(ZERO_VELOCITY, true);
     // Tell the sender: the jump back to spawn is flagged so the server does not read it as speed.
-    notifyLocalTeleport(SPAWN_POINT);
+    notifyLocalTeleport();
+    notifyTeleportApplied(); // The body is moved already.
   });
 }

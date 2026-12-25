@@ -1,5 +1,5 @@
 import { ChevronDown, MessageCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isTypingTarget } from "../../settings/isTypingTarget";
 import { useChatStore } from "../../stores/chatStore";
 import { useConnectionStore } from "../../stores/connectionStore";
@@ -17,6 +17,13 @@ export function ChatPanel() {
   const unread = useChatStore((state) => state.unread);
   const setOpen = useChatStore((state) => state.setPanelOpen);
   const [focusRequest, setFocusRequest] = useState(0);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const focusOpenButton = useRef(false);
+
+  useEffect(() => {
+    if (!open && focusOpenButton.current) openButton.current?.focus();
+    focusOpenButton.current = false;
+  }, [open]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -40,6 +47,7 @@ export function ChatPanel() {
     const badge = unreadLabel(unread);
     return (
       <button
+        ref={openButton}
         type="button"
         onClick={() => {
           setOpen(true);
@@ -70,7 +78,12 @@ export function ChatPanel() {
         <h2 className="font-sans text-sm font-semibold">Chat</h2>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={(event) => {
+            // Keyboard only (detail 0): the collapse button is about to go. A mouse user keeps
+            // focus on the page, so Space still jumps and does not press "Open chat".
+            focusOpenButton.current = event.detail === 0;
+            setOpen(false);
+          }}
           aria-label="Collapse chat"
           className="hover:bg-accent-primary hover:text-text-primary focus-visible:outline-border-focus -mr-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2"
         >

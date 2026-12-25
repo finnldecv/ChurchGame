@@ -15,7 +15,7 @@ Church Online: a browser-based 3D social space (virtual church) with real-time m
 Run from the repo root:
 
 ```
-npm run dev            # server (tsx watch, :2567) + client (vite, :5173) via concurrently
+npm run dev            # server (node --watch, :2567) + client (vite, :5173) via concurrently
 npm test               # vitest run (all three projects: shared, client, server)
 npm run typecheck      # tsc --noEmit in each workspace
 npm run lint           # eslint .
@@ -24,6 +24,8 @@ npm run build          # client: tsc + vite build; server: tsup
 ```
 
 CI (`.github/workflows/ci.yml`) runs typecheck, lint, format:check, test, build in that order. Run all of them before calling work done.
+
+Tests never use `DATABASE_URL` (`apps/server/src/testSetup.ts`): database tests run only when `TEST_DATABASE_URL` is set in the shell, to a database of its own, and are skipped otherwise. In CI it is required. Setup steps are in `apps/server/.env.example`.
 
 Single test: `npx vitest run apps/server/src/rooms/ChurchRoom.chat.test.ts`, or add `-t "name"`, or `--project server`. Tests sit next to the code (`thing.ts` → `thing.test.ts`). Room tests use `@colyseus/testing`.
 

@@ -199,7 +199,10 @@ describe("ChurchRoom seats", () => {
       const [a, b] = ctx.clients as [Client, Client];
       sit(a);
       await vi.waitFor(() => expect(ctx.player(a).seatId).not.toBe(""));
-      await sleep(60);
+      // The sit just stamped the accepted pose. Age it, as `place` does: otherwise the next move is
+      // judged over the few milliseconds since, and 1 m is too fast under about 111 ms.
+      const { accepted } = ctx.room as unknown as { accepted: Map<string, { at: number }> };
+      accepted.get(a.sessionId)!.at -= 1000;
       return { ...ctx, a, b, seatId: ctx.player(a).seatId };
     }
 

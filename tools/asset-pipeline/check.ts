@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { assetManifestSchema, type AssetEntry } from "@church/shared";
 import { checkAssetFit } from "../../apps/client/src/game/assets/fitCheck";
+import { AVATAR_LIMITS } from "../../apps/client/src/game/avatar/avatarContract";
 import {
   BASIS_TRANSCODER_FILES,
   CLASS_LIMITS,
@@ -53,9 +54,20 @@ export function checkReport(
       add(`${report.materials} materials is over the ${name} limit of ${limits.maxMaterials}`);
     }
   }
+  // An avatar atlas has one exact size (Spec 31); every other class has only an upper limit. An
+  // avatar without a texture draws with vertex colors (Spec 48).
+  const atlas = entry.class === "avatar" ? AVATAR_LIMITS.atlasSize : null;
   for (const texture of report.textures) {
     const side = Math.max(texture.width ?? 0, texture.height ?? 0);
-    if (side > limits.maxTextureSize) {
+    if (atlas !== null) {
+      if (texture.width !== atlas || texture.height !== atlas) {
+        const size =
+          texture.width === null || texture.height === null
+            ? "unknown size"
+            : `${texture.width}x${texture.height}`;
+        add(`texture "${texture.name}" is ${size}, the avatar atlas must be ${atlas}x${atlas}`);
+      }
+    } else if (side > limits.maxTextureSize) {
       add(
         `texture "${texture.name}" is ${texture.width}x${texture.height}, the ${name} limit is ${limits.maxTextureSize}x${limits.maxTextureSize}`,
       );

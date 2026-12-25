@@ -1,5 +1,6 @@
 import type { PrayerRequestItem } from "@church/shared";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "../components/Button";
 import { PRAYER_WAITING_TEXT, PRAYER_YOURS_TEXT, ageLabel, prayedLabel } from "./prayerText";
 
@@ -14,13 +15,24 @@ interface Props {
 /**
  * One prayer request. The text is rendered as a text node, never as HTML; `pre-wrap` keeps its
  * line breaks. There is no author name. Your own cards say "Yours" and can be deleted (after a
- * confirm); other cards have the "I prayed for this" button.
+ * confirm; `onDelete` must move focus, because the card goes away); other cards have the "I prayed for this" button.
  */
 export function PrayerRequestCard({ item, busy, onPray, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const cardRef = useRef<HTMLLIElement>(null);
+
+  // Opening and cancelling the confirm replace the pressed button, so focus moves with them.
+  function showConfirm(next: boolean) {
+    flushSync(() => setConfirming(next));
+    const action = next ? "keep" : "delete";
+    cardRef.current?.querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus();
+  }
 
   return (
-    <li className="bg-bg-surface-muted border-border-default flex flex-col gap-3 rounded-2xl border p-4">
+    <li
+      ref={cardRef}
+      className="bg-bg-surface-muted border-border-default flex flex-col gap-3 rounded-2xl border p-4"
+    >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {item.mine && <span className="text-text-primary font-semibold">{PRAYER_YOURS_TEXT}</span>}
         {item.mine && item.status === "pending" && (
@@ -44,18 +56,23 @@ export function PrayerRequestCard({ item, busy, onPray, onDelete }: Props) {
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
-                  setConfirming(false);
                   onDelete(item.id);
+                  setConfirming(false);
                 }}
               >
                 Yes, delete
               </Button>
-              <Button variant="secondary" onClick={() => setConfirming(false)}>
+              <Button variant="secondary" data-action="keep" onClick={() => showConfirm(false)}>
                 Keep it
               </Button>
             </div>
           ) : (
-            <Button variant="secondary" disabled={busy} onClick={() => setConfirming(true)}>
+            <Button
+              variant="secondary"
+              data-action="delete"
+              disabled={busy}
+              onClick={() => showConfirm(true)}
+            >
               Delete
             </Button>
           )
