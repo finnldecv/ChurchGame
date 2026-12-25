@@ -15,7 +15,7 @@
 | HTTP API           | Express (same Node process as Colyseus at first); server dev with tsx, build with tsup | Auth, prayer wall, reports, admin endpoints                              |
 | Validation         | zod (in `packages/shared`)                         | Schemas for every client → server message and REST payload               |
 | Database           | PostgreSQL + Prisma                                | Users, avatars, candles, prayer requests, reports, verses, events        |
-| Auth               | Guest tokens first; Clerk or Supabase Auth later   | Optional accounts. Guest → account upgrade.                              |
+| Auth               | Guest tokens first; Clerk accounts (Spec 49)       | Optional accounts. Guest → account upgrade.                              |
 | Cache / scaling    | Redis (later)                                      | Colyseus presence/driver when running multiple server processes          |
 | 3D assets          | Blender → glTF/GLB, Draco + KTX2 via gltf-transform | Church, props, avatars                                                  |
 | Audio              | Howler.js or Three.js PositionalAudio              | Ambient music, bells, footsteps                                          |
@@ -132,8 +132,9 @@
   while the avatar's `anim` is `idle`, so the short gap before the server cancels does not flicker.
 - **Prayer wall (Spec 26).** REST, not a room message. Routes (paths in `shared/prayerWall.ts`):
   `GET /api/prayer-requests?cursor&limit`, `POST /api/prayer-requests` `{ text }`, `POST /api/prayer-requests/:id/pray`,
-  `DELETE /api/prayer-requests/:id`. **Auth:** `Authorization: Bearer <guest token>`, checked by `api/requireGuest.ts`
-  with the Spec 10 verifier (sets `req.guestId`; `401 UNAUTHORIZED`; `TODO(phase-6)` ban check). Responses are
+  `DELETE /api/prayer-requests/:id`. **Auth:** `Authorization: Bearer <guest or session token>`, checked by `api/requireUser.ts`
+  with the same identity service the room uses (sets `req.guestId` to the `User.id`; `401 UNAUTHORIZED`; a banned
+  player may read, writes are `403 FORBIDDEN`; an account that cannot be checked is `503 UNAVAILABLE`). Responses are
   `{ data }` or `{ error: { code, message } }` with fixed friendly messages; codes `UNAUTHORIZED` 401, `VALIDATION_ERROR` 400,
   `RATE_LIMITED` 429, `NOT_FOUND` 404, `OWN_REQUEST` 409, `UNAVAILABLE` 503 (no database). `app.ts` also turns a malformed
   JSON body into a 400 in that shape. **Order in each write route:** per-IP limiter (30 writes/min over all write routes) →
@@ -146,7 +147,7 @@
   increments `prayedCount` in SQL; a repeat returns `added: false` with the same count. **Delete:** author only, others get
   `NOT_FOUND`; the cascade removes acks. **Limits:** 3 posts per guest per 24 h (counted in the database) and 1 per 10 s per guest,
   pray/delete 1/s burst 5 per guest. **Paging:** newest first, opaque cursor of `(createdAt, id)`, page size 20. Logs hold ids
-  and status only. Tests: `prayerService.test.ts`, `api/prayerWall.test.ts`, `api/requireGuest.test.ts`, `app.test.ts` (CORS
+  and status only. Tests: `prayerService.test.ts`, `api/prayerWall.test.ts`, `api/requireUser.test.ts`, `app.test.ts` (CORS
   preflight), `prayerStore.prisma.test.ts` (runs with `DATABASE_URL`).
 - **Ambient audio (Spec 28).** Client only, no connection. `game/audio/`: `audioEngine.ts` wraps Howler (final gain = master x group
   (music or effects) x cue base gain, 0 when muted; `finalGain` in `settings/audioSettings.ts`), `synth.ts` generates placeholder
@@ -380,19 +381,23 @@
   role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
   (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
   request), `Report`, `DailyVerse`. Post-MVP: `Event`, `Visit`.
-  **`Report` (Spec 18) and the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
+  **`Report` (Spec 18), the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24) and `User`
+  (Spec 49) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
   the `@prisma/adapter-pg` driver adapter and a generated client in `src/generated/prisma`
-  (git-ignored; `npm run db:generate -w @church/server`). **Deviation from plan §4.4:** `reporterGuestId`
-  and `targetGuestId` are plain guest id strings with **no foreign key**, because guests have no
-  `User` row until Phase 6, which adds a migration linking them. Also added: `targetName`, `roomId`,
-  `hall`, `chatExcerpt` (JSON). `reason` is a plain string (list in `shared/report.ts`), `status` is
+  (git-ignored; `npm run db:generate -w @church/server`).
+  **`User` (migration `add_users`):** `id`, `authProviderId` (unique, null for a guest), `displayName` (unused until
+  Spec 50), `role` (default `user`), `bannedUntil`, `createdAt`, `updatedAt`. **`id` is the guest id**, so signing up
+  changes one column and copies nothing. There is no `isGuest` column (`authProviderId == null`). The migration
+  backfilled a row for every id already stored, then added foreign keys (no cascade) from `Report` (both ids),
+  `Candle.ownerGuestId`, `PrayerRequest.authorGuestId` and `PrayerAck.guestId`; the column names are unchanged.
+  A guest's row is made on their first join with a database, and by the candle, prayer and report services
+  (`ensureUser`) before anything refers to it. Also added to `Report`: `targetName`, `roomId`,
+    `hall`, `chatExcerpt` (JSON). `reason` is a plain string (list in `shared/report.ts`), `status` is
   `open | reviewed | dismissed`. `DATABASE_URL` is server env only: optional in development, required
   in production; the server logs one warning at startup if it is missing or unreachable.
-  **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `Candle.ownerGuestId`,
-  `PrayerRequest.authorGuestId` and `PrayerAck.guestId` are guest id strings with **no foreign key** to `User` (Phase 6 links
-  them). (2) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
-  override would be a Phase 7 migration. (3) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
-  enum, so a new value needs no migration. (4) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle
+  **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
+  override would be a Phase 7 migration. (2) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
+  enum, so a new value needs no migration. (3) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle
   per slot is kept by the candle service** (single process, Spec 25); several processes would need a database rule. Expired candles
   stay in the table (active = `expiresAt > now`). `PrayerAck` is unique per `(requestId, guestId)` and cascades on delete. `isPublic`
   defaults to `false`. These columns hold already filtered text only. Seed: `prisma/seed.ts` (`npm run db:seed -w @church/server`)
@@ -406,7 +411,8 @@
   models, KTX2 textures and audio files. Large binary content never goes in
   the database.
 - **Browser localStorage**: Guest token, avatar draft, graphics/audio
-  settings, muted/blocked list for guests. Keys in use: `church.guestToken`, `church.displayName`,
+  settings, muted/blocked list for guests. Keys in use: `church.guestToken`, `church.account` (`"1"` once this device signed in, so the sign-in code is
+  loaded again; no personal data, Spec 49; Clerk keeps its own session data), `church.displayName`,
   `church.blockList` (`{ v: 1, entries }`, Spec 17) and `church.avatar` (`{ v: 1, bodyPreset,
   outfitColor, outfitStyle }`, Spec 21 and 32, read field by field so an old record without `outfitStyle` keeps its body and color; no version bump; key constant `AVATAR_STORAGE_KEY` in `shared`), `church.audio` (`{ v: 1, master, music, effects,
   muted }`, Spec 28; `AUDIO_STORAGE_KEY` in `shared`, saved 300 ms after the last change). Every value is
@@ -424,23 +430,38 @@
 
 - On first visit, the client calls `POST /api/guest` and the server issues a
   **guest token**, stored in localStorage (`church.guestToken`). Until Phase 6
-  a guest has **no database row**: the token alone is the identity. Format:
   `base64url(JSON {guestId, issuedAt}).base64url(HMAC-SHA256)`, signed with
-  `GUEST_TOKEN_SECRET` (server env only), accepted for 180 days. In Phase 6
-  the guest `User` row is created from the `guestId`.
-- (Phase 6) Users can sign up with Clerk or Supabase Auth. The guest `User` is
-  upgraded in place, so candles, avatar and progress are kept.
+  `GUEST_TOKEN_SECRET` (server env only), accepted for 180 days. A guest token alone works; a `User` row
+  is added when a database is available, and guest play never depends on it.
+- **Accounts (Spec 49).** Sign-up and sign-in use Clerk. Two token kinds reach one place,
+  `services/identity.ts` (`resolve`), used by `onAuth` and REST: a guest token (two parts, HMAC) or a
+  Clerk session token (verified with `@clerk/backend` `verifyToken`, `authorizedParties` = `CLIENT_ORIGIN`;
+  length up to `AUTH_TOKEN_MAX_LENGTH` 4096). Session tokens are short lived: the client asks Clerk for a
+  fresh one before each join and REST call and never stores it.
+  - `POST /api/account/link` `{ guestToken? }` with the session token as bearer (10/min per IP): the
+    account's existing row, else this device's unlinked guest row linked in place, else a new row.
+    Idempotent. An existing account wins; the device's guest data is not merged.
+  - A guest token whose row has been linked is refused (`invalid_token`), and the client makes a new guest.
+  - A session with no row yet is `invalid_token`; the client links and tries once more.
+  - Database down or missing: guests play as before, an account join is `account_unavailable` and the
+    client offers guest play. A lookup gives up after 2 s. **While the database is down a ban and the
+    upgraded-token rule cannot be checked.**
+  - Sign-out leaves the hall, forgets the guest token and the session; the next join is a new guest.
+  - **Boundary exception:** Clerk's own components (`ui/auth/`, a lazy chunk) open their own connections.
+    It is the only exception to invariant 5; our own calls stay in `net/`.
 - Joining a room requires a valid guest or account token, which is verified
   in `ChurchRoom.onAuth`. After the zod check, the display name goes through
   the moderation filter; a flagged name is refused with
   `ServerError(400, "name_not_allowed")` (`NAME_NOT_ALLOWED_MESSAGE`). It is a
   different code from `invalid_token`, so the client keeps the guest token and
-  shows "That name can't be used. Please choose another.".
+  shows "That name can't be used. Please choose another.". A banned player is refused with `banned`.
 - **Server config keys (all optional in development):** `PORT`, `CLIENT_ORIGIN`, `GUEST_TOKEN_SECRET`,
   `MODERATION_LANGUAGES` (default `en,vi`), `CHAT_SLOW_MODE_SECONDS` (0-60, default 0),
-  `DATABASE_URL` (reports; required in production) and the development-only
-  `MAX_PLAYERS_PER_ROOM_OVERRIDE` (the server refuses to start in production if it is set). They
-  are documented in `apps/server/.env.example`.
+  `DATABASE_URL` (required in production), `CLERK_SECRET_KEY` (without it accounts are off, in any
+  environment) and the development-only `MAX_PLAYERS_PER_ROOM_OVERRIDE` (the server refuses to start in
+  production if it is set). They are documented in `apps/server/.env.example`. The client takes
+  `VITE_SERVER_URL` and `VITE_CLERK_PUBLISHABLE_KEY` (without it no sign-in button shows); no secret key
+  ever reaches the client.
 - **Avatar in the join options (Spec 20, 32).** `joinOptions.avatar` is `{ bodyPreset, outfitColor, outfitStyle }`
   (`outfitStyle` is optional: missing reads as `outfit-1`, an unknown id is refused like the others; ids from `shared/avatar.ts`, zod `avatarSchema`; extra properties are dropped). Missing means
   `DEFAULT_AVATAR` (an older client or a script still joins). Present but invalid is refused in
@@ -474,7 +495,8 @@
 4. Message names, payload types and shared constants are defined only in
    `packages/shared`, never duplicated in the client or server.
 5. Only `apps/client/src/net/` opens network connections. `game/` and `ui/`
-   read from stores and call `net/` helpers.
+   read from stores and call `net/` helpers. One exception: Clerk's own components
+   in `ui/auth/` (Spec 49).
 6. The server is the authority for seats, candles, chat delivery, roles and
    bans. Clients never decide these outcomes.
 7. Candle intentions are private by default and private intentions are never

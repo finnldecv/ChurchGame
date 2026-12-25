@@ -1,11 +1,13 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { API_ERROR_CODE, HEALTH_PATH } from "@church/shared";
+import { createAccountRouter } from "./api/account";
 import { createGuestRouter } from "./api/guest";
 import { createPrayerWallRouter } from "./api/prayerWall";
 import { createVerseRouter } from "./api/verse";
 import { config } from "./config";
 import { prayerWall } from "./services/prayerWall";
+import { identity, users, verifyAccountToken } from "./services/users";
 import { verses } from "./services/verses";
 
 export function createApp() {
@@ -18,7 +20,8 @@ export function createApp() {
   });
 
   app.use(createGuestRouter({ secret: config.GUEST_TOKEN_SECRET }));
-  app.use(createPrayerWallRouter({ secret: config.GUEST_TOKEN_SECRET, service: prayerWall }));
+  app.use(createAccountRouter({ secret: config.GUEST_TOKEN_SECRET, users, verifyAccountToken }));
+  app.use(createPrayerWallRouter({ identity, service: prayerWall }));
   app.use(createVerseRouter({ service: verses }));
 
   app.use((_req, res) => {

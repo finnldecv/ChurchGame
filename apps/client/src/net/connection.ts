@@ -2,7 +2,6 @@ import { Client, type Room } from "@colyseus/sdk";
 import {
   DEFAULT_AVATAR,
   INVALID_AVATAR_MESSAGE,
-  INVALID_TOKEN_MESSAGE,
   MESSAGE,
   ROOM_NAME,
   chatMessageSchema,
@@ -27,6 +26,8 @@ import { showToast } from "../stores/toastStore";
 import { useRemotePlayersStore } from "../stores/remotePlayersStore";
 import { useReportStore } from "../stores/reportStore";
 import { requestGuestToken } from "./api";
+import { joinWithIdentity } from "./authJoin";
+import { authSession } from "./authSession";
 import { sendBlockList, setBlockListSend } from "./blockListSender";
 import { setCandleSend } from "./candleSender";
 import { startCandleMirror, stopCandleMirror } from "./candles";
@@ -81,23 +82,16 @@ async function ensureToken(): Promise<string> {
   return token;
 }
 
-function isInvalidToken(error: unknown): boolean {
-  return error instanceof Error && error.message === INVALID_TOKEN_MESSAGE;
-}
-
-async function joinWithToken(name: string, avatar: Avatar): Promise<Room> {
-  const options: JoinOptions = { token: await ensureToken(), name, avatar };
-  try {
-    return await client.joinOrCreate(ROOM_NAME, options);
-  } catch (error) {
-    if (!isInvalidToken(error)) throw error;
-    // The stored token is old or tampered with: replace it and try once more.
-    clearToken();
-    return client.joinOrCreate(ROOM_NAME, {
-      ...options,
-      token: await ensureToken(),
-    } satisfies JoinOptions);
-  }
+function joinWithToken(name: string, avatar: Avatar): Promise<Room> {
+  return joinWithIdentity(
+    (token) => client.joinOrCreate(ROOM_NAME, { token, name, avatar } satisfies JoinOptions),
+    {
+      accountToken: authSession.freshAccountToken,
+      guestToken: ensureToken,
+      dropGuestToken: clearToken,
+      link: authSession.relink,
+    },
+  );
 }
 
 /** Resolves with our own server-held pose, waiting for the first state if needed. */
@@ -430,4 +424,14 @@ if (typeof window !== "undefined") {
     clearReconnectToken();
     void room.leave().catch(() => undefined);
   });
+}
+
+/**
+ * Signs out (Spec 49): leaves the hall, forgets the guest token and ends the session. The next
+ * join is a new guest. For shared computers.
+ */
+export async function signOutAccount(): Promise<void> {
+  await leaveChurch();
+  clearToken();
+  await authSession.signOut();
 }

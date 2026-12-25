@@ -1,5 +1,7 @@
 import { Room, ServerError, matchMaker, type Client, type Delayed } from "@colyseus/core";
 import {
+  ACCOUNT_UNAVAILABLE_MESSAGE,
+  BANNED_MESSAGE,
   BLOCK_LIST_MESSAGES_BURST,
   CANDLE_EXPIRY_CHECK_SECONDS,
   CANDLE_LOAD_TIMEOUT_MS,
@@ -54,7 +56,9 @@ import {
 import { config } from "../config";
 import { createBlockLists } from "../services/blockLists";
 import { deriveUserKey } from "../services/userKey";
-import { verifyGuestToken } from "../services/guestToken";
+import type { IdentityService } from "../services/identity";
+import { identity, users } from "../services/users";
+import type { UserService } from "../services/userService";
 import { deliverChat } from "../services/chatDelivery";
 import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
 import { createChatHistory } from "../services/chatHistory";
@@ -97,6 +101,11 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
 
   /** Chat rules (length, rate, slow mode, duplicates). A field so tests can set slow mode. */
   chatGuard: ChatGuard = moderation.chatGuard;
+
+  /** Decides who a join token belongs to. A field so tests can use an in-memory user store. */
+  identity: IdentityService = identity;
+  /** Makes a guest's user row on join. Swapped together with `identity`. */
+  users: Pick<UserService, "ensureUser"> = users;
 
   /** Stores reports. A field so tests can use an in-memory store instead of the database. */
   reportService: ReportService = reports;
@@ -179,41 +188,55 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   }
 
   /**
-   * Runs before onJoin. The result is read back as `client.auth`. `guestId` is never synced;
-   * `name` is the normalized, validated display name and `avatar` the validated avatar (or the
-   * default when none was sent). The client's raw copies are never used.
+   * Runs before onJoin. The result is read back as `client.auth`. `guestId` is the `User.id` and
+   * is never synced; `name` is the normalized, validated display name and `avatar` the validated
+   * avatar (or the default when none was sent). The client's raw copies are never used.
    */
-  override onAuth(client: Client, options: unknown): AuthData {
+  override async onAuth(client: Client, options: unknown): Promise<AuthData> {
     const parsed = joinOptionsSchema.safeParse(options);
     if (!parsed.success) {
       // Only the avatar is wrong: a code of its own, so the client keeps its token.
       const onlyAvatar = parsed.error.issues.every((issue) => issue.path[0] === "avatar");
-      if (
-        onlyAvatar &&
-        verifyGuestToken(
-          (options as { token?: unknown } | null | undefined)?.token,
-          config.GUEST_TOKEN_SECRET,
-        )
-      ) {
+      if (onlyAvatar) {
+        await this.authenticate(client, (options as { token?: unknown } | null | undefined)?.token);
         console.info(`join refused (invalid avatar) ${client.sessionId}`);
         throw new ServerError(400, INVALID_AVATAR_MESSAGE);
       }
       throw new ServerError(401, INVALID_TOKEN_MESSAGE);
     }
-    const guest = verifyGuestToken(parsed.data.token, config.GUEST_TOKEN_SECRET);
-    if (!guest) throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    const guestId = await this.authenticate(client, parsed.data.token);
     // Zod first (done above), then the word filter. A masked name is not a name, so refuse it.
     // Never log the name.
     if (this.filterText(parsed.data.name).flagged) {
       console.info(`join refused (name not allowed) ${client.sessionId}`);
       throw new ServerError(400, NAME_NOT_ALLOWED_MESSAGE);
     }
-    // TODO(phase-6): reject banned users here once the User table (bannedUntil) exists.
+    // A guest gets their row on the first join with a database. Not awaited: joining never
+    // depends on it, and whatever refers to the row makes it first anyway.
+    void this.users.ensureUser(guestId).catch((error: unknown) => {
+      console.warn(`user row not made (${error instanceof Error ? error.name : "error"})`);
+    });
     return {
-      guestId: guest.guestId,
+      guestId,
       name: parsed.data.name,
       avatar: parsed.data.avatar ?? DEFAULT_AVATAR,
     };
+  }
+
+  /** The user id behind a token, or the refusal the client maps to a fixed message. */
+  private async authenticate(client: Client, token: unknown): Promise<string> {
+    const result = await this.identity.resolve(token);
+    if (!result.ok) {
+      if (result.reason === "account_unavailable") {
+        throw new ServerError(503, ACCOUNT_UNAVAILABLE_MESSAGE);
+      }
+      throw new ServerError(401, INVALID_TOKEN_MESSAGE);
+    }
+    if (result.banned) {
+      console.info(`join refused (banned) ${client.sessionId}`);
+      throw new ServerError(403, BANNED_MESSAGE);
+    }
+    return result.userId;
   }
 
   override async onCreate() {

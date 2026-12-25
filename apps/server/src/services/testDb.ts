@@ -13,6 +13,8 @@ export interface TestDbScope {
   prefix: string;
   /** `prefix` + suffix. */
   id: (suffix: string) => string;
+  /** Makes the guest user rows for these suffixes: other rows have foreign keys to them. */
+  users: (...suffixes: string[]) => Promise<void>;
   /** Deletes only the rows whose owner or key starts with this scope's prefix. */
   cleanup: () => Promise<void>;
 }
@@ -28,6 +30,9 @@ export async function openTestDb(): Promise<TestDbScope> {
     db,
     prefix,
     id: (suffix) => `${prefix}-${suffix}`,
+    users: async (...suffixes) => {
+      await db.user.createMany({ data: suffixes.map((s) => ({ id: `${prefix}-${s}` })) });
+    },
     cleanup: async () => {
       await db.candle.deleteMany({ where: { ownerGuestId: startsWith } });
       await db.prayerAck.deleteMany({ where: { guestId: startsWith } });
@@ -35,6 +40,10 @@ export async function openTestDb(): Promise<TestDbScope> {
       await db.prayerRequest.deleteMany({ where: { authorGuestId: startsWith } });
       await db.dailyVerse.deleteMany({ where: { language: startsWith } });
       await db.report.deleteMany({ where: { targetGuestId: startsWith } });
+      // Last: the rows above refer to users. Accounts made by a test have a random id.
+      await db.user.deleteMany({
+        where: { OR: [{ id: startsWith }, { authProviderId: startsWith }] },
+      });
     },
   };
 }

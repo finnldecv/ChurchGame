@@ -8,12 +8,13 @@ import {
   prayerRequestIdSchema,
   type ApiErrorCode,
 } from "@church/shared";
+import type { IdentityService } from "../services/identity";
 import type { PrayerFailure, PrayerService } from "../services/prayerService";
 import { createRateLimiter } from "../services/rateLimiter";
-import { requireGuest } from "./requireGuest";
+import { requireUser } from "./requireUser";
 
 interface Options {
-  secret: string;
+  identity: IdentityService;
   service: PrayerService;
   now?: () => number;
 }
@@ -77,9 +78,9 @@ const invalid = () => ({
  * The four prayer wall routes (Spec 26). Each one rate limits, authenticates, validates, then
  * calls the service. Routes hold no rules and never log request text.
  */
-export function createPrayerWallRouter({ secret, service, now = Date.now }: Options) {
+export function createPrayerWallRouter({ identity, service, now = Date.now }: Options) {
   const router = Router();
-  const auth = requireGuest({ secret, now });
+  const auth = requireUser({ identity });
   const ipLimiter = createRateLimiter({
     limitPerSecond: PRAYER_WRITES_PER_MINUTE_PER_IP / 60,
     burst: PRAYER_WRITES_PER_MINUTE_PER_IP,

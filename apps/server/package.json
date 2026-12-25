@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@church/shared": "*",
+    "@clerk/backend": "^3.41.0",
     "@colyseus/core": "^0.18.30",
     "@colyseus/schema": "^5.0.53",
     "@colyseus/ws-transport": "^0.18.5",

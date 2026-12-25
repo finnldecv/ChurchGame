@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { GameCanvas } from "./game/GameCanvas";
 import { useAreaTracker } from "./game/player/useAreaTracker";
 import { leaveChurch, resumeChurch } from "./net/connection";
+import { AuthRoot } from "./ui/auth/AuthRoot";
 import { Toast } from "./ui/components/Toast";
 import { ConnectionStatus } from "./ui/ConnectionStatus";
 import { ActionBar } from "./ui/hud/ActionBar";
@@ -54,6 +55,7 @@ export function App() {
       <InteractionPrompt />
       <ActionBar />
       <BottomLeft />
+      <AuthRoot />
       <AvatarCreatorModal />
       <ReportModal />
       <CandleModal />

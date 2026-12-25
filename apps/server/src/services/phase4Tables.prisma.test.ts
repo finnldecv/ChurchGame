@@ -6,6 +6,7 @@ describe.skipIf(!testDbEnabled)("Phase 4 tables", () => {
   let t: TestDbScope;
   beforeAll(async () => {
     t = await openTestDb();
+    await t.users("c", "p1", "p2", "g", "g2");
   });
   afterAll(async () => {
     await t?.cleanup();

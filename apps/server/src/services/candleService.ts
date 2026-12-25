@@ -65,6 +65,8 @@ interface Options {
   filterText: FilterText;
   /** guest id → public userKey. */
   deriveKey: (guestId: string) => string;
+  /** Makes the guest's user row before a row refers to it (Spec 49). */
+  ensureUser: (guestId: string) => Promise<void>;
   /** Clock in ms. Injected so tests control time. */
   now?: () => number;
 }
@@ -88,6 +90,7 @@ export function createCandleService({
   store,
   filterText,
   deriveKey,
+  ensureUser,
   now = Date.now,
 }: Options): CandleService {
   const entries = new Map<string, Entry>();
@@ -212,6 +215,7 @@ export function createCandleService({
         expiresAt: t + CANDLE_LIFETIME_MS,
       };
       try {
+        await ensureUser(guestId);
         await store.insert(row);
       } catch (error) {
         if (entries.get(slotId) === claim) entries.delete(slotId);

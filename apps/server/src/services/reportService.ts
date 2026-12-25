@@ -29,6 +29,8 @@ export interface ReportService {
 
 interface Options {
   store: ReportStore;
+  /** Makes the guest's user row before a row refers to it (Spec 49). */
+  ensureUser: (guestId: string) => Promise<void>;
   /** Clock in ms. Injected so tests control time. */
   now?: () => number;
 }
@@ -47,7 +49,7 @@ const SWEEP_ABOVE = 500;
  * ten minutes, and three reports per ten minutes. Only reports that were stored count. Logs
  * session ids and reasons, never names or text.
  */
-export function createReportService({ store, now = Date.now }: Options): ReportService {
+export function createReportService({ store, ensureUser, now = Date.now }: Options): ReportService {
   const filed = new Map<string, Filed[]>();
 
   function recentFor(guestId: string, t: number): Filed[] {
@@ -105,6 +107,9 @@ export function createReportService({ store, now = Date.now }: Options): ReportS
       const claim: Filed = { targetGuestId: target.guestId, at: t };
       filed.set(reporter.guestId, [...recent, claim]);
       try {
+        // Both ids are foreign keys, and either may not have a row yet.
+        await ensureUser(reporter.guestId);
+        await ensureUser(target.guestId);
         await store.create({
           reporterGuestId: reporter.guestId,
           targetGuestId: target.guestId,

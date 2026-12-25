@@ -23,9 +23,19 @@ const STEP = PRAYER_POST_INTERVAL_SECONDS * 1000 + 1;
 function setup() {
   const store = createMemoryPrayerStore();
   let clock = Date.UTC(2026, 11, 18, 12, 0, 0);
-  const service = createPrayerService({ store, filterText, now: () => clock });
+  const users = { ensured: [] as string[], down: false };
+  const service = createPrayerService({
+    store,
+    filterText,
+    ensureUser: async (guestId) => {
+      if (users.down) throw new Error("down");
+      users.ensured.push(guestId);
+    },
+    now: () => clock,
+  });
   return {
     store,
+    users,
     service,
     advance: (ms: number) => {
       clock += ms;
@@ -416,5 +426,32 @@ describe("delete", () => {
     const ctx = setup();
     const held = await post(ctx, A, "heck");
     expect((await ctx.service.delete({ guestId: A, requestId: held.id })).ok).toBe(true);
+  });
+});
+
+describe("users", () => {
+  it("makes a user row before posting and before praying", async () => {
+    const ctx = setup();
+    const item = await post(ctx, A);
+    expect(ctx.users.ensured).toEqual([A]);
+    await ctx.service.pray({ guestId: B, requestId: item.id });
+    expect(ctx.users.ensured).toEqual([A, B]);
+  });
+
+  it("is unavailable, and stores nothing, when the row cannot be made", async () => {
+    const ctx = setup();
+    const item = await post(ctx, A);
+    ctx.users.down = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await ctx.service.post({ guestId: B, text: "hello" })).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    expect(await ctx.service.pray({ guestId: B, requestId: item.id })).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    expect(ctx.store.records).toHaveLength(1);
+    expect(ctx.store.ackCount(item.id)).toBe(0);
   });
 });

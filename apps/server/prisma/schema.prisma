@@ -1,5 +1,5 @@
 // Phase 3 (Spec 18): Report. Phase 4 (Spec 24): Candle, PrayerRequest, PrayerAck, DailyVerse.
-// Phase 6 and Phase 7 add the rest of plan §4.4 (User, Avatar, Event, Visit).
+// Phase 6 (Spec 49): User, and the foreign keys to it. Later specs add the rest of plan §4.4.
 // Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
 
 generator client {
@@ -11,13 +11,33 @@ datasource db {
   provider = "postgresql"
 }
 
+/// A player. `id` is the guest id: signing up only fills `authProviderId` on the same row, so
+/// candles, requests, acks, reports and block lists stay valid. A guest is a row without one.
+/// A guest's row is made the first time they join or write while a database is available.
+model User {
+  id             String          @id @default(uuid())
+  /// The sign-in provider's user id. Null for a guest.
+  authProviderId String?         @unique
+  displayName    String?
+  /// user | admin. A plain string so a new value needs no migration.
+  role           String          @default("user")
+  bannedUntil    DateTime?       @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  reportsMade    Report[]        @relation("reporter")
+  reportsAbout   Report[]        @relation("target")
+  candles        Candle[]
+  prayerRequests PrayerRequest[]
+  prayerAcks     PrayerAck[]
+}
+
 /// A player's report about another player, with the last chat messages as context.
-/// Guests have no User row yet, so the ids are plain guest id strings with no foreign key.
-/// Phase 6 adds a migration that links them to User.
 model Report {
   id              String   @id @default(uuid())
   reporterGuestId String
   targetGuestId   String
+  reporter        User     @relation("reporter", fields: [reporterGuestId], references: [id])
+  target          User     @relation("target", fields: [targetGuestId], references: [id])
   /// The target's display name when the report was made.
   targetName      String
   /// One of REPORT_REASONS in packages/shared. A plain string so a new reason needs no migration.
@@ -34,13 +54,13 @@ model Report {
   @@index([status, createdAt])
 }
 
-/// A candle lit at a stand slot. Guests have no User row yet, so the owner is a plain guest id
-/// string with no foreign key (Phase 6 links it). Expired rows are kept: the active set is
+/// A candle lit at a stand slot. Expired rows are kept: the active set is
 /// `expiresAt > now`. No unique slot: a slot is reused after expiry, and the candle service keeps
 /// one active candle per slot (single process, Spec 25).
 model Candle {
   id           String   @id @default(uuid())
   ownerGuestId String
+  owner        User     @relation(fields: [ownerGuestId], references: [id])
   /// The owner's display name when the candle was lit.
   ownerName    String
   /// Slot id from packages/shared furniture.ts.
@@ -57,11 +77,12 @@ model Candle {
   @@index([ownerGuestId, expiresAt])
 }
 
-/// A prayer wall request. Guest id string with no foreign key to User (see Candle).
+/// A prayer wall request.
 /// No author name is stored: requests are shown without one (open question, Spec 26).
 model PrayerRequest {
   id            String      @id @default(uuid())
   authorGuestId String
+  author        User        @relation(fields: [authorGuestId], references: [id])
   /// The FILTERED text (invariant 2).
   text          String
   /// pending | approved | rejected. A plain string so a new value needs no migration.
@@ -78,8 +99,8 @@ model PrayerRequest {
 /// "I prayed for this": one per guest and request. Deleting a request removes its acks.
 model PrayerAck {
   requestId String
-  /// Guest id string, no foreign key to User (see Candle).
   guestId   String
+  guest     User          @relation(fields: [guestId], references: [id])
   createdAt DateTime      @default(now()) @db.Timestamptz(3)
   request   PrayerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 

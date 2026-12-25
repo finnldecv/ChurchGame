@@ -21,6 +21,7 @@ describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
     expect(store.available()).toBe(true);
     const now = Date.UTC(2026, 11, 18, 12, 0, 0);
     const slotId = CANDLE_SLOT_IDS[0]!;
+    await scope.users("live", "old");
     const live = {
       id: crypto.randomUUID(),
       ownerGuestId: scope.id("live"),

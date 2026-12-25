@@ -15,9 +15,12 @@ import {
   prayerRequestPath,
 } from "@church/shared";
 import { issueGuestToken } from "../services/guestToken";
+import { createIdentityService } from "../services/identity";
 import type { FilterText } from "../services/moderation/textFilter";
 import { createPrayerService } from "../services/prayerService";
 import { createMemoryPrayerStore, type MemoryPrayerStore } from "../services/prayerStore";
+import { createUserService } from "../services/userService";
+import { createMemoryUserStore } from "../services/userStore";
 import { createPrayerWallRouter } from "./prayerWall";
 
 const SECRET = "test-secret-test-secret-test-secret-1234";
@@ -33,10 +36,12 @@ async function start() {
   // Guest tokens are issued at real time; start the test clock just after so their age is never negative.
   let clock = Date.now() + 60_000;
   const now = () => clock;
-  const service = createPrayerService({ store, filterText, now });
+  const service = createPrayerService({ store, filterText, ensureUser: async () => {}, now });
   const app = express();
   app.use(express.json());
-  app.use(createPrayerWallRouter({ secret: SECRET, service, now }));
+  const users = createUserService({ store: createMemoryUserStore(), now });
+  const identity = createIdentityService({ secret: SECRET, users, now });
+  app.use(createPrayerWallRouter({ identity, service, now }));
   server = createServer(app);
   await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;

@@ -51,6 +51,8 @@ interface Options {
   store: PrayerStore;
   /** The word filter. Applied before the store ever sees the text. */
   filterText: FilterText;
+  /** Makes the guest's user row before a row refers to it (Spec 49). */
+  ensureUser: (guestId: string) => Promise<void>;
   /** Clock in ms. Injected so tests control time. */
   now?: () => number;
 }
@@ -102,7 +104,12 @@ function toItem(
  * The prayer wall rules (Spec 26): moderation at post time, who sees what, the per-guest limits,
  * pray once, delete your own. Logs hold ids and reasons only, never request text.
  */
-export function createPrayerService({ store, filterText, now = Date.now }: Options): PrayerService {
+export function createPrayerService({
+  store,
+  filterText,
+  ensureUser,
+  now = Date.now,
+}: Options): PrayerService {
   // Per guest, in memory: one post per interval, and a burst allowance for pray and delete.
   const postInterval: RateLimiter = createRateLimiter({
     limitPerSecond: 1 / PRAYER_POST_INTERVAL_SECONDS,
@@ -143,6 +150,7 @@ export function createPrayerService({ store, filterText, now = Date.now }: Optio
           prayedCount: 0,
           createdAt: t,
         };
+        await ensureUser(guestId);
         await store.create(row);
         console.info(`prayer request posted (${row.id}, ${status})`);
         return { ok: true, value: toItem(row, false, guestId) };
@@ -190,6 +198,7 @@ export function createPrayerService({ store, filterText, now = Date.now }: Optio
         if (request.authorGuestId === guestId) return fail("own_request");
         // Held, rejected and unknown requests look the same: they are not there.
         if (request.status !== "approved") return fail("not_found");
+        await ensureUser(guestId);
         const result = await store.addAck(requestId, guestId);
         if (!result) return fail("not_found");
         return { ok: true, value: result };

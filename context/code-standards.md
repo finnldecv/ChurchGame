@@ -101,6 +101,9 @@
 - Anything read from localStorage is untrusted: parse it with zod at the boundary, check each
   field on its own when a stale value should not discard the rest, never throw, and treat a
   failed write as non-fatal (warn once and carry on).
+- A row that refers to a player has a foreign key to `User`: call `ensureUser` in the service before
+  writing it (database tests make their users first, `testDb.users`). Give a database lookup that a join
+  or request waits for a timeout: the pool has none.
 - Seed data (verses, test users) lives in `prisma/seed.ts`. `npm run db:seed` generates the Prisma client first, so it
   works in a fresh clone after `db:deploy`.
 

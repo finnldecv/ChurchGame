@@ -17,3 +17,16 @@ describe("parseNetConfig", () => {
     expect(() => parseNetConfig({ VITE_SERVER_URL: "http://localhost:2567" })).toThrow();
   });
 });
+
+describe("parseNetConfig accounts", () => {
+  it("has no publishable key when unset or empty", () => {
+    expect(parseNetConfig({}).clerkPublishableKey).toBeUndefined();
+    expect(parseNetConfig({ VITE_CLERK_PUBLISHABLE_KEY: "" }).clerkPublishableKey).toBeUndefined();
+  });
+
+  it("takes a publishable key and refuses anything else, such as a secret key", () => {
+    const key = "pk_test_abc";
+    expect(parseNetConfig({ VITE_CLERK_PUBLISHABLE_KEY: key }).clerkPublishableKey).toBe(key);
+    expect(() => parseNetConfig({ VITE_CLERK_PUBLISHABLE_KEY: "sk_test_abc" })).toThrow();
+  });
+});

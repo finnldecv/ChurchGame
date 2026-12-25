@@ -118,6 +118,13 @@ opens, the body and color start from the player's last accepted look (Spec 21, l
 `church.avatar`; the default on a first visit). An edit is kept while a join fails and is retried,
 and a look the server refused resets to the default.
 
+Sign-in controls (Spec 49, `ui/auth/`; nothing shows without a publishable key). Under "Enter the church":
+a secondary button "Sign in or create account"; while loading or linking, a muted "Loading sign-in…" or
+"Signing in…" with "Play as guest"; after a failure, a fixed error line with "Try again" and "Play as guest";
+signed in, "Signed in" with "Sign out". All are inert while a join is in progress. While signing in, the same
+modal is retitled "Sign in" and shows Clerk's form inline (themed with the color and font tokens) above a
+"Back" button: a second pop-up would sit outside the dialog's focus loop.
+
 ## Layout Patterns
 
 - **Game screen:** full-viewport R3F canvas. All UI is laid over it with

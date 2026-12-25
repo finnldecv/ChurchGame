@@ -62,6 +62,7 @@ describe("ChurchRoom candles", () => {
 
   const makeService = (): CandleService =>
     createCandleService({
+      ensureUser: async () => {},
       store,
       filterText: createTextFilter({ words: ["blorp"], substrings: [] }),
       deriveKey: (guestId) => deriveUserKey(guestId, config.GUEST_TOKEN_SECRET),

@@ -30,7 +30,8 @@ describe("candleService", () => {
   let time: number;
   let service: CandleService;
 
-  const build = () => createCandleService({ store, filterText, deriveKey, now: () => time });
+  const build = (ensureUser: (guestId: string) => Promise<void> = async () => {}) =>
+    createCandleService({ store, filterText, deriveKey, ensureUser, now: () => time });
 
   beforeEach(() => {
     store = createMemoryCandleStore();
@@ -327,5 +328,43 @@ describe("candleService", () => {
       await fresh.ready();
       expect(fresh.isLoaded()).toBe(true);
     });
+  });
+});
+
+describe("candleService users", () => {
+  it("makes the owner's user row before it writes the candle", async () => {
+    const store = createMemoryCandleStore();
+    const calls: string[] = [];
+    const service = createCandleService({
+      store,
+      filterText,
+      deriveKey,
+      ensureUser: async (guestId) => {
+        calls.push(`${guestId}:${store.records.length}`);
+      },
+    });
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await service.light(request());
+    expect(calls).toEqual(["guest-a:0"]);
+    expect(store.records).toHaveLength(1);
+  });
+
+  it("frees the slot and writes nothing when the row cannot be made", async () => {
+    const store = createMemoryCandleStore();
+    let down = true;
+    const service = createCandleService({
+      store,
+      filterText,
+      deriveKey,
+      ensureUser: async () => {
+        if (down) throw new Error("down");
+      },
+    });
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await service.light(request())).toEqual({ ok: false, reason: "unavailable" });
+    expect(store.records).toHaveLength(0);
+    down = false;
+    expect((await service.light(request())).ok).toBe(true);
   });
 });

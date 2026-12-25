@@ -8,6 +8,11 @@ describe.skipIf(!testDbEnabled)("Prisma prayer store", () => {
 
   beforeAll(async () => {
     scope = await openTestDb();
+    await scope.users(
+      ...["create", "list-viewer", "list-other", "cursor-author", "count", "ack", "ack-guest"],
+      ...["ack-guest-2", "race", "race-single", "race-same", "del", "del-guest"],
+      ...Array.from({ length: 50 }, (_, i) => `race-${i}`),
+    );
   });
 
   afterAll(async () => {

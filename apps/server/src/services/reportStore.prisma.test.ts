@@ -17,6 +17,8 @@ describe.skipIf(!enabled)("Prisma report store", () => {
     const marker = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const store = createPrismaReportStore();
     expect(store.available()).toBe(true);
+    const ids = [`${marker}-reporter`, `${marker}-target`];
+    await db.user.createMany({ data: ids.map((id) => ({ id })) });
     try {
       await store.create({
         reporterGuestId: `${marker}-reporter`,
@@ -38,6 +40,7 @@ describe.skipIf(!enabled)("Prisma report store", () => {
       expect(Math.abs(row.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
     } finally {
       await db.report.deleteMany({ where: { targetGuestId: `${marker}-target` } });
+      await db.user.deleteMany({ where: { id: { in: ids } } });
     }
   });
 });

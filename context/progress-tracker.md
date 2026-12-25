@@ -12,10 +12,12 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
 | 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
-| 6+ Accounts, moderation | -     | Not started.                                                                                                |
+| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live Clerk sign-up not yet checked. Specs 50–53 not built.            |
+| 7+ Events, admin, launch | -    | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
+0. **Spec 49: check a real sign-up.** Needs a Clerk development instance (email code): `CLERK_SECRET_KEY` in `apps/server/.env`, `VITE_CLERK_PUBLISHABLE_KEY` in `apps/client/.env`, database up and `npm run db:deploy -w @church/server`. Then two browser profiles: light a candle and post a prayer as a guest, sign up, sign in on the second; then sign out. Spec 50 is next.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -173,6 +175,16 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Also checked at the steepest angle and full zoom: inside the nave, chapel and front doorway, and outside the front, north, west and chapel walls; the player stayed visible.
   - **Not checked:** every angle and position along the outer walls, the garden doorway, sitting in the pews, a real phone, low-end frame rate, flicker in motion by eye.
 
+### Phase 6 — Accounts and persistence (specs 49–53)
+
+- **49 Accounts and guest upgrade (built 2026-12-25; "done when" not yet shown with real Clerk).**
+  - `User` table and migration `add_users` with a backfill; foreign keys on the four tables. `User.id` is the guest id.
+  - `services/identity.ts` decides who a token belongs to, for `onAuth` and REST (`requireUser` replaces `requireGuest`); `POST /api/account/link`; ban checks on join and REST writes.
+  - Client: `net/authSession`, `ui/auth/` with `@clerk/react` in a lazy chunk (33 KB gzip, not downloaded by guests), Clerk's form inside the creator.
+  - Decisions taken where the spec was silent: the sign-in button does not auto-join (the player presses Enter); `CLERK_SECRET_KEY` is optional in production too; a banned guest is refused at link and not linked; while the database is down, bans and upgraded guest tokens cannot be checked.
+  - Checks: typecheck, lint, tests (with and without a database), build, `assets:check` pass; `format:check` flags only `ci.yml` (line endings) and local `.playwright-mcp` output. Migration tried on a database holding old rows: all kept, users backfilled. Chromium, no real keys: guest joins with no sign-in code; with an unreachable key the fixed message and "Play as guest" work; 375 px fits.
+  - **Not checked:** a real Clerk sign-up, sign-in, sign-out or token; Clerk's form in the dialog (focus, keyboard, 375 px); two browser profiles; CI (nothing pushed).
+
 ## Open Questions
 
 - **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Bow uses a stand-in clip (pick up):
@@ -192,7 +204,7 @@ Each spec used the default shown; change it by editing the spec before building 
 
 - Final game name and branding? Denomination (neutral/ecumenical or one tradition)?
 - Languages at launch (English, Vietnamese, both)? Minimum age? Can guests use free-text chat?
-- Auth provider for Phase 6 (Clerk or Supabase Auth)? Livestream source? Monetization? Partner churches?
+- Livestream source? Monetization? Partner churches?
 - Hall selection to join friends (list, invite link, by name)? Phase 2 only shows the current hall.
 - Changing the avatar inside the hall (today: rejoin). An in-world "change look" action?
 - Final body preset names and outfit palette (placeholders child/man/woman + 8 colors).
@@ -224,8 +236,17 @@ Each spec used the default shown; change it by editing the spec before building 
 - Load time: split a loading shell and serve brotli? Default: not done.
 - Verification: which low-end and mid phones, who the three testers are, what is cut first if a budget is missed (effects, rigged count, texture sizes, geometry).
 
+**Phase 6 defaults (Specs 49–53; each spec lists its own)**
+
+- Spec 49 (built with these defaults): Clerk sign-in methods (email code, set in the Clerk dashboard); **minimum age for accounts (answer before public release)**; guest data is not merged into an existing account; account deletion waits for Phase 8.
+- Spec 51: streak day is UTC; no pop-up when a badge is earned.
+- Spec 52: **which outfit and candle styles, from which badge, made by whom?** No default; the reward list ships empty.
+- Spec 53: no setting to hide your hall from friends; blocking does not remove a friendship; 100 friends, 20 pending.
+- Decided 2026-12-25: Phase 6 starts before Phase 3 unit 3.14 and the Phase 5 real-device check (both still open).
+
 ### Proposals for `docs/project-plan.md` (protected; edited only when the user asks: Phase 5 ticks and notes)
 
+- §4.4: `User` has no `isGuest` column (a guest is `authProviderId == null`) (Spec 49).
 - Tick Phase 0–2 checkboxes after their manual checks; Phase 3 after unit 3.14; Phase 4 (verified by script); do **not** tick Phase 5 until the real-device "done when" is shown. Tick "Final art direction" only after the palette walk.
 - Move "Prisma + PostgreSQL set up" from Phase 4 to Phase 3 (done in Spec 18, `Report` only).
 - §4.3 `Player` draft: `bodyPreset` (not `outfitPreset`), `outfitColor`, `outfitStyle`, `userKey`, `emote`, `seatId` kept apart from `anim`; sit moves from Phase 3 to Phase 4.
@@ -242,7 +263,7 @@ Each spec used the default shown; change it by editing the spec before building 
 - **Client-authoritative movement with server sanity checks:** low server cost for a non-competitive game. Seats, candles, chat, roles and bans are server-authoritative.
 - **npm workspaces with `packages/shared`:** messages, zod schemas and constants defined once.
 - **PostgreSQL + Prisma:** relational data with typed queries and migrations.
-- **Guest-first identity:** a signed token lets players join in one click; a later account upgrade keeps their data.
+- **Guest-first identity:** a signed token lets players join in one click; signing up (Clerk) fills `authProviderId` on the same `User` row, so nothing is copied.
 
 **Tooling (versions pinned in `package-lock.json`)**
 
@@ -275,6 +296,10 @@ Each spec used the default shown; change it by editing the spec before building 
 - `npm run dev` fails if another dev server holds :2567 or Vite's lock. For checks use `PORT`, `CLIENT_ORIGIN`, `VITE_SERVER_URL` and `vite --port N --bypass-lock`.
 - Playwright offline emulation applies to the whole browser. Run the server with `apps/server` as the working directory (`tsx` needs its `tsconfig` for decorators).
 - Use `127.0.0.1`, not `localhost`, in `DATABASE_URL` on Windows.
+
+**Phase 6 (user, 2026-12-25)**
+
+- Sign-in with Clerk (not Supabase Auth). Only the plan's two badges. Rewards are new models made later, so the unlock system ships with an empty list. Friends are added from the People panel and must accept.
 
 ## Session Notes
 

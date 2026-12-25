@@ -8,9 +8,12 @@ import {
 } from "@church/shared";
 import { joinChurch } from "../../net/connection";
 import { getStoredName } from "../../net/displayName";
+import { useAuthStore } from "../../stores/authStore";
 import { useAvatarDraftStore } from "../../stores/avatarDraftStore";
 import { useConnectionStore } from "../../stores/connectionStore";
 import { useSceneStore } from "../../stores/sceneStore";
+import { AuthSection } from "../auth/AuthSection";
+import { SignInPanel } from "../auth/SignInPanel";
 import { Button } from "../components/Button";
 import { Modal } from "../components/Modal";
 import { RadioCard, RadioGroup } from "../components/RadioGroup";
@@ -72,6 +75,7 @@ export function AvatarCreatorModal() {
   const [startedWithName] = useState(() => name !== "");
   const [nameError, setNameError] = useState<string | undefined>();
 
+  const signingIn = useAuthStore((state) => state.status === "signingIn");
   const connecting = status === "connecting";
   const open = isJoinModalVisible({ sceneReady, status });
 
@@ -100,83 +104,94 @@ export function AvatarCreatorModal() {
       open={open}
       onOpenChange={noop}
       dismissible={false}
-      title="Choose how you look"
-      description="Pick a body, an outfit style, an outfit color and a display name, then enter the church."
+      title={signingIn ? "Sign in" : "Choose how you look"}
+      description={
+        signingIn
+          ? "Sign in or create an account, or go back to play as a guest."
+          : "Pick a body, an outfit style, an outfit color and a display name, then enter the church."
+      }
     >
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:gap-4">
-        {/* A short landscape phone has no room for the preview: hide it and scroll the form. */}
-        <div className="short:hidden">
-          <AvatarPreview />
-        </div>
-        <RadioGroup
-          label="Body"
-          value={bodyPreset}
-          onValueChange={setBodyPreset}
-          disabled={connecting}
-        >
-          {BODY_PRESETS.map((preset) => (
-            <RadioCard
-              key={preset.id}
-              value={preset.id}
-              label={preset.label}
-              icon={<PresetShape heightScale={preset.heightScale} widthScale={preset.widthScale} />}
-            />
-          ))}
-        </RadioGroup>
-        <RadioGroup
-          label="Outfit style"
-          value={outfitStyle}
-          onValueChange={setOutfitStyle}
-          disabled={connecting}
-        >
-          {OUTFIT_STYLES.map((style, index) => (
-            <RadioCard
-              key={style.id}
-              value={style.id}
-              label={style.label}
-              icon={<StyleShape index={index} />}
-            />
-          ))}
-        </RadioGroup>
-        <RadioGroup
-          label="Outfit color"
-          value={outfitColor}
-          onValueChange={setOutfitColor}
-          disabled={connecting}
-          className="grid grid-cols-5 justify-items-center gap-2"
-        >
-          {OUTFIT_COLORS.map((color) => (
-            <Swatch key={color.id} value={color.id} label={color.label} hex={color.hex} />
-          ))}
-        </RadioGroup>
-        <TextField
-          label="Your name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          onBlur={() => {
-            if (name) validate();
-          }}
-          help={`${DISPLAY_NAME_MIN}–${DISPLAY_NAME_MAX} characters`}
-          error={nameError}
-          autoComplete="nickname"
-          autoFocus={!startedWithName}
-          disabled={connecting}
-        />
-        {status === "error" && (
-          <p role="alert" className="text-state-error text-sm">
-            {errorMessage ?? "Could not connect to server"}
-          </p>
-        )}
-        <Button type="submit" disabled={connecting} autoFocus={startedWithName}>
-          {connecting
-            ? "Joining…"
-            : status === "error"
-              ? connectionLost
-                ? "Rejoin"
-                : "Retry"
-              : "Enter the church"}
-        </Button>
-      </form>
+      {signingIn ? (
+        <SignInPanel />
+      ) : (
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:gap-4">
+          {/* A short landscape phone has no room for the preview: hide it and scroll the form. */}
+          <div className="short:hidden">
+            <AvatarPreview />
+          </div>
+          <RadioGroup
+            label="Body"
+            value={bodyPreset}
+            onValueChange={setBodyPreset}
+            disabled={connecting}
+          >
+            {BODY_PRESETS.map((preset) => (
+              <RadioCard
+                key={preset.id}
+                value={preset.id}
+                label={preset.label}
+                icon={
+                  <PresetShape heightScale={preset.heightScale} widthScale={preset.widthScale} />
+                }
+              />
+            ))}
+          </RadioGroup>
+          <RadioGroup
+            label="Outfit style"
+            value={outfitStyle}
+            onValueChange={setOutfitStyle}
+            disabled={connecting}
+          >
+            {OUTFIT_STYLES.map((style, index) => (
+              <RadioCard
+                key={style.id}
+                value={style.id}
+                label={style.label}
+                icon={<StyleShape index={index} />}
+              />
+            ))}
+          </RadioGroup>
+          <RadioGroup
+            label="Outfit color"
+            value={outfitColor}
+            onValueChange={setOutfitColor}
+            disabled={connecting}
+            className="grid grid-cols-5 justify-items-center gap-2"
+          >
+            {OUTFIT_COLORS.map((color) => (
+              <Swatch key={color.id} value={color.id} label={color.label} hex={color.hex} />
+            ))}
+          </RadioGroup>
+          <TextField
+            label="Your name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={() => {
+              if (name) validate();
+            }}
+            help={`${DISPLAY_NAME_MIN}–${DISPLAY_NAME_MAX} characters`}
+            error={nameError}
+            autoComplete="nickname"
+            autoFocus={!startedWithName}
+            disabled={connecting}
+          />
+          {status === "error" && (
+            <p role="alert" className="text-state-error text-sm">
+              {errorMessage ?? "Could not connect to server"}
+            </p>
+          )}
+          <Button type="submit" disabled={connecting} autoFocus={startedWithName}>
+            {connecting
+              ? "Joining…"
+              : status === "error"
+                ? connectionLost
+                  ? "Rejoin"
+                  : "Retry"
+                : "Enter the church"}
+          </Button>
+          <AuthSection />
+        </form>
+      )}
     </Modal>
   );
 }
