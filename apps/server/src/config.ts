@@ -14,6 +14,9 @@ const envSchema = z
     CLIENT_ORIGIN: z.url().default("http://localhost:5173"),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     GUEST_TOKEN_SECRET: z.string().min(32).optional(),
+    // Reverse proxies in front of the server. Without this every visitor behind a host's proxy has
+    // the same address, so they would all share one per-IP rate limit. 0 = no proxy.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     // PostgreSQL connection string. Optional in development: without it, reports answer
     // "unavailable" and everything else works. Required in production.
     DATABASE_URL: z.preprocess(

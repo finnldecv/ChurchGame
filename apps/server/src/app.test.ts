@@ -1,14 +1,19 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { PRAYER_REQUESTS_PATH, apiErrorSchema } from "@church/shared";
+import {
+  GUEST_PATH,
+  GUEST_TOKEN_REQUESTS_PER_MINUTE,
+  PRAYER_REQUESTS_PATH,
+  apiErrorSchema,
+} from "@church/shared";
 import { createApp } from "./app";
 import { config } from "./config";
 
 let server: Server | undefined;
 
-async function start() {
-  server = createServer(createApp());
+async function start(options?: Parameters<typeof createApp>[0]) {
+  server = createServer(createApp(options));
   await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
@@ -56,5 +61,27 @@ describe("error shape", () => {
     const res = await fetch(`${base}/nope`);
     expect(res.status).toBe(404);
     expect(apiErrorSchema.parse(await res.json()).error.code).toBe("NOT_FOUND");
+  });
+});
+
+describe("guest rate limit behind a proxy", () => {
+  const askFrom = (base: string, ip: string) =>
+    fetch(`${base}${GUEST_PATH}`, { method: "POST", headers: { "x-forwarded-for": ip } });
+
+  async function useUp(base: string, ip: string) {
+    for (let i = 0; i < GUEST_TOKEN_REQUESTS_PER_MINUTE; i++) await askFrom(base, ip);
+  }
+
+  it("limits each visitor separately when one proxy is trusted", async () => {
+    const base = await start({ trustProxyHops: 1 });
+    await useUp(base, "203.0.113.1");
+    expect((await askFrom(base, "203.0.113.1")).status).toBe(429);
+    expect((await askFrom(base, "203.0.113.2")).status).toBe(200);
+  });
+
+  it("ignores the forwarded address when no proxy is trusted", async () => {
+    const base = await start({ trustProxyHops: 0 });
+    await useUp(base, "203.0.113.1");
+    expect((await askFrom(base, "203.0.113.2")).status).toBe(429);
   });
 });

@@ -10,3 +10,5 @@ coverage/
 
 # Prisma client, made by `prisma generate`
 apps/server/src/generated/
+
+.vercel
