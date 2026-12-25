@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-// Runs only when DATABASE_URL is set (always in CI). It needs the migration applied and
+// Runs only when TEST_DATABASE_URL is set (always in CI). It needs the migration applied and
 // `prisma generate` run. Local runs without a database skip it.
 const enabled = Boolean(process.env.DATABASE_URL);
 

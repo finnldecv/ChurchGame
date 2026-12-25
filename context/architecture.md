@@ -157,7 +157,7 @@
   `NOT_FOUND`; the cascade removes acks. **Limits:** 3 posts per guest per 24 h (counted in the database) and 1 per 10 s per guest,
   pray/delete 1/s burst 5 per guest. **Paging:** newest first, opaque cursor of `(createdAt, id)`, page size 20. Logs hold ids
   and status only. Tests: `prayerService.test.ts`, `api/prayerWall.test.ts`, `api/requireUser.test.ts`, `app.test.ts` (CORS
-  preflight), `prayerStore.prisma.test.ts` (runs with `DATABASE_URL`).
+  preflight), `prayerStore.prisma.test.ts` (runs with `TEST_DATABASE_URL`).
 - **Ambient audio (Spec 28).** Client only, no connection. `game/audio/`: `audioEngine.ts` wraps Howler (final gain = master x group
   (music or effects) x cue base gain, 0 when muted; `finalGain` in `settings/audioSettings.ts`), `synth.ts` generates placeholder
   pads, footsteps and a candle crackle as WAV blob URLs (technical placeholders, not music), `audioManifest.ts` lists the cues (a
@@ -177,7 +177,7 @@
   try after 30 s); the chosen verse is remembered per UTC date. All time comes from an injected `now`. Logs hold the language and
   an error name, never verse text. Client: `net/verseApi.ts` (`ensureTodaysVerse`, once per page load per UTC day, also run after
   a join), `stores/verseStore.ts`. Tests: `shared/verse.test.ts`, `verseService.test.ts`, `api/verse.test.ts`,
-  `verseStore.prisma.test.ts` (runs with `DATABASE_URL`).
+  `verseStore.prisma.test.ts` (runs with `TEST_DATABASE_URL`).
 - **Lighting moods and effects (Spec 36, client only).** `settings/lightingMoods.ts` holds two moods as data
   (`day` default, `evening`: sun, hemisphere, fog, sky, baked-light scale, lamp scale, shaft scale; colors
   from `palette.ts`). The choice is `settingsStore.lighting`, stored on the device under `church.lighting`
@@ -529,6 +529,10 @@
   production if it is set). They are documented in `apps/server/.env.example`. The client takes
   `VITE_SERVER_URL` and `VITE_CLERK_PUBLISHABLE_KEY` (without it no sign-in button shows); no secret key
   ever reaches the client.
+- **Tests and the database (Spec 56).** Tests never use the development database. `apps/server/vitest.config.ts`
+  (also the server project of the root config) runs `src/testSetup.ts`, which sets `DATABASE_URL` to
+  `TEST_DATABASE_URL`, or to `""` (not set, and `dotenv` leaves it alone). `TEST_DATABASE_URL` comes from the
+  process environment only; with `CI` set and no value the run fails.
 - **Avatar in the join options (Spec 20, 32).** `joinOptions.avatar` is `{ bodyPreset, outfitColor, outfitStyle }`
   (`outfitStyle` is optional: missing reads as `outfit-1`, an unknown id is refused like the others; ids from `shared/avatar.ts`, zod `avatarSchema`; extra properties are dropped). Missing means
   `DEFAULT_AVATAR` (an older client or a script still joins). Present but invalid is refused in

@@ -18,7 +18,7 @@ Update this file after every meaningful implementation change. Keep entries shor
 ## In Progress / Next Up
 
 0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). **Spec 53 (friends, friend's hall, Phase 6 verification) done 2026-12-25** (see Completed). Left for Phase 6: the gaps listed there, then the user's acceptance.
-- **Fixes for the problems seen in Spec 53:** Specs 54 (spawn on a free slot) and 55 (teleport send hold) done 2026-12-25 (see Completed). Spec 56 (test database isolation) is written, not started.
+- **Fixes for the problems seen in Spec 53:** Specs 54 (spawn on a free slot) and 55 (teleport send hold) done 2026-12-25 (see Completed). Spec 56 (test database isolation) done 2026-12-25 (see Completed); its remote CI check waits for a push.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -264,9 +264,6 @@ Update this file after every meaningful implementation change. Keep entries shor
   - **Not checked:** a second physical device, a real phone, a screen reader, sign-out in the browser, a friend's
     hall after a network drop, Node 24 (machine has 26), remote CI (nothing pushed). Specs 49–52 "definition of
     done" boxes are left unticked: not every unit check in them was re-run.
-  - **Seen, older than this spec, not changed:**
-    - With `DATABASE_URL` in `apps/server/.env`, room tests write rows to the development database.
-
 - **54 Spawn on a free slot (2026-12-25, done):** unit F.1.
   - `freeSpawnPosition` in `shared/src/world.ts`, used by `ChurchRoom.onJoin`. No schema, message or client change.
   - Room test seen failing first (the third joiner landed on the second, distance 0).
@@ -294,6 +291,19 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Re-checked 2026-12-25 against the spec: diff matches; typecheck, lint, tests (1562 passed, 32 skipped), build
     pass; a temporary test on the committed (old) sender sent the origin flagged `teleport`, as §2 describes.
     Browser checks not re-run.
+
+- **56 Tests never use the development database (2026-12-25, done locally):** unit F.3.
+  - `apps/server/vitest.config.ts` and `src/testSetup.ts` (`DATABASE_URL = TEST_DATABASE_URL ?? ""`); the root
+    config lists `apps/server` as a project; CI sets `TEST_DATABASE_URL`. No production code change.
+  - Development rows (`User|Candle|Report|PrayerRequest|Friendship`):
+    - Before: one room test run from `apps/server` took them from 1443|1|0|3|0 to 1463|1|0|3|0.
+    - After: the whole suite from the root (1562 passed, 32 skipped) and from `apps/server` (508 passed, 32
+      skipped) left them at 1463|1|0|3|0.
+  - With `TEST_DATABASE_URL` (a new local `church_test`, documented steps): 1593 passed, 1 skipped; rows only in
+    `church_test`. CI-like run (`CI=1`, fixture seed): 1594 passed, none skipped. `CI=1` without the variable
+    fails and names it.
+  - Rows written by earlier runs are still in the development database (not removed, spec default).
+  - **Not checked:** remote CI (nothing pushed).
 
 ## Open Questions
 
@@ -424,6 +434,6 @@ Each spec used the default shown; change it by editing the spec before building 
 - `docs/project-plan.md` is the source of truth for phases, the performance budget, the safety plan and risks. The `context/` files are the working specs derived from it.
 - Before a public deploy: set `GUEST_TOKEN_SECRET` (≥ 32 chars) and `trust proxy`.
 - Remote CI passed on commit fa06c28 (typecheck, lint, format:check, test with a database, build, assets:check).
-- No `.env` files exist; defaults in the config modules cover local dev (copy `.env.example` to override).
+- `.env` files are optional and never committed; defaults in the config modules cover local dev.
 - `npm install` blocks some install scripts (`esbuild`, `msgpackr-extract`); everything works without them.
 - `format:check` passes on a fresh clone; a working copy can also flag stale CRLF files and local tool output.

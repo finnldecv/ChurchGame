@@ -25,6 +25,8 @@ npm run build          # client: tsc + vite build; server: tsup
 
 CI (`.github/workflows/ci.yml`) runs typecheck, lint, format:check, test, build in that order. Run all of them before calling work done.
 
+Tests never use `DATABASE_URL` (`apps/server/src/testSetup.ts`): database tests run only when `TEST_DATABASE_URL` is set in the shell, to a database of its own, and are skipped otherwise. In CI it is required. Setup steps are in `apps/server/.env.example`.
+
 Single test: `npx vitest run apps/server/src/rooms/ChurchRoom.chat.test.ts`, or add `-t "name"`, or `--project server`. Tests sit next to the code (`thing.ts` → `thing.test.ts`). Room tests use `@colyseus/testing`.
 
 Env: copy `apps/server/.env.example` / `apps/client/.env.example`. Never read or commit `.env*` secrets.

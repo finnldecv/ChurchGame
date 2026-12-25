@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CANDLE_SLOT_IDS } from "@church/shared";
 import { closeTestDb, openTestDb, testDbEnabled, type TestDbScope } from "./testDb";
 
-// Runs only when DATABASE_URL is set (always in CI). It needs the migrations applied.
+// Runs only when TEST_DATABASE_URL is set (always in CI). It needs the migrations applied.
 describe.skipIf(!testDbEnabled)("Prisma user store", () => {
   let scope: TestDbScope;
 
