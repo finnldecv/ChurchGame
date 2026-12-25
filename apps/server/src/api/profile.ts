@@ -5,6 +5,7 @@ import {
   PROFILE_READS_PER_MINUTE_PER_IP,
   type ApiErrorCode,
 } from "@church/shared";
+import type { BadgeService } from "../services/badgeService";
 import type { IdentityService } from "../services/identity";
 import type { ProfileService } from "../services/profileService";
 import { createRateLimiter } from "../services/rateLimiter";
@@ -13,6 +14,8 @@ import { requireUser } from "./requireUser";
 interface Options {
   identity: IdentityService;
   service: Pick<ProfileService, "read">;
+  /** The streak and badges shown with the profile (Spec 51). */
+  progress: Pick<BadgeService, "read">;
   now?: () => number;
 }
 
@@ -24,7 +27,7 @@ function refuse(res: Response, status: number, code: ApiErrorCode, message: stri
  * `GET /api/profile` (Spec 50): the caller's own profile. There is no parameter and no write route:
  * the room saves the profile when it accepts a join.
  */
-export function createProfileRouter({ identity, service, now = Date.now }: Options) {
+export function createProfileRouter({ identity, service, progress, now = Date.now }: Options) {
   const router = Router();
   const limiter = createRateLimiter({
     limitPerSecond: PROFILE_READS_PER_MINUTE_PER_IP / 60,
@@ -43,9 +46,12 @@ export function createProfileRouter({ identity, service, now = Date.now }: Optio
 
   router.get(PROFILE_PATH, limit, requireUser({ identity }), async (req, res) => {
     try {
-      const profile = await service.read(req.guestId!);
-      if (!profile) return unavailable(res);
-      res.status(200).json({ data: { ...profile, isAccount: req.isAccount === true } });
+      const [profile, earned] = await Promise.all([
+        service.read(req.guestId!),
+        progress.read(req.guestId!),
+      ]);
+      if (!profile || !earned) return unavailable(res);
+      res.status(200).json({ data: { ...profile, ...earned, isAccount: req.isAccount === true } });
     } catch (error) {
       console.error(`profile read failed (${error instanceof Error ? error.name : "error"})`);
       unavailable(res);

@@ -22,6 +22,8 @@ const profile = (over: Partial<Profile> = {}): Profile => ({
   displayName: "Account Ann",
   avatar: remote,
   unlockedItems: [],
+  streak: 0,
+  badges: [],
   isAccount: true,
   ...over,
 });

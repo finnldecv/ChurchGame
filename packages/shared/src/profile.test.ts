@@ -21,7 +21,14 @@ describe("avatarFromStored", () => {
 });
 
 describe("profileResponseSchema", () => {
-  const data = { displayName: "Ann", avatar, unlockedItems: [], isAccount: true };
+  const data = {
+    displayName: "Ann",
+    avatar,
+    unlockedItems: [],
+    isAccount: true,
+    streak: 2,
+    badges: [{ id: "streak-7", earnedAt: "2026-12-25T00:00:00.000Z" }],
+  };
 
   it("takes a full profile and an empty one", () => {
     expect(profileResponseSchema.parse({ data }).data).toEqual(data);

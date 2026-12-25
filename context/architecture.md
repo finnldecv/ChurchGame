@@ -380,9 +380,9 @@
 - **PostgreSQL (via Prisma)**: Long-lived data. `User` (guest or account,
   role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
   (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
-  request), `Report`, `DailyVerse`. Post-MVP: `Event`, `Visit`.
+  request), `Report`, `DailyVerse`, `Visit` (one per user and UTC day), `Badge`. Post-MVP: `Event`.
   **`Report` (Spec 18), the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24), `User`
-  (Spec 49) and `Avatar` (Spec 50) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
+  (Spec 49), `Avatar` (Spec 50), `Visit` and `Badge` (Spec 51) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
   the `@prisma/adapter-pg` driver adapter and a generated client in `src/generated/prisma`
   (git-ignored; `npm run db:generate -w @church/server`).
   **`User` (migration `add_users`):** `id`, `authProviderId` (unique, null for a guest), `displayName` (the name of the
@@ -402,6 +402,13 @@
   name and never blocks the join. A join that sends no avatar saves `DEFAULT_AVATAR`. There is no write route
   (`services/profileService.ts`, `profileStore.ts`). A stored id that no longer exists reads as the default,
   field by field (`avatarFromStored` in `shared/profile.ts`, used by the server and the client).
+  **`Visit` and `Badge` (Spec 51, migration `add_visits_badges`):** `Visit(userId, date)` with `date` a UTC
+  `@db.Date`, `Badge(userId, badgeId, earnedAt)`; both keyed by their first two columns, both cascade with the
+  user. `onJoin` records the visit (a reconnect is not a join), then `services/badgeService.ts` evaluates; it
+  also runs after a lit candle, after the reply. Neither is awaited: a failure is logged and play goes on. The
+  streak is not stored: `streakFor` (`shared/streak.ts`) counts it from the visit days. Badge ids, labels and
+  thresholds are only in `shared/badges.ts`. A badge stays once earned. The candle count is every `Candle` row
+  of the user, expired ones included. Only the server writes either table; no client input was added.
   **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
   override would be a Phase 7 migration. (2) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
   enum, so a new value needs no migration. (3) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle
@@ -454,7 +461,8 @@
     client offers guest play. A lookup gives up after 2 s. **While the database is down a ban and the
     upgraded-token rule cannot be checked.**
   - **Profile (Spec 50).** `GET /api/profile` (bearer, guest or account; 60/min per IP) answers
-    `{ data: { displayName, avatar, unlockedItems, isAccount } }`, the caller's own only; `displayName` and `avatar`
+    `{ data: { displayName, avatar, unlockedItems, isAccount, streak, badges: [{ id, earnedAt }] } }` (the last two
+    since Spec 51), the caller's own only; `displayName` and `avatar`
     may be null. `503 UNAVAILABLE` without a database. The client asks from `net/profileApi.ts` (no token on the
     device: no request, and no guest token is made).
     **Creator prefill order:** signed in, the profile; else (guest, no profile yet, or the request failed)

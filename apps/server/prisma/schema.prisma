@@ -1,6 +1,6 @@
 // Phase 3 (Spec 18): Report. Phase 4 (Spec 24): Candle, PrayerRequest, PrayerAck, DailyVerse.
 // Phase 6 (Spec 49): User, and the foreign keys to it. Spec 50: Avatar. Later specs add the rest
-// of plan §4.4.
+// of plan §4.4. Spec 51: Visit, Badge.
 // Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
 
 generator client {
@@ -31,6 +31,8 @@ model User {
   prayerRequests PrayerRequest[]
   prayerAcks     PrayerAck[]
   avatar         Avatar?
+  visits         Visit[]
+  badges         Badge[]
 }
 
 /// The look a player last joined with (Spec 50). The name is `User.displayName`. Ids are the ones in
@@ -43,6 +45,25 @@ model Avatar {
   outfitStyle   String
   unlockedItems String[] @default([])
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// One row per player and UTC day they joined (Spec 51). The streak is counted from these.
+model Visit {
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   DateTime @db.Date
+
+  @@id([userId, date])
+}
+
+/// An earned badge (Spec 51). It stays once earned. Ids are the ones in packages/shared badges.ts.
+model Badge {
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId  String
+  earnedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, badgeId])
 }
 
 /// A player's report about another player, with the last chat messages as context.

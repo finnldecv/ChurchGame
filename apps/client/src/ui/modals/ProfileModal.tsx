@@ -1,5 +1,13 @@
 import { useEffect, type RefObject } from "react";
-import { bodyPresetFor, outfitColorFor, outfitStyleFor, type Profile } from "@church/shared";
+import { CalendarDays, Flame } from "lucide-react";
+import {
+  badgeById,
+  bodyPresetFor,
+  outfitColorFor,
+  outfitStyleFor,
+  type BadgeId,
+  type Profile,
+} from "@church/shared";
 import { refreshProfile } from "../../net/profileApi";
 import { useAuthStore } from "../../stores/authStore";
 import { useProfileStore } from "../../stores/profileStore";
@@ -7,6 +15,10 @@ import { Modal } from "../components/Modal";
 
 const UNAVAILABLE_TEXT = "Your profile isn't available right now.";
 const NOT_SAVED = "Not saved yet";
+const BADGE_ICONS = { "streak-7": CalendarDays, "candles-10": Flame } satisfies Record<
+  BadgeId,
+  typeof Flame
+>;
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -17,9 +29,34 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Earned badges only (Spec 51). An id from a newer server is skipped. */
+function Badges({ earned }: { earned: Profile["badges"] }) {
+  const known = earned.flatMap(({ id }) => badgeById(id) ?? []);
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="font-semibold">Badges</h3>
+      {known.length === 0 ? (
+        <p className="text-text-muted text-sm">No badges yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-1 text-sm">
+          {known.map(({ id, label }) => {
+            const Icon = BADGE_ICONS[id];
+            return (
+              <li key={id} className="flex items-center gap-2">
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {label}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ProfileDetails({ profile }: { profile: Profile }) {
   const signInExists = useAuthStore((state) => state.configured);
-  const { displayName, avatar, unlockedItems, isAccount } = profile;
+  const { displayName, avatar, unlockedItems, isAccount, streak, badges } = profile;
   return (
     <div className="flex flex-col gap-4">
       <dl className="flex flex-col gap-2">
@@ -33,7 +70,9 @@ function ProfileDetails({ profile }: { profile: Profile }) {
           label="Outfit color"
           value={avatar ? outfitColorFor(avatar.outfitColor).label : NOT_SAVED}
         />
+        <Field label="Days in a row" value={String(streak)} />
       </dl>
+      <Badges earned={badges} />
       <section className="flex flex-col gap-1">
         <h3 className="font-semibold">Unlocked items</h3>
         {unlockedItems.length === 0 ? (
@@ -59,7 +98,7 @@ interface ProfileModalProps {
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
-/** The player's own profile, read only (Spec 50). The look is changed in the creator. */
+/** The player's own profile, read only (Specs 50, 51). The look is changed in the creator. */
 export function ProfileModal({ open, onOpenChange, returnFocusRef }: ProfileModalProps) {
   const status = useProfileStore((state) => state.status);
   const profile = useProfileStore((state) => state.profile);
@@ -74,7 +113,7 @@ export function ProfileModal({ open, onOpenChange, returnFocusRef }: ProfileModa
       onOpenChange={onOpenChange}
       returnFocusRef={returnFocusRef}
       title="Profile"
-      description="Your display name, avatar and unlocked items."
+      description="Your display name, avatar, badges and unlocked items."
     >
       {status === "ready" && profile ? (
         <ProfileDetails profile={profile} />

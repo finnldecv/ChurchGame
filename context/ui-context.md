@@ -207,7 +207,9 @@ modal is retitled "Sign in" and shows Clerk's form inline (themed with the color
   (`ui/components/Toast.tsx`, `showToast(text)` from `stores/toastStore.ts`).
 - **Profile modal (Spec 50):** `ui/modals/ProfileModal.tsx`, opened by the Lucide `User` button, the shared
   `Modal`, read only. Rows "Name", "Body", "Outfit style", "Outfit color" (labels, "Not saved yet" when empty),
-  then "Unlocked items" (empty: "Nothing unlocked yet."). A guest also sees "Sign in to keep your profile on other
+  "Days in a row" (Spec 51), then "Badges": the earned ones only, each with a decorative Lucide icon
+  (`CalendarDays` for "7 days in a row", `Flame` for "Lit 10 candles"; empty: "No badges yet."; no pop-up when
+  one is earned), then "Unlocked items" (empty: "Nothing unlocked yet."). A guest also sees "Sign in to keep your profile on other
   devices." (only when accounts are configured). Loading: "Loading your profile…"; failure or no database:
   "Your profile isn't available right now." Focus returns to the button.
 - **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons

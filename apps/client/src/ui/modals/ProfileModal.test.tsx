@@ -20,6 +20,8 @@ const ready = (profile: Partial<Profile>) =>
         avatar: { bodyPreset: "woman", outfitColor: "plum", outfitStyle: "outfit-2" },
         unlockedItems: [],
         isAccount: true,
+        streak: 0,
+        badges: [],
         ...profile,
       },
     }),
@@ -72,6 +74,33 @@ describe("ProfileModal", () => {
     open();
     ready({ displayName: null, avatar: null });
     expect(text()).toContain("Not saved yet");
+  });
+
+  it("shows the streak and says when there are no badges", () => {
+    open();
+    ready({ streak: 3 });
+    expect(text()).toContain("Days in a row");
+    expect(document.body.querySelector("dl")?.textContent).toContain("3");
+    expect(text()).toContain("No badges yet.");
+  });
+
+  it("lists the earned badges only, each with a hidden icon", () => {
+    open();
+    ready({ badges: [{ id: "candles-10", earnedAt: "2026-12-25T00:00:00.000Z" }] });
+    expect(text()).toContain("Lit 10 candles");
+    expect(text()).not.toContain("7 days in a row");
+    expect(text()).not.toContain("No badges yet.");
+    const item = [...document.querySelectorAll("li")].find((li) =>
+      li.textContent?.includes("Lit 10 candles"),
+    );
+    expect(item?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("skips a badge it does not know", () => {
+    open();
+    ready({ badges: [{ id: "from-a-later-version", earnedAt: "2026-12-25T00:00:00.000Z" }] });
+    expect(text()).not.toContain("from-a-later-version");
+    expect(text()).toContain("No badges yet.");
   });
 
   it("shows one fixed line when the profile is not available", () => {

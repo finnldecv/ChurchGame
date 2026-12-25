@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useProfileStore } from "../stores/profileStore";
 import { refreshProfile, requestProfile } from "./profileApi";
 
-const profile = { displayName: "Ann", avatar: null, unlockedItems: [], isAccount: true };
+const profile = {
+  displayName: "Ann",
+  avatar: null,
+  unlockedItems: [],
+  isAccount: true,
+  streak: 1,
+  badges: [],
+};
 
 describe("requestProfile", () => {
   it("sends the bearer token and reads the profile", async () => {
@@ -46,6 +53,8 @@ describe("refreshProfile", () => {
       avatar: null,
       unlockedItems: [],
       isAccount: false,
+      streak: 0,
+      badges: [],
     });
   });
 

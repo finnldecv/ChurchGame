@@ -10,9 +10,11 @@ import {
   type Avatar,
 } from "@church/shared";
 import { issueGuestToken } from "../services/guestToken";
+import { createBadgeService } from "../services/badgeService";
 import { createIdentityService, type VerifyAccountToken } from "../services/identity";
 import { createProfileService } from "../services/profileService";
 import { createMemoryProfileStore } from "../services/profileStore";
+import { createMemoryProgressStore } from "../services/progressStore";
 import { createUserService } from "../services/userService";
 import { createMemoryUserStore } from "../services/userStore";
 import { createProfileRouter } from "./profile";
@@ -20,6 +22,7 @@ import { createProfileRouter } from "./profile";
 const SECRET = "test-secret-test-secret-test-secret-1234";
 const fake: VerifyAccountToken = async (token) => /^session\.(\w+)\.sig$/.exec(token)?.[1] ?? null;
 const avatar: Avatar = { bodyPreset: "woman", outfitColor: "plum", outfitStyle: "outfit-2" };
+const NOW = Date.parse("2026-12-25T12:00:00Z");
 let server: Server | undefined;
 
 async function start() {
@@ -28,7 +31,10 @@ async function start() {
   const store = createMemoryProfileStore();
   const identity = createIdentityService({ secret: SECRET, users, verifyAccountToken: fake });
   const app = express();
-  app.use(createProfileRouter({ identity, service: createProfileService({ store }) }));
+  const progressStore = createMemoryProgressStore();
+  const progress = createBadgeService({ store: progressStore, now: () => NOW });
+  const service = createProfileService({ store });
+  app.use(createProfileRouter({ identity, service, progress }));
   server = createServer(app);
   await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
@@ -36,7 +42,7 @@ async function start() {
     fetch(`http://127.0.0.1:${port}${PROFILE_PATH}`, {
       headers: token ? { authorization: `Bearer ${token}` } : {},
     });
-  return { userStore, users, store, get };
+  return { userStore, users, store, progressStore, progress, get };
 }
 
 afterEach(async () => {
@@ -73,6 +79,8 @@ describe("GET /api/profile", () => {
       avatar,
       unlockedItems: [],
       isAccount: false,
+      streak: 0,
+      badges: [],
     });
   });
 
@@ -94,7 +102,31 @@ describe("GET /api/profile", () => {
       avatar: null,
       unlockedItems: [],
       isAccount: false,
+      streak: 0,
+      badges: [],
     });
+  });
+
+  it("answers the caller's own streak and badges", async () => {
+    const { progressStore, progress, get } = await start();
+    const mine = issueGuestToken(SECRET);
+    progressStore.setCandleCount(mine.guestId, 10);
+    await progress.recordVisit(mine.guestId);
+    expect(await dataOf(await get(mine.token))).toMatchObject({
+      streak: 1,
+      badges: [{ id: "candles-10", earnedAt: new Date(NOW).toISOString() }],
+    });
+    expect(await dataOf(await get(issueGuestToken(SECRET).token))).toMatchObject({
+      streak: 0,
+      badges: [],
+    });
+  });
+
+  it("is 503 when only the visits cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { progressStore, get } = await start();
+    progressStore.failAll = true;
+    await expectError(await get(issueGuestToken(SECRET).token), 503, "UNAVAILABLE");
   });
 
   it("is 503 without a database, or with one that fails", async () => {

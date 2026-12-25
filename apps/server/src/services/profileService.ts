@@ -1,8 +1,8 @@
 import { avatarFromStored, type Avatar, type Profile } from "@church/shared";
 import type { ProfileStore } from "./profileStore";
 
-/** A profile without `isAccount`, which only the request knows. */
-export type SavedProfile = Omit<Profile, "isAccount">;
+/** The saved part of a profile. `isAccount` comes from the request, the rest from `badgeService`. */
+export type SavedProfile = Pick<Profile, "displayName" | "avatar" | "unlockedItems">;
 
 export interface ProfileService {
   /** Remembers the name and look of an accepted join. No-op without a database. */

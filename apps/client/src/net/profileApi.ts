@@ -13,6 +13,8 @@ const NEVER_PLAYED: Profile = {
   avatar: null,
   unlockedItems: [],
   isAccount: false,
+  streak: 0,
+  badges: [],
 };
 
 export async function requestProfile(token: string): Promise<Profile> {

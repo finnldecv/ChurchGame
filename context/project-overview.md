@@ -103,7 +103,8 @@ The full plan, with phases and timeline, is in `docs/project-plan.md`.
 - Guest play with a server-issued guest token. Guests can upgrade to a full
   account and keep their data.
 - Persistent profile: avatar, unlocked items
-- Visit streaks, badges, unlockable outfits and candle styles
+- Visit streaks, two badges ("7 days in a row", "Lit 10 candles", shown only to the player), unlockable
+  outfits and candle styles
 - Friends list and "join friend's hall"
 
 ### Events (post-MVP)

@@ -12,12 +12,12 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
 | 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
-| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Specs 51–53 not built. |
+| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Spec 51 (visit streak and badges) built and checked as a guest. Specs 52–53 written, not built. |
 | 7+ Events, admin, launch | -    | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
-0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). Spec 51 (visit streak and badges) is next, then 52 (unlockables) and 53 (friends and phase verification).
+0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). Spec 52 (unlockables) is next, then 53 (friends and phase verification).
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -202,6 +202,19 @@ Update this file after every meaningful implementation change. Keep entries shor
   - **Not checked:** sign-out in the browser (unit test only), a second physical device, a real phone, widths under
     375 px, CI (nothing pushed).
 
+- **51 Visit streak and badges (2026-12-25, done):** units 6.6–6.7.
+  - `Visit` and `Badge` tables (migration `add_visits_badges`), recorded and awarded by the server on an accepted
+    join and after a lit candle; `streak` and `badges` in `GET /api/profile` and the Profile modal.
+  - Decisions where the spec was silent: the profile answers 503 if the streak or badges cannot be read; the
+    client skips a badge id it does not know; icons are `CalendarDays` and `Flame`.
+  - Checks: typecheck, lint, tests (1457 passed, 30 skipped without a database; 1486 passed, 1 skipped with one),
+    build, `assets:check` pass; `format:check` flags only `ci.yml` (line endings) and local `.playwright-mcp` output.
+  - Chromium, as a guest: a new guest shows 1 day and no badges; after six earlier days and ten candles were
+    seeded in the database, the next join gave both badges; 375 px and keyboard focus return checked. The test
+    rows were removed.
+  - **Not checked:** a second browser on one account (the data is read by user id, as the profile is), a badge
+    awarded by a real tenth candle in the browser (room test only), a real phone, CI (nothing pushed).
+
 ## Open Questions
 
 - **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Bow uses a stand-in clip (pick up):
@@ -257,13 +270,14 @@ Each spec used the default shown; change it by editing the spec before building 
 
 - Spec 50: the profile is shown only, the creator edits on the next join; guests see it too, with a sign-in line.
 - Spec 49 (built with these defaults): Clerk sign-in methods (email code, set in the Clerk dashboard); **minimum age for accounts (answer before public release)**; guest data is not merged into an existing account; account deletion waits for Phase 8.
-- Spec 51: streak day is UTC; no pop-up when a badge is earned.
+- Spec 51 (built with these defaults): streak day is UTC; no pop-up when a badge is earned; no further badges.
 - Spec 52: **which outfit and candle styles, from which badge, made by whom?** No default; the reward list ships empty.
 - Spec 53: no setting to hide your hall from friends; blocking does not remove a friendship; 100 friends, 20 pending.
 - Decided 2026-12-25: Phase 6 starts before Phase 3 unit 3.14 and the Phase 5 real-device check (both still open).
 
 ### Proposals for `docs/project-plan.md` (protected; edited only when the user asks: Phase 5 ticks and notes)
 
+- §4.4: add a `Badge` row (userId, badgeId, earnedAt); tick "Visit streak + simple badges" (Spec 51).
 - §4.4: `User` has no `isGuest` column (a guest is `authProviderId == null`) (Spec 49).
 - Tick Phase 0–2 checkboxes after their manual checks; Phase 3 after unit 3.14; Phase 4 (verified by script); do **not** tick Phase 5 until the real-device "done when" is shown. Tick "Final art direction" only after the palette walk.
 - Move "Prisma + PostgreSQL set up" from Phase 4 to Phase 3 (done in Spec 18, `Report` only).

@@ -18,3 +18,5 @@ export * from "./verse";
 export * from "./assetManifest";
 export * from "./decor";
 export * from "./profile";
+export * from "./streak";
+export * from "./badges";

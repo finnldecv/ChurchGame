@@ -60,6 +60,8 @@ import type { IdentityService } from "../services/identity";
 import { identity, users } from "../services/users";
 import { profiles } from "../services/profiles";
 import type { ProfileService } from "../services/profileService";
+import { badges } from "../services/badges";
+import type { BadgeService } from "../services/badgeService";
 import type { UserService } from "../services/userService";
 import { deliverChat } from "../services/chatDelivery";
 import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
@@ -110,6 +112,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   users: Pick<UserService, "ensureUser"> = users;
   /** Saves the name and look of an accepted join. A field so tests can use an in-memory store. */
   profiles: Pick<ProfileService, "save"> = profiles;
+  /** Records visits and awards badges. A field so tests can use an in-memory store. */
+  progress: Pick<BadgeService, "recordVisit" | "evaluate"> = badges;
 
   /** Stores reports. A field so tests can use an in-memory store instead of the database. */
   reportService: ReportService = reports;
@@ -355,6 +359,12 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       isPublic: parsed.data.isPublic,
     });
     reply(outcome.ok ? undefined : outcome.reason);
+    // After the reply: the candle never waits for, or fails with, a badge.
+    if (outcome.ok) {
+      void this.progress.evaluate(auth.guestId).catch((error: unknown) => {
+        console.warn(`badges not updated (${error instanceof Error ? error.name : "error"})`);
+      });
+    }
   }
 
   /**
@@ -662,6 +672,10 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     // playing never depends on it. The name is not logged.
     void this.profiles.save(auth.guestId, auth.name, auth.avatar).catch((error: unknown) => {
       console.warn(`profile not saved (${error instanceof Error ? error.name : "error"})`);
+    });
+    // A visit is an accepted join; a reconnect does not come through here. Not awaited either.
+    void this.progress.recordVisit(auth.guestId).catch((error: unknown) => {
+      console.warn(`visit not recorded (${error instanceof Error ? error.name : "error"})`);
     });
     this.blockLists.join(client.sessionId, player.userKey);
     // Someone here may have this guest on their saved list: the new session id must be hidden.

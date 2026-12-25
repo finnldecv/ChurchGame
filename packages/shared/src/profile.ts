@@ -36,6 +36,10 @@ export const profileResponseSchema = z.object({
     avatar: storedAvatarSchema.transform(avatarFromStored).nullable(),
     unlockedItems: z.array(z.string()),
     isAccount: z.boolean(),
+    /** Days in a row, as of now (UTC). */
+    streak: z.number().int().nonnegative(),
+    /** Earned badges. Ids are the ones in badges.ts. */
+    badges: z.array(z.object({ id: z.string(), earnedAt: z.string() })),
   }),
 });
 
