@@ -8,11 +8,17 @@ describe("readCandle", () => {
     ownerName: "Ann",
     ownerKey: "k",
     intention: "",
+    styleId: "classic",
     expiresAt: 1234,
   };
 
   it("reads a well-formed candle", () => {
     expect(readCandle(good)).toEqual(good);
+  });
+
+  it("reads an unknown or missing style as classic", () => {
+    expect(readCandle({ ...good, styleId: "from-a-later-version" })?.styleId).toBe("classic");
+    expect(readCandle({ ...good, styleId: undefined })).toEqual(good);
   });
 
   it("drops fields it does not know and refuses a malformed candle", () => {

@@ -11,12 +11,16 @@ import {
   MESSAGE,
   ROOM_NAME,
   type CandleResult,
+  type Unlock,
 } from "@church/shared";
 import { config } from "../config";
 import { createCandleService, type CandleService } from "../services/candleService";
 import { createMemoryCandleStore, type MemoryCandleStore } from "../services/candleStore";
 import { issueGuestToken } from "../services/guestToken";
 import { createTextFilter } from "../services/moderation/textFilter";
+import { createMemoryProfileStore } from "../services/profileStore";
+import { createMemoryProgressStore } from "../services/progressStore";
+import { createUnlockService } from "../services/unlockService";
 import { deriveUserKey } from "../services/userKey";
 import { ChurchRoom } from "./ChurchRoom";
 
@@ -323,6 +327,61 @@ describe("ChurchRoom candles", () => {
     store.failLoads = false;
     time += 31_000; // past the retry interval
     await vi.waitFor(() => expect(room.state.candles.size).toBe(1));
+  });
+
+  // A test list: the shipped one is empty, and the only style is the classic one.
+  const LOCKED_CLASSIC: readonly Unlock[] = [
+    { itemId: "classic", kind: "candleStyle", badgeId: "candles-10" },
+  ];
+
+  async function lockedRoom() {
+    const room = await newRoom(makeService());
+    const progress = createMemoryProgressStore();
+    room.unlocks = createUnlockService({
+      progress,
+      profiles: createMemoryProfileStore(),
+      unlocks: LOCKED_CLASSIC,
+    });
+    return { room, progress };
+  }
+
+  it("refuses a locked style, also from an older client that sends none", async () => {
+    const { room } = await lockedRoom();
+    const a = await join(room, guest("Ann"));
+    expect(await light(a, { slotId: SLOT(0), styleId: "classic" })).toEqual({
+      ok: false,
+      reason: "locked",
+    });
+    expect(await light(a, { slotId: SLOT(0) })).toEqual({ ok: false, reason: "locked" });
+    expect(store.records).toHaveLength(0);
+  });
+
+  it("lights a locked style once its badge is earned", async () => {
+    const { room, progress } = await lockedRoom();
+    const ann = guest("Ann");
+    const a = await join(room, ann);
+    await progress.addBadges(ann.guestId, ["candles-10"], T0);
+    expect(await light(a, { slotId: SLOT(0), styleId: "classic" })).toEqual({ ok: true });
+    expect(store.records).toHaveLength(1);
+  });
+
+  it("counts a locked style as locked when the database is down", async () => {
+    const { room, progress } = await lockedRoom();
+    const ann = guest("Ann");
+    const a = await join(room, ann);
+    await progress.addBadges(ann.guestId, ["candles-10"], T0);
+    progress.failAll = true;
+    expect(await light(a, { slotId: SLOT(0) })).toEqual({ ok: false, reason: "locked" });
+  });
+
+  it("puts the style in the state and the store, classic when none is sent", async () => {
+    const room = await newRoom(makeService());
+    const a = await join(room, guest("Ann"));
+    const b = await join(room, guest("Bob"), false);
+    expect((await light(a, { slotId: SLOT(0) })).ok).toBe(true);
+    await vi.waitFor(() => expect(b.client.state.candles.size).toBe(1));
+    expect(b.client.state.candles.get(SLOT(0))!.styleId).toBe("classic");
+    expect(store.records[0]!.styleId).toBe("classic");
   });
 
   it("leaves no timer and no subscription behind when the room is disposed", async () => {

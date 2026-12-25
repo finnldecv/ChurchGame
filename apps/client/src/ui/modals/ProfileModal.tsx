@@ -12,6 +12,7 @@ import { refreshProfile } from "../../net/profileApi";
 import { useAuthStore } from "../../stores/authStore";
 import { useProfileStore } from "../../stores/profileStore";
 import { Modal } from "../components/Modal";
+import { itemLabel } from "./unlockChoices";
 
 const UNAVAILABLE_TEXT = "Your profile isn't available right now.";
 const NOT_SAVED = "Not saved yet";
@@ -57,6 +58,11 @@ function Badges({ earned }: { earned: Profile["badges"] }) {
 function ProfileDetails({ profile }: { profile: Profile }) {
   const signInExists = useAuthStore((state) => state.configured);
   const { displayName, avatar, unlockedItems, isAccount, streak, badges } = profile;
+  // An item from a newer server has no name here, so it is skipped, like a badge.
+  const unlocked = unlockedItems.flatMap((id) => {
+    const label = itemLabel(id);
+    return label ? [{ id, label }] : [];
+  });
   return (
     <div className="flex flex-col gap-4">
       <dl className="flex flex-col gap-2">
@@ -75,12 +81,12 @@ function ProfileDetails({ profile }: { profile: Profile }) {
       <Badges earned={badges} />
       <section className="flex flex-col gap-1">
         <h3 className="font-semibold">Unlocked items</h3>
-        {unlockedItems.length === 0 ? (
+        {unlocked.length === 0 ? (
           <p className="text-text-muted text-sm">Nothing unlocked yet.</p>
         ) : (
           <ul className="text-sm">
-            {unlockedItems.map((item) => (
-              <li key={item}>{item}</li>
+            {unlocked.map(({ id, label }) => (
+              <li key={id}>{label}</li>
             ))}
           </ul>
         )}

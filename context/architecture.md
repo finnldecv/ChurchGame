@@ -181,16 +181,19 @@
   light), `LightShafts` (one instanced mesh) and `DustMotes` (one `Points`, shader-driven). Counts per preset
   are in `graphicsPresets.ts` (`candleGlow`, `lightShafts`, `dustMotes`: Super light 0, Balanced 6 / 40,
   Beautiful 6 / 120). Shafts and dust draw only while the player is in the nave, courtyard or chapel.
-- **Candles (Spec 25).** Client `lightCandle` `{ slotId, intention?, isPublic? }` (strict schema in
+- **Candles (Spec 25).** Client `lightCandle` `{ slotId, intention?, isPublic?, styleId? }` (strict schema in
   `shared/candles.ts`: intention trimmed, whitespace collapsed, at most 4 x 140 characters accepted;
   `isPublic` defaults to false and is false when there is no text) → `ChurchRoom.handleLightCandle`: zod →
   limiter (0.2/s, burst 2, answers `rate_limited`) → player exists → known `candleSlot` and within
-  `reach + INTERACT_SERVER_SLACK` of the last accepted position (`too_far`) → `services/candleService.light`
+  `reach + INTERACT_SERVER_SLACK` of the last accepted position (`too_far`) → style unlocked (Spec 52,
+  `locked`) → `services/candleService.light`
   → `candleResult { ok, reason? }` to the sender only, `reason` in `slot_taken`, `limit_reached`, `too_far`,
-  `unknown_slot`, `rate_limited`, `unavailable`. **World-wide registry:** one app-wide `candleService`
+  `unknown_slot`, `rate_limited`, `unavailable`, `locked`. **Style (Spec 52):** `styleId` is an id from
+  `CANDLE_STYLES` (`classic` only); missing means `classic`, unknown is refused by the schema. It is stored in
+  `Candle.styleId` and synced; a client draws an unknown id as `classic`. **World-wide registry:** one app-wide `candleService`
   (`services/candles.ts`), in memory with PostgreSQL as the record, so it **assumes one server process**
   (several processes need a database rule "one active candle per slot" and a shared signal). Every room
-  mirrors it into `state.candles` (`Candle { id, slotId, ownerName, ownerKey, intention, expiresAt }`, keyed by
+  mirrors it into `state.candles` (`Candle { id, slotId, ownerName, ownerKey, intention, styleId, expiresAt }`, keyed by
   slot id): a room subscribes (immediate publish after a successful write) and a `this.clock.setInterval`
   (30 s) prunes and **reconciles** `state.candles` with `active()`; both are cleared in `onDispose`.
   **Differs from the plan draft** (`litAt`, no `intention`/`ownerKey`): the client does not need `litAt`; `ownerKey`
@@ -397,7 +400,7 @@
   in production; the server logs one warning at startup if it is missing or unreachable.
   **`Avatar` (Spec 50, migration `add_avatar`):** `userId` (primary key, foreign key to `User`, cascade),
   `bodyPreset`, `outfitColor`, `outfitStyle` (ids from `shared/avatar.ts`), `unlockedItems` (string list,
-  empty until Spec 52), `updatedAt`. The name is `User.displayName`. `onJoin` saves both for guests and
+  see Unlocks), `updatedAt`. The name is `User.displayName`. `onJoin` saves both for guests and
   accounts, from the validated and moderated `client.auth`, without waiting: a failed save is logged without the
   name and never blocks the join. A join that sends no avatar saves `DEFAULT_AVATAR`. There is no write route
   (`services/profileService.ts`, `profileStore.ts`). A stored id that no longer exists reads as the default,
@@ -409,6 +412,14 @@
   streak is not stored: `streakFor` (`shared/streak.ts`) counts it from the visit days. Badge ids, labels and
   thresholds are only in `shared/badges.ts`. A badge stays once earned. The candle count is every `Candle` row
   of the user, expired ones included. Only the server writes either table; no client input was added.
+  **Unlocks (Spec 52, migration `add_candle_style` for `Candle.styleId`):** `shared/unlocks.ts` lists
+  `{ itemId, kind: "outfitStyle" | "candleStyle", badgeId }`. **It is empty until reward models exist;** an
+  unlisted item is free. Item ids are unique across kinds. `services/unlockService.ts` alone decides: `grant`
+  appends the items of the held badges to `Avatar.unlockedItems` (one statement, no duplicates, never removed)
+  and returns all of them, also before an `Avatar` row exists; `allows` answers for one item. `grant` runs after
+  a badge is awarded, on a profile read and on a check of a locked item, so a reward added later reaches people
+  who already have the badge. A free item needs no database; a locked one stays locked without it. The join
+  check is in `onAuth` (`invalid_avatar`), the candle check in `handleLightCandle` (`locked`).
   **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
   override would be a Phase 7 migration. (2) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
   enum, so a new value needs no migration. (3) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle

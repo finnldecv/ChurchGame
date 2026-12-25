@@ -62,6 +62,8 @@ import { profiles } from "../services/profiles";
 import type { ProfileService } from "../services/profileService";
 import { badges } from "../services/badges";
 import type { BadgeService } from "../services/badgeService";
+import { unlocks } from "../services/unlocks";
+import type { UnlockService } from "../services/unlockService";
 import type { UserService } from "../services/userService";
 import { deliverChat } from "../services/chatDelivery";
 import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
@@ -114,6 +116,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   profiles: Pick<ProfileService, "save"> = profiles;
   /** Records visits and awards badges. A field so tests can use an in-memory store. */
   progress: Pick<BadgeService, "recordVisit" | "evaluate"> = badges;
+  /** Says what a player has unlocked. A field so tests can use a test reward list. */
+  unlocks: Pick<UnlockService, "allows"> = unlocks;
 
   /** Stores reports. A field so tests can use an in-memory store instead of the database. */
   reportService: ReportService = reports;
@@ -219,6 +223,11 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       console.info(`join refused (name not allowed) ${client.sessionId}`);
       throw new ServerError(400, NAME_NOT_ALLOWED_MESSAGE);
     }
+    const avatar = parsed.data.avatar ?? DEFAULT_AVATAR;
+    if (!(await this.unlocks.allows(guestId, "outfitStyle", avatar.outfitStyle))) {
+      console.info(`join refused (locked outfit) ${client.sessionId}`);
+      throw new ServerError(400, INVALID_AVATAR_MESSAGE);
+    }
     // A guest gets their row on the first join with a database. Not awaited: joining never
     // depends on it, and whatever refers to the row makes it first anyway.
     void this.users.ensureUser(guestId).catch((error: unknown) => {
@@ -227,7 +236,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     return {
       guestId,
       name: parsed.data.name,
-      avatar: parsed.data.avatar ?? DEFAULT_AVATAR,
+      avatar,
     };
   }
 
@@ -322,14 +331,15 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       entry.ownerName = candle.ownerName;
       entry.ownerKey = candle.ownerKey;
       entry.intention = candle.publicIntention;
+      entry.styleId = candle.styleId;
       entry.expiresAt = candle.expiresAt;
       this.state.candles.set(candle.slotId, entry);
     }
   }
 
   /**
-   * validate payload → rate limit → player exists → slot known and in range → candle service →
-   * reply to the sender. The owner, name and time are the server's. The state change reaches every
+   * validate payload → rate limit → player exists → slot known and in range → style unlocked →
+   * candle service → reply to the sender. The owner, name and time are the server's. The state change reaches every
    * room through the service's subscription. Never logs the text.
    */
   private async handleLightCandle(client: Client, payload: unknown) {
@@ -350,6 +360,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     if (distanceToInteractable(last.x, last.z, slot) > slot.reach + INTERACT_SERVER_SLACK) {
       return reply("too_far");
     }
+    const { styleId } = parsed.data;
+    if (!(await this.unlocks.allows(auth.guestId, "candleStyle", styleId))) return reply("locked");
 
     const outcome = await this.candleService.light({
       guestId: auth.guestId,
@@ -357,6 +369,7 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
       slotId: slot.id,
       intention: parsed.data.intention,
       isPublic: parsed.data.isPublic,
+      styleId,
     });
     reply(outcome.ok ? undefined : outcome.reason);
     // After the reply: the candle never waits for, or fails with, a badge.

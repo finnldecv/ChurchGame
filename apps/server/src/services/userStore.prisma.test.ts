@@ -96,6 +96,7 @@ describe.skipIf(!testDbEnabled)("Prisma user store", () => {
       slotId: CANDLE_SLOT_IDS[11]!,
       intention: "",
       isPublic: false,
+      styleId: "classic",
     });
     expect(lit.ok).toBe(true);
 

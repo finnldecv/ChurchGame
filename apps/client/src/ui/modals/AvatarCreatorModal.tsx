@@ -23,6 +23,7 @@ import { Swatch } from "../components/Swatch";
 import { TextField } from "../components/TextField";
 import { checkName, isJoinModalVisible } from "../joinState";
 import { AvatarPreview } from "./AvatarPreview";
+import { hasRewards, unlockChoices } from "./unlockChoices";
 
 const noop = () => undefined;
 
@@ -89,6 +90,7 @@ export function AvatarCreatorModal() {
   // An account's saved look must be here before a join, or the join would overwrite it with this
   // device's. A guest never waits.
   const waiting = authBusy || (signedIn && profilePending);
+  const styles = unlockChoices("outfitStyle", OUTFIT_STYLES, profile?.unlockedItems ?? []);
   const nameEdited = useRef(false);
   const connecting = status === "connecting";
   const open = isJoinModalVisible({ sceneReady, status });
@@ -117,6 +119,11 @@ export function AvatarCreatorModal() {
       }
     };
   }, [open, signedIn, resetDraft]);
+
+  // A guest has badges too. Their profile is only needed once there is an outfit to earn.
+  useEffect(() => {
+    if (open && !signedIn && hasRewards("outfitStyle")) void refreshProfile();
+  }, [open, signedIn]);
 
   useEffect(() => {
     if (!open || !signedIn || !profile) return;
@@ -183,11 +190,13 @@ export function AvatarCreatorModal() {
             onValueChange={setOutfitStyle}
             disabled={connecting}
           >
-            {OUTFIT_STYLES.map((style, index) => (
+            {styles.map((style, index) => (
               <RadioCard
                 key={style.id}
                 value={style.id}
                 label={style.label}
+                disabled={style.lockedNote !== undefined}
+                note={style.lockedNote}
                 icon={<StyleShape index={index} />}
               />
             ))}

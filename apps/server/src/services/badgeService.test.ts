@@ -27,6 +27,21 @@ function setup() {
 }
 
 describe("badge service", () => {
+  it("grants rewards after awarding a badge, and not when there is none", async () => {
+    const store = createMemoryProgressStore();
+    const granted: string[] = [];
+    const service = createBadgeService({
+      store,
+      now: () => START,
+      grant: async (userId) => granted.push(userId),
+    });
+    await service.recordVisit("u");
+    expect(granted).toEqual([]);
+    store.setCandleCount("u", 10);
+    await service.evaluate("u");
+    expect(granted).toEqual(["u"]);
+  });
+
   it("keeps one visit a day", async () => {
     const { store, service } = setup();
     await service.recordVisit("u");

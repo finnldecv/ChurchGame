@@ -10,6 +10,7 @@ import { config } from "./config";
 import { prayerWall } from "./services/prayerWall";
 import { profiles } from "./services/profiles";
 import { badges } from "./services/badges";
+import { unlocks } from "./services/unlocks";
 import { identity, users, verifyAccountToken } from "./services/users";
 import { verses } from "./services/verses";
 
@@ -26,7 +27,7 @@ export function createApp() {
   app.use(createAccountRouter({ secret: config.GUEST_TOKEN_SECRET, users, verifyAccountToken }));
   app.use(createPrayerWallRouter({ identity, service: prayerWall }));
   app.use(createVerseRouter({ service: verses }));
-  app.use(createProfileRouter({ identity, service: profiles, progress: badges }));
+  app.use(createProfileRouter({ identity, service: profiles, progress: badges, unlocks }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });

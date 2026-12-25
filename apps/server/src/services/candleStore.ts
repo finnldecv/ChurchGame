@@ -9,6 +9,8 @@ export interface StoredCandle {
   /** The FILTERED intention, or null when there is none. Private ones are kept here, never sent. */
   intention: string | null;
   isPublic: boolean;
+  /** A candle style id; a removed one may still be in the database. */
+  styleId: string;
   litAt: number;
   expiresAt: number;
 }
@@ -42,6 +44,7 @@ export function createPrismaCandleStore(): CandleStore {
           slotId: candle.slotId,
           intention: candle.intention,
           isPublic: candle.isPublic,
+          styleId: candle.styleId,
           litAt: new Date(candle.litAt),
           expiresAt: new Date(candle.expiresAt),
         },
@@ -60,6 +63,7 @@ export function createPrismaCandleStore(): CandleStore {
         slotId: row.slotId,
         intention: row.intention,
         isPublic: row.isPublic,
+        styleId: row.styleId,
         litAt: row.litAt.getTime(),
         expiresAt: row.expiresAt.getTime(),
       }));

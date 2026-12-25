@@ -21,6 +21,7 @@ export interface ActiveCandle {
   ownerKey: string;
   /** The public intention (already filtered), or "" when the candle is private or has none. */
   publicIntention: string;
+  styleId: string;
   /** Ms since the epoch, UTC. */
   expiresAt: number;
 }
@@ -32,6 +33,8 @@ export interface LightRequest {
   /** Cleaned text from the schema; filtered and cut here before anything stores it. */
   intention: string;
   isPublic: boolean;
+  /** Already checked against the player's unlocks by the room. */
+  styleId: string;
 }
 
 /** The service only refuses with these. `too_far` and `rate_limited` belong to the room. */
@@ -122,6 +125,7 @@ export function createCandleService({
       ownerName: row.ownerName,
       ownerKey: deriveKey(row.ownerGuestId),
       publicIntention: row.isPublic && row.intention ? row.intention : "",
+      styleId: row.styleId,
       expiresAt: row.expiresAt,
     };
   }
@@ -179,7 +183,7 @@ export function createCandleService({
 
     isLoaded: () => loaded,
 
-    async light({ guestId, ownerName, slotId, intention, isPublic }) {
+    async light({ guestId, ownerName, slotId, intention, isPublic, styleId }) {
       if (!store.available()) return { ok: false, reason: "unavailable" };
       await ready();
       // Unknown saved candles would make "slot free" a guess, so refuse until they are loaded.
@@ -211,6 +215,7 @@ export function createCandleService({
         slotId,
         intention: text === "" ? null : text,
         isPublic: isPublic && text !== "",
+        styleId,
         litAt: t,
         expiresAt: t + CANDLE_LIFETIME_MS,
       };

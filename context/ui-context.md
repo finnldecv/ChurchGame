@@ -209,9 +209,14 @@ modal is retitled "Sign in" and shows Clerk's form inline (themed with the color
   `Modal`, read only. Rows "Name", "Body", "Outfit style", "Outfit color" (labels, "Not saved yet" when empty),
   "Days in a row" (Spec 51), then "Badges": the earned ones only, each with a decorative Lucide icon
   (`CalendarDays` for "7 days in a row", `Flame` for "Lit 10 candles"; empty: "No badges yet."; no pop-up when
-  one is earned), then "Unlocked items" (empty: "Nothing unlocked yet."). A guest also sees "Sign in to keep your profile on other
+  one is earned), then "Unlocked items" (Spec 52: by label; an id this version does
+  not know is skipped; empty: "Nothing unlocked yet."). A guest also sees "Sign in to keep your profile on other
   devices." (only when accounts are configured). Loading: "Loading your profile…"; failure or no database:
   "Your profile isn't available right now." Focus returns to the button.
+- **Unlockable choices (Spec 52):** a locked `RadioCard` is disabled and has a second line "Earn: <badge
+  label>" (part of its accessible name; arrow keys skip it). Used by "Outfit style" in the creator and by
+  "Candle style" in the candle modal, which appears only when there is more than one style. With the shipped
+  lists nothing is locked and the candle modal has no style group.
 - **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons
   (bottom sheet under 640 px) listing the hall: name, a "Muted"/"Blocked" text badge and Mute /
   Unmute and Block / Unblock buttons (Block asks once inline) and a Report button. Esc closes it.

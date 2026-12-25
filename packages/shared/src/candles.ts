@@ -35,6 +35,26 @@ export function candleSlotNumber(id: string): number {
   return CANDLE_SLOT_IDS.indexOf(id) + 1;
 }
 
+/**
+ * Candle styles (Spec 52). Only today's candle so far. Ids are stored with candles: keep them
+ * stable and never reuse one.
+ */
+export const CANDLE_STYLES = [{ id: "classic", label: "Classic" }] as const;
+
+export type CandleStyleId = (typeof CANDLE_STYLES)[number]["id"];
+
+export const DEFAULT_CANDLE_STYLE: CandleStyleId = "classic";
+
+const CANDLE_STYLE_IDS = CANDLE_STYLES.map((style) => style.id) as [
+  CandleStyleId,
+  ...CandleStyleId[],
+];
+
+/** The style with this id, or the classic one for an unknown id (a newer server). */
+export function candleStyleFor(id: unknown): (typeof CANDLE_STYLES)[number] {
+  return CANDLE_STYLES.find((style) => style.id === id) ?? CANDLE_STYLES[0];
+}
+
 /** Why a candle was not lit. A fixed vocabulary: the client has one line of text per reason. */
 export const CANDLE_FAILURES = [
   "slot_taken",
@@ -43,6 +63,7 @@ export const CANDLE_FAILURES = [
   "unknown_slot",
   "rate_limited",
   "unavailable",
+  "locked",
 ] as const;
 
 export type CandleFailure = (typeof CANDLE_FAILURES)[number];
@@ -66,6 +87,8 @@ export const lightCandleSchema = z
       .max(CANDLE_INTENTION_MAX_LENGTH * 4)
       .optional(),
     isPublic: z.boolean().optional(),
+    /** Missing means the classic candle (an older client). Whether it is unlocked is checked later. */
+    styleId: z.enum(CANDLE_STYLE_IDS).optional(),
   })
   .strict()
   .transform((message) => {
@@ -74,6 +97,7 @@ export const lightCandleSchema = z
       slotId: message.slotId,
       intention,
       isPublic: message.isPublic === true && intention !== "",
+      styleId: message.styleId ?? DEFAULT_CANDLE_STYLE,
     };
   });
 

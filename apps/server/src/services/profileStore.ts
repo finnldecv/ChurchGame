@@ -21,6 +21,8 @@ export interface ProfileStore {
   find(userId: string): Promise<ProfileRecord>;
   /** Writes the name and look, making the user row if needed. Unlocked items are kept. */
   save(userId: string, displayName: string, avatar: StoredAvatar): Promise<void>;
+  /** Appends the items not held yet. Does nothing for a user with no saved look. */
+  addUnlockedItems(userId: string, items: readonly string[]): Promise<void>;
 }
 
 const empty = (): ProfileRecord => ({ displayName: null, avatar: null, unlockedItems: [] });
@@ -63,6 +65,19 @@ export function createPrismaProfileStore(): ProfileStore {
         db.avatar.upsert({ where: { userId }, create: { userId, ...data }, update: data }),
       ]);
     },
+
+    async addUnlockedItems(userId, items) {
+      const db = await client();
+      // One statement, so two grants at once cannot add an item twice.
+      await db.$executeRaw`
+        UPDATE "Avatar"
+        SET "unlockedItems" = "unlockedItems" || ARRAY(
+              SELECT item FROM unnest(${[...items]}::text[]) WITH ORDINALITY AS added(item, n)
+              WHERE item <> ALL("unlockedItems") ORDER BY n
+            ),
+            "updatedAt" = now()
+        WHERE "userId" = ${userId}`;
+    },
   };
 }
 
@@ -71,8 +86,6 @@ export interface MemoryProfileStore extends ProfileStore {
   failAll: boolean;
   /** Pretends there is no database. */
   offline: boolean;
-  /** Adds an unlocked item to a saved profile, as Spec 52 will. */
-  unlock(userId: string, item: string): void;
 }
 
 /** A fake for tests: keeps profiles in a map. */
@@ -87,8 +100,10 @@ export function createMemoryProfileStore(): MemoryProfileStore {
     failAll: false,
     offline: false,
     available: () => !store.offline,
-    unlock(userId, item) {
-      records.get(userId)?.unlockedItems.push(item);
+    async addUnlockedItems(userId, items) {
+      guard();
+      const held = records.get(userId)?.unlockedItems;
+      for (const item of items) if (held && !held.includes(item)) held.push(item);
     },
     async find(userId) {
       guard();

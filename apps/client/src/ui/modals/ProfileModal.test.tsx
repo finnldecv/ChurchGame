@@ -55,6 +55,15 @@ describe("ProfileModal", () => {
     expect(text()).not.toContain(GUEST_LINE);
   });
 
+  it("lists unlocked items by label, skipping one it does not know", () => {
+    open();
+    ready({ unlockedItems: ["outfit-2", "from-a-later-version"] });
+    const items = [...document.querySelectorAll("li")].map((li) => li.textContent);
+    expect(items).toContain("Nun");
+    expect(text()).not.toContain("from-a-later-version");
+    expect(text()).not.toContain("Nothing unlocked yet.");
+  });
+
   it("tells a guest to sign in, only when sign-in exists", () => {
     open();
     ready({ isAccount: false });

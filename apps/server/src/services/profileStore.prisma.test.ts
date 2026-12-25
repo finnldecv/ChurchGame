@@ -52,6 +52,19 @@ describe.skipIf(!testDbEnabled)("Prisma profile store", () => {
     expect(await scope.db.avatar.count({ where: { userId: id } })).toBe(1);
   });
 
+  it("adds unlocked items once, however many add at once", async () => {
+    const s = await store();
+    const id = scope.id("unlock");
+    await s.addUnlockedItems(id, ["item-a"]); // no look saved yet: nothing to write to
+    expect((await s.find(id)).unlockedItems).toEqual([]);
+    await s.save(id, "Ann", avatar);
+    await Promise.all(
+      Array.from({ length: 10 }, () => s.addUnlockedItems(id, ["item-a", "item-b"])),
+    );
+    await s.addUnlockedItems(id, ["item-b", "item-c"]);
+    expect((await s.find(id)).unlockedItems).toEqual(["item-a", "item-b", "item-c"]);
+  });
+
   it("removes the avatar with its user", async () => {
     const s = await store();
     const id = scope.id("cascade");

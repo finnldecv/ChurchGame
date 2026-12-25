@@ -29,6 +29,7 @@ describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
       slotId,
       intention: "for peace",
       isPublic: true,
+      styleId: "classic",
       litAt: now - 1000,
       expiresAt: now + 60_000,
     };
@@ -48,6 +49,20 @@ describe.skipIf(!testDbEnabled)("Prisma candle store", () => {
       row.ownerGuestId.startsWith(scope.prefix),
     );
     expect(mine).toEqual([live]);
+
+    // A row written without a style (before Spec 52) reads as classic.
+    const before = { ...live, id: crypto.randomUUID(), slotId: CANDLE_SLOT_IDS[1]! };
+    await scope.db.candle.create({
+      data: {
+        ...before,
+        styleId: undefined, // the column's default
+        litAt: new Date(before.litAt),
+        expiresAt: new Date(before.expiresAt),
+      },
+    });
+    const loaded = (await store.loadActive(now)).find((row) => row.id === before.id);
+    expect(loaded?.styleId).toBe("classic");
+    await scope.db.candle.delete({ where: { id: before.id } });
 
     // The expired row stays in the table.
     const rows = await scope.db.candle.findMany({

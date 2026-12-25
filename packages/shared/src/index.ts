@@ -20,3 +20,4 @@ export * from "./decor";
 export * from "./profile";
 export * from "./streak";
 export * from "./badges";
+export * from "./unlocks";

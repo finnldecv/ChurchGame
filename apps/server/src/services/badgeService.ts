@@ -21,9 +21,11 @@ interface Options {
   store: ProgressStore;
   /** Clock in ms. Injected so tests control the day. */
   now?: () => number;
+  /** Gives the player what their badges unlock (Spec 52). */
+  grant?: (userId: string) => Promise<unknown>;
 }
 
-export function createBadgeService({ store, now = Date.now }: Options): BadgeService {
+export function createBadgeService({ store, now = Date.now, grant }: Options): BadgeService {
   async function streak(userId: string): Promise<number> {
     return streakFor(await store.visitDays(userId), utcDayNumber(now()));
   }
@@ -32,7 +34,9 @@ export function createBadgeService({ store, now = Date.now }: Options): BadgeSer
     if (!store.available()) return;
     const [days, candles] = await Promise.all([streak(userId), store.candleCount(userId)]);
     const ids = earnedBadgeIds({ streak: days, candles });
-    if (ids.length > 0) await store.addBadges(userId, ids, now());
+    if (ids.length === 0) return;
+    await store.addBadges(userId, ids, now());
+    await grant?.(userId);
   }
 
   return {

@@ -1,6 +1,6 @@
 // Phase 3 (Spec 18): Report. Phase 4 (Spec 24): Candle, PrayerRequest, PrayerAck, DailyVerse.
 // Phase 6 (Spec 49): User, and the foreign keys to it. Spec 50: Avatar. Later specs add the rest
-// of plan §4.4. Spec 51: Visit, Badge.
+// of plan §4.4. Spec 51: Visit, Badge. Spec 52: Candle.styleId.
 // Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
 
 generator client {
@@ -104,6 +104,8 @@ model Candle {
   intention    String?
   /// Private by default (invariant 7): the intention is only shown when this is true.
   isPublic     Boolean  @default(false)
+  /// A candle style id from packages/shared candles.ts (Spec 52).
+  styleId      String   @default("classic")
   litAt        DateTime @default(now()) @db.Timestamptz(3)
   expiresAt    DateTime @db.Timestamptz(3)
 

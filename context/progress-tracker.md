@@ -12,12 +12,12 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
 | 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
-| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Spec 51 (visit streak and badges) built and checked as a guest. Specs 52–53 written, not built. |
+| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Spec 51 (visit streak and badges) built and checked as a guest. Spec 52 (unlockables) built with an empty reward list. Spec 53 written, not built. |
 | 7+ Events, admin, launch | -    | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
-0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). Spec 52 (unlockables) is next, then 53 (friends and phase verification).
+0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). Spec 53 (friends and phase verification) is next.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -215,6 +215,24 @@ Update this file after every meaningful implementation change. Keep entries shor
   - **Not checked:** a second browser on one account (the data is read by user id, as the profile is), a badge
     awarded by a real tenth candle in the browser (room test only), a real phone, CI (nothing pushed).
 
+- **52 Unlockable outfits and candle styles (2026-12-25, system built; rewards waiting for art):** units 6.8–6.9.
+  - `shared/unlocks.ts` (empty) and `CANDLE_STYLES` (`classic`); `Candle.styleId` (migration `add_candle_style`);
+    `services/unlockService.ts`; a locked outfit is refused on join (`invalid_avatar`), a locked candle style on
+    lighting (`locked`); locked cards in the creator and candle modal; the profile lists items by label.
+  - Decisions where the spec was silent: the candle check is in the room handler, not the candle service; items
+    count as unlocked even before an `Avatar` row exists; the profile skips an item it does not know; a client
+    asks a guest's profile in the creator or candle modal only once there is something to earn.
+  - Checks: typecheck, lint, tests (1492 passed, 31 skipped without a database; 1522 passed, 1 skipped with one),
+    build, `assets:check` pass; `format:check` flags only `ci.yml` (line endings) and local `.playwright-mcp` output.
+  - Chromium at 375 px with a temporary test list (removed): locked and unlocked outfit and candle choices, arrow
+    keys skip a locked card, a saved locked look is refused, a granted badge unlocks and saves both items. With the
+    shipped lists the creator and candle modal read as before. No 3D code changed, so no new draw calls.
+  - **Not checked:** lighting a candle in the browser (room tests only), a signed-in account, a real phone, CI
+    (nothing pushed).
+  - **When reward art arrives** (spec §4): add the mesh or candle look, then the `UNLOCKS` entry and a licence row.
+    Deploy client and server together: an older server refuses a `lightCandle` with `styleId`. The plan's
+    "Unlockable outfits and candle styles" item stays unticked until then.
+
 ## Open Questions
 
 - **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Bow uses a stand-in clip (pick up):
@@ -271,7 +289,7 @@ Each spec used the default shown; change it by editing the spec before building 
 - Spec 50: the profile is shown only, the creator edits on the next join; guests see it too, with a sign-in line.
 - Spec 49 (built with these defaults): Clerk sign-in methods (email code, set in the Clerk dashboard); **minimum age for accounts (answer before public release)**; guest data is not merged into an existing account; account deletion waits for Phase 8.
 - Spec 51 (built with these defaults): streak day is UTC; no pop-up when a badge is earned; no further badges.
-- Spec 52: **which outfit and candle styles, from which badge, made by whom?** No default; the reward list ships empty.
+- Spec 52: **which outfit and candle styles, from which badge, made by whom, under which licence?** No default; the reward list ships empty. Should any reward be for accounts only (default: no)?
 - Spec 53: no setting to hide your hall from friends; blocking does not remove a friendship; 100 friends, 20 pending.
 - Decided 2026-12-25: Phase 6 starts before Phase 3 unit 3.14 and the Phase 5 real-device check (both still open).
 

@@ -8,6 +8,7 @@ import {
   apiErrorSchema,
   profileResponseSchema,
   type Avatar,
+  type Unlock,
 } from "@church/shared";
 import { issueGuestToken } from "../services/guestToken";
 import { createBadgeService } from "../services/badgeService";
@@ -17,6 +18,7 @@ import { createMemoryProfileStore } from "../services/profileStore";
 import { createMemoryProgressStore } from "../services/progressStore";
 import { createUserService } from "../services/userService";
 import { createMemoryUserStore } from "../services/userStore";
+import { createUnlockService } from "../services/unlockService";
 import { createProfileRouter } from "./profile";
 
 const SECRET = "test-secret-test-secret-test-secret-1234";
@@ -25,7 +27,7 @@ const avatar: Avatar = { bodyPreset: "woman", outfitColor: "plum", outfitStyle: 
 const NOW = Date.parse("2026-12-25T12:00:00Z");
 let server: Server | undefined;
 
-async function start() {
+async function start(list: readonly Unlock[] = []) {
   const userStore = createMemoryUserStore();
   const users = createUserService({ store: userStore });
   const store = createMemoryProfileStore();
@@ -34,7 +36,12 @@ async function start() {
   const progressStore = createMemoryProgressStore();
   const progress = createBadgeService({ store: progressStore, now: () => NOW });
   const service = createProfileService({ store });
-  app.use(createProfileRouter({ identity, service, progress }));
+  const unlocks = createUnlockService({
+    progress: progressStore,
+    profiles: store,
+    unlocks: list,
+  });
+  app.use(createProfileRouter({ identity, service, progress, unlocks }));
   server = createServer(app);
   await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
@@ -146,5 +153,15 @@ describe("GET /api/profile", () => {
     const { get } = await start();
     for (let i = 0; i < PROFILE_READS_PER_MINUTE_PER_IP; i += 1) await get(null);
     await expectError(await get(issueGuestToken(SECRET).token), 429, "RATE_LIMITED");
+  });
+
+  it("lists a reward added after the badge was earned", async () => {
+    const list: readonly Unlock[] = [
+      { itemId: "outfit-3", kind: "outfitStyle", badgeId: "streak-7" },
+    ];
+    const { get, progressStore } = await start(list);
+    const { token, guestId } = issueGuestToken(SECRET);
+    await progressStore.addBadges(guestId, ["streak-7"], NOW);
+    expect((await dataOf(await get(token))).unlockedItems).toEqual(["outfit-3"]);
   });
 });

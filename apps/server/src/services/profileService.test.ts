@@ -34,7 +34,7 @@ describe("profile service", () => {
   it("keeps unlocked items when the look is saved again", async () => {
     const { store, profiles } = setup();
     await profiles.save("u1", "Ann", avatar);
-    store.unlock("u1", "item-a");
+    await store.addUnlockedItems("u1", ["item-a"]);
     await profiles.save("u1", "Ann", DEFAULT_AVATAR);
     expect((await profiles.read("u1"))?.unlockedItems).toEqual(["item-a"]);
   });

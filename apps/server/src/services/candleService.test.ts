@@ -21,6 +21,7 @@ function request(overrides: Partial<LightRequest> = {}): LightRequest {
     slotId: CANDLE_SLOT_IDS[0]!,
     intention: "",
     isPublic: false,
+    styleId: "classic",
     ...overrides,
   };
 }
