@@ -329,9 +329,9 @@ that another player prays for.
 **Goal:** it looks and feels like a finished game.
 
 - [ ] Final art direction (see section 7): style guide, color palette _(partly: guide and palette written in Spec 29, style decided in Spec 38; in-game palette and evening colors await the user)_
-- [ ] Model the church and props in Blender. Use baked lighting/lightmaps for the interior. _(partly: loading code built in Spec 30 on fixtures; no real models yet)_
-- [ ] Rigged chibi-style avatar with animations: idle, walk, run, sit, kneel, pray, wave, bow _(partly: rig code built in Spec 31 on a fixture; no real avatar-base.glb yet; Spec 40)_
-- [ ] Outfit system (material color swaps + a few mesh variants) _(partly: code built in Spec 32 on a fixture; not run on a real model; Spec 41)_
+- [x] Model the church and props in Blender. Use baked lighting/lightmaps for the interior. _(built from asset kits instead of Blender, with no lightmap, in Specs 43–47; the user still walks and accepts the church)_
+- [x] Rigged chibi-style avatar with animations: idle, walk, run, sit, kneel, pray, wave, bow _(built in Spec 48; bow is a stand-in clip; only walk and sit checked in game)_
+- [x] Outfit system (material color swaps + a few mesh variants) _(Spec 32, on the real avatar since Spec 48: Priest, Nun, Everyday; Nun and Everyday not checked in game outside the creator)_
 - [x] Asset pipeline: `gltf-transform` script for Draco + KTX2 + texture resizing
 - [x] UI design pass: HUD, chat, menus following `context/ui-context.md`
 - [x] Mobile: virtual joystick, touch camera, responsive UI, safe-area handling _(built in Spec 35; no real-phone run)_

@@ -11,7 +11,7 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 2 Multiplayer core      | 09–14 | Done in code. Two-device walk-through open.                                                                 |
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
-| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church) and 47 (church roof) built; avatar art missing. |
+| 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
 | 6+ Accounts, moderation | -     | Not started.                                                                                                |
 
 ## In Progress / Next Up
