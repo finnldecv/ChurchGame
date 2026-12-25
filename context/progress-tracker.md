@@ -433,8 +433,11 @@ Each spec used the default shown; change it by editing the spec before building 
 
 ## Session Notes
 
+- **Deployed (2026-12-25):** client on Vercel (https://church-online-pi.vercel.app, `vercel.json`), server and Postgres on Railway
+  (project `church-online`, https://server-production-c0537448.up.railway.app, `.railway/railway.ts`). Server: `railway up --service server`;
+  client: `vercel deploy --prod`. Deploy both after a change in `packages/shared`. No daily verses seeded and accounts off (no Clerk keys).
 - `docs/project-plan.md` is the source of truth for phases, the performance budget, the safety plan and risks. The `context/` files are the working specs derived from it.
-- Before a public deploy: set `GUEST_TOKEN_SECRET` (≥ 32 chars) and `trust proxy`.
+- Before a public deploy: set `GUEST_TOKEN_SECRET` (≥ 32 chars) and `TRUST_PROXY_HOPS`.
 - Remote CI passed on commit fa06c28 (typecheck, lint, format:check, test with a database, build, assets:check).
 - `.env` files are optional and never committed; defaults in the config modules cover local dev.
 - `npm install` blocks some install scripts (`esbuild`, `msgpackr-extract`); everything works without them.

@@ -16,8 +16,9 @@ import { unlocks } from "./services/unlocks";
 import { identity, users, verifyAccountToken } from "./services/users";
 import { verses } from "./services/verses";
 
-export function createApp() {
+export function createApp({ trustProxyHops = config.TRUST_PROXY_HOPS } = {}) {
   const app = express();
+  app.set("trust proxy", trustProxyHops);
   app.use(cors({ origin: config.CLIENT_ORIGIN }));
   app.use(express.json());
 

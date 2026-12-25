@@ -524,6 +524,7 @@
   shows "That name can't be used. Please choose another.". A banned player is refused with `banned`.
 - **Server config keys (all optional in development):** `PORT`, `CLIENT_ORIGIN`, `GUEST_TOKEN_SECRET`,
   `MODERATION_LANGUAGES` (default `en,vi`), `CHAT_SLOW_MODE_SECONDS` (0-60, default 0),
+  `TRUST_PROXY_HOPS` (0-5, default 0; 2 on Railway, so per-IP limits see the visitor),
   `DATABASE_URL` (required in production), `CLERK_SECRET_KEY` (without it accounts are off, in any
   environment) and the development-only `MAX_PLAYERS_PER_ROOM_OVERRIDE` (the server refuses to start in
   production if it is set). They are documented in `apps/server/.env.example`. The client takes
