@@ -18,6 +18,7 @@ Update this file after every meaningful implementation change. Keep entries shor
 ## In Progress / Next Up
 
 0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). **Spec 51 (visit streak and badges) built 2026-12-25** (see Completed). **Spec 52 (unlockables) built 2026-12-25**, system only: the reward list ships empty until reward models exist (see Completed). **Spec 53 (friends, friend's hall, Phase 6 verification) done 2026-12-25** (see Completed). Left for Phase 6: the gaps listed there, then the user's acceptance.
+- **Fixes for the problems seen in Spec 53:** Spec 54 (spawn on a free slot) done 2026-12-25 (see Completed); its browser check needs Spec 55 (teleport send hold), which is not committed yet. Spec 56 (test database isolation) is written, not started.
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -264,9 +265,17 @@ Update this file after every meaningful implementation change. Keep entries shor
     hall after a network drop, Node 24 (machine has 26), remote CI (nothing pushed). Specs 49–52 "definition of
     done" boxes are left unticked: not every unit check in them was re-run.
   - **Seen, older than this spec, not changed:**
-    - Spawn slots are picked by player count, so after someone leaves the next joiner can stand inside another.
     - A join into a hall that already has someone often logs one `move rejected (too_fast)`.
     - With `DATABASE_URL` in `apps/server/.env`, room tests write rows to the development database.
+
+- **54 Spawn on a free slot (2026-12-25, done):** unit F.1.
+  - `freeSpawnPosition` in `shared/src/world.ts`, used by `ChurchRoom.onJoin`. No schema, message or client change.
+  - Room test seen failing first (the third joiner landed on the second, distance 0).
+  - Checks: typecheck, lint, tests without a database (1560 passed, 32 skipped), build pass; `format:check` flags only
+    `ci.yml` (line endings) and local `.playwright-mcp` output.
+  - Chromium (no database), join A and B, A leaves, C joins: failed at first (the Spec 55 bug put C back on top of
+    B); **passed with Spec 55 applied**, five rounds, C 0.95 m from B each time.
+  - **Not checked:** database tests, CI (nothing pushed).
 
 ## Open Questions
 

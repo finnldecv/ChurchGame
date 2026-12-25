@@ -83,6 +83,11 @@
   Messages above `MOVE_MESSAGES_PER_SECOND_LIMIT` are dropped with no reply.
   **The server does no wall collision** (accepted for a non-competitive game,
   plan §4.3); do not add server physics.
+- **Spawn (Spec 54).** The server picks the joiner's position: the first spawn slot
+  (`SPAWN_POINT`, then rings around it) with no player closer than `2 × PLAYER_RADIUS`, judged on
+  the server's current positions (`freeSpawnPosition` in `shared/src/world.ts`). If every slot is
+  taken, the slot whose nearest player is farthest. There is no player-to-player collision after
+  that.
 - **Remote players are interpolated**, rendered ~100 ms in the past.
 - **Interactions are server-authoritative.** Sitting, lighting candles, chat,
   emotes and reports are validated by the server, then applied to state or

@@ -6,6 +6,7 @@ import {
   WORLD_AREAS,
   WORLD_BOUNDS,
   areaAt,
+  freeSpawnPosition,
   isInsideWorld,
   spawnPositionFor,
   type AreaId,
@@ -86,6 +87,43 @@ describe("spawnPositionFor", () => {
     for (const i of [MAX_PLAYERS_PER_ROOM, 500, 100000, -3]) {
       expect(inCourtyard(spawnPositionFor(i))).toBe(true);
     }
+  });
+});
+
+describe("freeSpawnPosition", () => {
+  const [first, second] = [spawnPositionFor(0), spawnPositionFor(1)];
+
+  it("puts a player in an empty hall on the spawn point", () => {
+    expect(freeSpawnPosition([])).toEqual(first);
+  });
+
+  it("skips a taken slot", () => {
+    expect(freeSpawnPosition([first])).toEqual(second);
+  });
+
+  it("reuses the first slot when it is free again", () => {
+    expect(freeSpawnPosition([second])).toEqual(first);
+  });
+
+  it("counts a player between two slots against both of them", () => {
+    const between = { x: (first.x + second.x) / 2, z: (first.z + second.z) / 2 };
+    expect(Math.hypot(between.x - first.x, between.z - first.z)).toBeLessThan(2 * PLAYER_RADIUS);
+    const spot = freeSpawnPosition([between]);
+    expect(spot).not.toEqual(first);
+    expect(spot).not.toEqual(second);
+  });
+
+  it("returns the slot farthest from its nearest player when every slot is taken", () => {
+    const slots: { x: number; y: number; z: number }[] = [];
+    for (let i = 0; ; i++) {
+      const slot = spawnPositionFor(i);
+      if (i > 0 && slot.x === first.x && slot.z === first.z) break;
+      slots.push(slot);
+    }
+    // Everyone stands on their slot, except that one is moved 0.5 m off: the only largest gap.
+    const loose = slots.length - 1;
+    const occupied = slots.map((s, i) => (i === loose ? { x: s.x + 0.5, z: s.z } : s));
+    expect(freeSpawnPosition(occupied)).toEqual(slots[loose]);
   });
 });
 

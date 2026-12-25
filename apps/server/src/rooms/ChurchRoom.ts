@@ -38,9 +38,9 @@ import {
   moveMessageSchema,
   seatById,
   seatsOfFurniture,
+  freeSpawnPosition,
   friendRequestMessageSchema,
   sitMessageSchema,
-  spawnPositionFor,
   standMessageSchema,
   type Avatar,
   type CandleFailure,
@@ -729,7 +729,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     player.bodyPreset = auth.avatar.bodyPreset;
     player.outfitColor = auth.avatar.outfitColor;
     player.outfitStyle = auth.avatar.outfitStyle;
-    const spawn = spawnPositionFor(this.state.players.size);
+    // The joiner is not in `players` yet. Walked, seated and reconnecting players all count.
+    const spawn = freeSpawnPosition([...this.state.players.values()]);
     player.x = spawn.x;
     player.y = spawn.y;
     player.z = spawn.z;
