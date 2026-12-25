@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   BODY_PRESETS,
   DISPLAY_NAME_MAX,
@@ -8,9 +8,11 @@ import {
 } from "@church/shared";
 import { joinChurch } from "../../net/connection";
 import { getStoredName } from "../../net/displayName";
+import { refreshProfile } from "../../net/profileApi";
 import { useAuthStore } from "../../stores/authStore";
 import { useAvatarDraftStore } from "../../stores/avatarDraftStore";
 import { useConnectionStore } from "../../stores/connectionStore";
+import { useProfileStore } from "../../stores/profileStore";
 import { useSceneStore } from "../../stores/sceneStore";
 import { AuthSection } from "../auth/AuthSection";
 import { SignInPanel } from "../auth/SignInPanel";
@@ -76,6 +78,18 @@ export function AvatarCreatorModal() {
   const [nameError, setNameError] = useState<string | undefined>();
 
   const signingIn = useAuthStore((state) => state.status === "signingIn");
+  const signedIn = useAuthStore((state) => state.status === "signedIn");
+  const authBusy = useAuthStore(
+    (state) => state.status === "loading" || state.status === "linking",
+  );
+  const profile = useProfileStore((state) => state.profile);
+  const profilePending = useProfileStore(
+    (state) => state.status === "idle" || state.status === "loading",
+  );
+  // An account's saved look must be here before a join, or the join would overwrite it with this
+  // device's. A guest never waits.
+  const waiting = authBusy || (signedIn && profilePending);
+  const nameEdited = useRef(false);
   const connecting = status === "connecting";
   const open = isJoinModalVisible({ sceneReady, status });
 
@@ -83,8 +97,35 @@ export function AvatarCreatorModal() {
   // and is retried, so an edit is not lost.
   const resetDraft = useAvatarDraftStore((state) => state.reset);
   useEffect(() => {
-    if (open) resetDraft();
+    if (!open) return;
+    resetDraft();
+    nameEdited.current = false;
   }, [open, resetDraft]);
+
+  // Signed in, the account's profile wins over what this device remembers (Spec 50).
+  useEffect(() => {
+    if (!open || !signedIn) return;
+    useAvatarDraftStore.getState().untouch();
+    nameEdited.current = false;
+    void refreshProfile();
+    return () => {
+      useProfileStore.getState().reset();
+      // Signed out (or back to guest): the account's look and name leave the form.
+      if (useAuthStore.getState().status !== "signedIn") {
+        resetDraft();
+        setName(getStoredName() ?? "");
+      }
+    };
+  }, [open, signedIn, resetDraft]);
+
+  useEffect(() => {
+    if (!open || !signedIn || !profile) return;
+    if (profile.avatar) useAvatarDraftStore.getState().prefill(profile.avatar);
+    if (profile.displayName !== null && !nameEdited.current) {
+      setName(profile.displayName);
+      setNameError(undefined);
+    }
+  }, [open, signedIn, profile]);
 
   const validate = () => {
     const result = checkName(name);
@@ -94,7 +135,7 @@ export function AvatarCreatorModal() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (connecting) return;
+    if (connecting || waiting) return;
     const result = validate();
     if (result.ok) void joinChurch(result.name, { bodyPreset, outfitColor, outfitStyle });
   };
@@ -165,7 +206,10 @@ export function AvatarCreatorModal() {
           <TextField
             label="Your name"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              nameEdited.current = true;
+              setName(event.target.value);
+            }}
             onBlur={() => {
               if (name) validate();
             }}
@@ -180,14 +224,22 @@ export function AvatarCreatorModal() {
               {errorMessage ?? "Could not connect to server"}
             </p>
           )}
-          <Button type="submit" disabled={connecting} autoFocus={startedWithName}>
+          <Button
+            type="submit"
+            disabled={connecting}
+            autoFocus={startedWithName}
+            // Not `disabled`: the button keeps the focus it was given.
+            {...(waiting && { "aria-disabled": true })}
+          >
             {connecting
               ? "Joining…"
-              : status === "error"
-                ? connectionLost
-                  ? "Rejoin"
-                  : "Retry"
-                : "Enter the church"}
+              : waiting
+                ? "Loading your profile…"
+                : status === "error"
+                  ? connectionLost
+                    ? "Rejoin"
+                    : "Retry"
+                  : "Enter the church"}
           </Button>
           <AuthSection />
         </form>

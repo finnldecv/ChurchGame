@@ -381,12 +381,12 @@
   role, ban state), `Avatar`, `Candle` (with `expiresAt`), `PrayerRequest`
   (with moderation status and `prayedCount`), `PrayerAck` (unique per user and
   request), `Report`, `DailyVerse`. Post-MVP: `Event`, `Visit`.
-  **`Report` (Spec 18), the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24) and `User`
-  (Spec 49) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
+  **`Report` (Spec 18), the Phase 4 tables `Candle`, `PrayerRequest`, `PrayerAck`, `DailyVerse` (Spec 24), `User`
+  (Spec 49) and `Avatar` (Spec 50) exist so far.** `apps/server/prisma/schema.prisma`, Prisma 7.10.1 with
   the `@prisma/adapter-pg` driver adapter and a generated client in `src/generated/prisma`
   (git-ignored; `npm run db:generate -w @church/server`).
-  **`User` (migration `add_users`):** `id`, `authProviderId` (unique, null for a guest), `displayName` (unused until
-  Spec 50), `role` (default `user`), `bannedUntil`, `createdAt`, `updatedAt`. **`id` is the guest id**, so signing up
+  **`User` (migration `add_users`):** `id`, `authProviderId` (unique, null for a guest), `displayName` (the name of the
+  last accepted join, Spec 50), `role` (default `user`), `bannedUntil`, `createdAt`, `updatedAt`. **`id` is the guest id**, so signing up
   changes one column and copies nothing. There is no `isGuest` column (`authProviderId == null`). The migration
   backfilled a row for every id already stored, then added foreign keys (no cascade) from `Report` (both ids),
   `Candle.ownerGuestId`, `PrayerRequest.authorGuestId` and `PrayerAck.guestId`; the column names are unchanged.
@@ -395,6 +395,13 @@
     `hall`, `chatExcerpt` (JSON). `reason` is a plain string (list in `shared/report.ts`), `status` is
   `open | reviewed | dismissed`. `DATABASE_URL` is server env only: optional in development, required
   in production; the server logs one warning at startup if it is missing or unreachable.
+  **`Avatar` (Spec 50, migration `add_avatar`):** `userId` (primary key, foreign key to `User`, cascade),
+  `bodyPreset`, `outfitColor`, `outfitStyle` (ids from `shared/avatar.ts`), `unlockedItems` (string list,
+  empty until Spec 52), `updatedAt`. The name is `User.displayName`. `onJoin` saves both for guests and
+  accounts, from the validated and moderated `client.auth`, without waiting: a failed save is logged without the
+  name and never blocks the join. A join that sends no avatar saves `DEFAULT_AVATAR`. There is no write route
+  (`services/profileService.ts`, `profileStore.ts`). A stored id that no longer exists reads as the default,
+  field by field (`avatarFromStored` in `shared/profile.ts`, used by the server and the client).
   **Phase 4 tables (Spec 24, migration `add_phase4_tables`) and their deviations:** (1) `DailyVerse` has `(language, position)` unique instead of the plan's `date`: a list that rotates by day; a scheduled-date
   override would be a Phase 7 migration. (2) `PrayerRequest.status` (`pending | approved | rejected`) is a plain string, not a Prisma
   enum, so a new value needs no migration. (3) `Candle` has no unique `slotId` (a slot is reused after expiry): **one active candle
@@ -422,7 +429,7 @@
   It is only a suggestion: the server validates it like any join option. The server refusing an
   avatar (`invalid_avatar`) clears it and resets the creator to the default. A player changes the
   look by rejoining; there is no in-hall change yet (open question in the tracker). The name keeps
-  its own key. Later phases save the look in the `Avatar` table (Phase 6).
+  its own key. The server also saves the name and look in the database (Spec 50, `Avatar` above).
 - **Redis (later)**: Colyseus presence and matchmaking across multiple server
   processes.
 
@@ -446,6 +453,14 @@
   - Database down or missing: guests play as before, an account join is `account_unavailable` and the
     client offers guest play. A lookup gives up after 2 s. **While the database is down a ban and the
     upgraded-token rule cannot be checked.**
+  - **Profile (Spec 50).** `GET /api/profile` (bearer, guest or account; 60/min per IP) answers
+    `{ data: { displayName, avatar, unlockedItems, isAccount } }`, the caller's own only; `displayName` and `avatar`
+    may be null. `503 UNAVAILABLE` without a database. The client asks from `net/profileApi.ts` (no token on the
+    device: no request, and no guest token is made).
+    **Creator prefill order:** signed in, the profile; else (guest, no profile yet, or the request failed)
+    localStorage, then `DEFAULT_AVATAR`. A field the player changed while the profile was loading is kept.
+    While an account's session or profile is loading, "Enter the church" waits (5 s limit on the request), so a
+    join does not overwrite the saved look with this device's. A guest never waits.
   - Sign-out leaves the hall, forgets the guest token and the session; the next join is a new guest.
   - **Boundary exception:** Clerk's own components (`ui/auth/`, a lazy chunk) open their own connections.
     It is the only exception to invariant 5; our own calls stay in `net/`.

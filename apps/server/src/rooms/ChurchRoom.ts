@@ -58,6 +58,8 @@ import { createBlockLists } from "../services/blockLists";
 import { deriveUserKey } from "../services/userKey";
 import type { IdentityService } from "../services/identity";
 import { identity, users } from "../services/users";
+import { profiles } from "../services/profiles";
+import type { ProfileService } from "../services/profileService";
 import type { UserService } from "../services/userService";
 import { deliverChat } from "../services/chatDelivery";
 import { nextEmote, shouldCancelOnMove, type Point } from "../services/emoteRules";
@@ -106,6 +108,8 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
   identity: IdentityService = identity;
   /** Makes a guest's user row on join. Swapped together with `identity`. */
   users: Pick<UserService, "ensureUser"> = users;
+  /** Saves the name and look of an accepted join. A field so tests can use an in-memory store. */
+  profiles: Pick<ProfileService, "save"> = profiles;
 
   /** Stores reports. A field so tests can use an in-memory store instead of the database. */
   reportService: ReportService = reports;
@@ -654,6 +658,11 @@ export class ChurchRoom extends Room<{ state: ChurchState; metadata: { hall: num
     player.z = spawn.z;
     player.anim = "idle";
     this.state.players.set(client.sessionId, player);
+    // Saved from what `onAuth` validated and moderated, never from the raw options. Not awaited:
+    // playing never depends on it. The name is not logged.
+    void this.profiles.save(auth.guestId, auth.name, auth.avatar).catch((error: unknown) => {
+      console.warn(`profile not saved (${error instanceof Error ? error.name : "error"})`);
+    });
     this.blockLists.join(client.sessionId, player.userKey);
     // Someone here may have this guest on their saved list: the new session id must be hidden.
     this.syncHiddenPlayers();

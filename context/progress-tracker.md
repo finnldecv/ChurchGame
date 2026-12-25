@@ -12,12 +12,12 @@ Update this file after every meaningful implementation change. Keep entries shor
 | 3 Social layer          | 15–21 | Specs 15–20 and unit 3.13 done. **Unit 3.14 (phase verification) open.**                                    |
 | 4 Church interactions   | 22–28 | Done in code, scripted verification run 2026-12-18. Real-device/ear checks open.                            |
 | 5 Art, polish, mobile   | 29–42 | Specs 29–37 built (partly against fixtures); 38–42 partly done; 43 (kit furniture), 44 (park), 45 (church) and 46 (8 m church), 47 (church roof) and 48 (avatar and outfits) built; user acceptance and real-device checks open. |
-| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Specs 50–53 not built.            |
+| 6 Accounts, persistence | 49–53 | Spec 49 (accounts) built 2026-12-25; live sign-up and second-profile sign-in checked. Spec 50 (profile) built and checked with two browser profiles. Specs 51–53 not built. |
 | 7+ Events, admin, launch | -    | Not started.                                                                                                |
 
 ## In Progress / Next Up
 
-0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. Spec 50 is next.
+0. **Spec 49: live check done 2026-12-25** (Clerk development instance "Church Online", email code only, `+clerk_test` address): a guest posted a request and lit a candle, signed up (the guest row was linked in place), and a second browser profile signed in and saw the request as "Yours". Run with a temporary wider clock tolerance because this PC clock was about 100 s fast; **sync the clock before signing in locally**. Not checked: sign-out, the candle as seen by the second profile, Clerk form focus, keyboard and 375 px. **Spec 50 (profile) built 2026-12-25** (see Completed). Spec 51 (visit streak and badges) is next, then 52 (unlockables) and 53 (friends and phase verification).
 1. **Phase 5 art (Specs 39, 40, 41):** blocked on real models and a rigged avatar; `toktx` must also be installed. The user decides who makes the art. Needed: `assets-src/export/<class>/*.glb`, a licence row per asset in `art-style-guide.md`, then `npm run assets:build`, `assets:check`, `assets:fit`.
 - **Spec 44 (park): built 2026-12-24** (see Completed). The user still judges the look in game.
 - **Spec 46 (taller church, 8 m): built 2026-12-24** (see Completed). The user still walks it and accepts the height.
@@ -185,6 +185,23 @@ Update this file after every meaningful implementation change. Keep entries shor
   - Checks: typecheck, lint, tests (with and without a database), build, `assets:check` pass; `format:check` flags only `ci.yml` (line endings) and local `.playwright-mcp` output. Migration tried on a database holding old rows: all kept, users backfilled. Chromium, no real keys: guest joins with no sign-in code; with an unreachable key the fixed message and "Play as guest" work; 375 px fits.
   - **Not checked:** a real Clerk sign-up, sign-in, sign-out or token; Clerk's form in the dialog (focus, keyboard, 375 px); two browser profiles; CI (nothing pushed).
 
+- **50 Profile (2026-12-25, done):** units 6.4–6.5.
+  - `Avatar` table (migration `add_avatar`), saved by the server on an accepted join; `GET /api/profile`; Profile
+    button and read-only modal; creator prefilled from the account.
+  - Decisions where the spec was silent: "Enter the church" waits while an account's session or profile is loading
+    (otherwise a quick press would overwrite the saved look with the device's); the "Sign in to keep your profile"
+    line shows only when accounts are configured; a device with no token is not asked for one.
+  - Checks: typecheck, lint, tests (1429 passed, 26 skipped without a database; 1454 passed, 1 skipped with one),
+    build, `assets:check` pass; `format:check` flags only `ci.yml` (line endings) and local `.playwright-mcp` output.
+    Migration applied to the existing database and to a fresh one.
+  - Chromium with the Clerk development instance (one more `+clerk_test` user made; clock tolerance widened for the
+    run and reverted, the PC clock is still about 100 s fast): sign up, pick a name and look, enter; a second browser
+    profile with a different device choice signs in and the creator and profile show the account's. Keyboard open,
+    close and focus return; 375 px HUD and modal; guest profile; markup names refused by the name rules; no database
+    shows the fixed line and play goes on.
+  - **Not checked:** sign-out in the browser (unit test only), a second physical device, a real phone, widths under
+    375 px, CI (nothing pushed).
+
 ## Open Questions
 
 - **Clergy outfits (Spec 48):** should the crosses in the reference picture be added? Bow uses a stand-in clip (pick up):
@@ -238,6 +255,7 @@ Each spec used the default shown; change it by editing the spec before building 
 
 **Phase 6 defaults (Specs 49–53; each spec lists its own)**
 
+- Spec 50: the profile is shown only, the creator edits on the next join; guests see it too, with a sign-in line.
 - Spec 49 (built with these defaults): Clerk sign-in methods (email code, set in the Clerk dashboard); **minimum age for accounts (answer before public release)**; guest data is not merged into an existing account; account deletion waits for Phase 8.
 - Spec 51: streak day is UTC; no pop-up when a badge is earned.
 - Spec 52: **which outfit and candle styles, from which badge, made by whom?** No default; the reward list ships empty.

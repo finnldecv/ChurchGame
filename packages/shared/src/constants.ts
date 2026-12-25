@@ -45,6 +45,9 @@ export const GUEST_TOKEN_MAX_LENGTH = 512;
 export const AUTH_TOKEN_MAX_LENGTH = 4096;
 export const ACCOUNT_LINKS_PER_MINUTE_PER_IP = 10;
 
+/** `GET /api/profile` reads per minute from one IP (Spec 50). */
+export const PROFILE_READS_PER_MINUTE_PER_IP = 60;
+
 // Presence and reconnect (Spec 14).
 
 /**

@@ -1,5 +1,6 @@
 // Phase 3 (Spec 18): Report. Phase 4 (Spec 24): Candle, PrayerRequest, PrayerAck, DailyVerse.
-// Phase 6 (Spec 49): User, and the foreign keys to it. Later specs add the rest of plan §4.4.
+// Phase 6 (Spec 49): User, and the foreign keys to it. Spec 50: Avatar. Later specs add the rest
+// of plan §4.4.
 // Changes go through `npm run db:migrate -w @church/server`; migrations are never edited.
 
 generator client {
@@ -29,6 +30,19 @@ model User {
   candles        Candle[]
   prayerRequests PrayerRequest[]
   prayerAcks     PrayerAck[]
+  avatar         Avatar?
+}
+
+/// The look a player last joined with (Spec 50). The name is `User.displayName`. Ids are the ones in
+/// packages/shared avatar.ts; an id that no longer exists reads as the default.
+model Avatar {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bodyPreset    String
+  outfitColor   String
+  outfitStyle   String
+  unlockedItems String[] @default([])
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 }
 
 /// A player's report about another player, with the last chat messages as context.

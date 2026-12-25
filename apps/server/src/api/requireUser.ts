@@ -6,6 +6,8 @@ declare module "express-serve-static-core" {
   interface Request {
     /** Set by `requireUser`: the `User.id`, which is also the guest id. */
     guestId?: string;
+    /** Set by `requireUser`: signed in, not a guest. */
+    isAccount?: boolean;
   }
 }
 
@@ -21,7 +23,7 @@ function refuse(res: Response, status: number, code: ApiErrorCode, message: stri
 
 /**
  * Reads `Authorization: Bearer <guest or session token>`, resolves it with the same service the
- * room uses and sets `req.guestId`. A missing, malformed, forged or expired token is
+ * room uses and sets `req.guestId` and `req.isAccount`. A missing, malformed, forged or expired token is
  * `401 UNAUTHORIZED`. A banned player may read, but every write is `403 FORBIDDEN`.
  */
 export function requireUser({ identity }: { identity: IdentityService }): RequestHandler {
@@ -37,6 +39,7 @@ export function requireUser({ identity }: { identity: IdentityService }): Reques
       return refuse(res, 403, API_ERROR_CODE.forbidden, "This account can't post right now.");
     }
     req.guestId = result.userId;
+    req.isAccount = result.isAccount;
     next();
   };
 }

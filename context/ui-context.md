@@ -118,6 +118,10 @@ opens, the body and color start from the player's last accepted look (Spec 21, l
 `church.avatar`; the default on a first visit). An edit is kept while a join fails and is retried,
 and a look the server refused resets to the default.
 
+Signed in (Spec 50), the account's name and look replace the device's once the profile arrives, without
+overwriting anything changed meanwhile. Until then the primary button reads "Loading your profile…"
+(`aria-disabled`, so it keeps focus). Signing out puts the device's choice back.
+
 Sign-in controls (Spec 49, `ui/auth/`; nothing shows without a publishable key). Under "Enter the church":
 a secondary button "Sign in or create account"; while loading or linking, a muted "Loading sign-in…" or
 "Signing in…" with "Play as guest"; after a failure, a fixed error line with "Try again" and "Play as guest";
@@ -141,7 +145,7 @@ modal is retitled "Sign in" and shows Clerk's form inline (themed with the color
   writes only on a change); labels are `settings/areaLabels.ts` (Courtyard, Nave, Chapel, Garden: wording still open).
   A `role="group"` named "Your character", **not** a live region (the area would chatter). Hidden before the join,
   while the creator is open and without a name. At 375 px it is at most `100% - 9.5rem` wide, clear of the top-right buttons.
-- **Top-right:** icon buttons: People and Settings are built. Notice board/events (Phase 7), friends (Phase 6) and help
+- **Top-right:** icon buttons: Profile, People and Settings are built. Notice board/events (Phase 7), friends (Phase 6) and help
   (no content yet, nothing invented) are not.
 - **Bottom-left:** chat panel (collapsible, translucent `--bg-hud`) with an
   input. On mobile it collapses into a chat button, and the joystick takes
@@ -201,6 +205,11 @@ modal is retitled "Sign in" and shows Clerk's form inline (themed with the color
   `--bg-overlay` backdrop and `backdrop-blur`. Full-screen sheet on mobile.
 - **Toasts / announcements:** top-center, auto-dismiss after 4 s, max 3 stacked
   (`ui/components/Toast.tsx`, `showToast(text)` from `stores/toastStore.ts`).
+- **Profile modal (Spec 50):** `ui/modals/ProfileModal.tsx`, opened by the Lucide `User` button, the shared
+  `Modal`, read only. Rows "Name", "Body", "Outfit style", "Outfit color" (labels, "Not saved yet" when empty),
+  then "Unlocked items" (empty: "Nothing unlocked yet."). A guest also sees "Sign in to keep your profile on other
+  devices." (only when accounts are configured). Loading: "Loading your profile…"; failure or no database:
+  "Your profile isn't available right now." Focus returns to the button.
 - **People panel (Spec 17):** `Users` button in the top-right group. A popover under the buttons
   (bottom sheet under 640 px) listing the hall: name, a "Muted"/"Blocked" text badge and Mute /
   Unmute and Block / Unblock buttons (Block asks once inline) and a Report button. Esc closes it.
